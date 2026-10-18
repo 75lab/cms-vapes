@@ -21,7 +21,7 @@ const { products, pagination } = await listProducts({ page });
       <div class="card">
         {p.imageUrl ? <img src={p.imageUrl} alt={p.name} /> : null}
         <h3>{p.name}</h3>
-        <p>{formatPrice(p.price)} €</p>
+        {auth && <p>{formatPrice(p.price)} €</p>}
         <a class="btn" href={`/product/${p.id}`}>Apri</a>
       </div>
     ))}

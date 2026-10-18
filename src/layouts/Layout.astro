@@ -83,7 +83,7 @@ const auth = (Astro.props.auth as AuthPayload | undefined) ?? undefined;
     <strong style="font-size:1.2rem">cms-vape</strong>
     <nav>
       {auth?.role !== "SUPERADMIN" && <a href="/">Catalogo</a>}
-      {auth?.role !== "SUPERADMIN" && <a href="/carrello">Carrello</a>}
+      {auth && auth.role !== "SUPERADMIN" && <a href="/carrello">Carrello</a>}
       {auth ? (
         <>
           {auth.role === "ADMIN" && <a href="/admin/products">Gestione prodotti</a>}
@@ -102,7 +102,7 @@ const auth = (Astro.props.auth as AuthPayload | undefined) ?? undefined;
       ) : (
         <>
           <button type="button" class="btn" onclick="window.openLoginModal()">Accedi</button>
-          <a href="/register" class="btn secondary">Registrati</a>
+          <button type="button" class="btn secondary" onclick="window.openRegisterModal()">Registrati</button>
         </>
       )}
     </nav>
@@ -122,7 +122,27 @@ const auth = (Astro.props.auth as AuthPayload | undefined) ?? undefined;
           <p class="modal-error" id="modalError" role="alert"></p>
           <button type="submit" class="btn btn-block" id="modalSubmit">Accedi</button>
         </form>
-        <p class="modal-foot"><a href="/register">Ancora nessun account? Registrati</a></p>
+        <p class="modal-foot"><a href="#" onclick="window.closeLoginModal(); window.openRegisterModal(); return false;">Ancora nessun account? Registrati</a></p>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="registerModalBackdrop">
+      <div class="modal" id="registerModal" role="dialog" aria-modal="true" aria-labelledby="registerModalTitle">
+        <button class="modal-close" type="button" aria-label="Chiudi" onclick="window.closeRegisterModal()">&times;</button>
+        <div class="modal-brand">cms-vape</div>
+        <h2 id="registerModalTitle">Crea account</h2>
+        <p class="modal-sub">Registrati per continuare</p>
+        <form id="registerModalForm" class="modal-form">
+          <label class="modal-field"><span class="modal-label">Email</span><input type="email" id="registerEmail" name="email" autocomplete="username" required /></label>
+          <label class="modal-field"><span class="modal-label">Password</span><input type="password" id="registerPassword" name="password" autocomplete="new-password" required /></label>
+          <label class="modal-field"><span class="modal-label">Nome</span><input type="text" id="registerNome" name="nome" required /></label>
+          <label class="modal-field"><span class="modal-label">Cognome</span><input type="text" id="registerCognome" name="cognome" required /></label>
+          <label class="modal-field"><span class="modal-label">Telefono</span><input type="tel" id="registerTelefono" name="telefono" required /></label>
+          <label class="modal-field"><span class="modal-label">Card fidelità</span><input type="text" id="registerFidelity" name="fidelityCard" required /></label>
+          <p class="modal-error" id="registerError" role="alert"></p>
+          <button type="submit" class="btn btn-block" id="registerSubmit">Registrati</button>
+        </form>
+        <p class="modal-foot"><a href="#" onclick="window.closeRegisterModal(); window.openLoginModal(); return false;">Hai già un account? Accedi</a></p>
       </div>
     </div>
   )}
@@ -198,6 +218,68 @@ const auth = (Astro.props.auth as AuthPayload | undefined) ?? undefined;
             }
           } else {
             if (errEl) errEl.textContent = data.error || 'Errore durante l’accesso.';
+            if (submitBtn) submitBtn.disabled = false;
+          }
+        })
+        .catch(function () {
+          if (errEl) errEl.textContent = 'Errore di connessione.';
+          if (submitBtn) submitBtn.disabled = false;
+        });
+      });
+    });
+
+    // Modale di registrazione.
+    window.openRegisterModal = function () {
+      var backdrop = document.getElementById('registerModalBackdrop');
+      if (!backdrop) return;
+      backdrop.classList.add('open');
+      var email = document.getElementById('registerEmail');
+      if (email) setTimeout(function () { email.focus(); }, 60);
+    };
+
+    window.closeRegisterModal = function () {
+      var backdrop = document.getElementById('registerModalBackdrop');
+      if (backdrop) backdrop.classList.remove('open');
+      document.body.style.overflow = '';
+      var err = document.getElementById('registerError');
+      if (err) err.textContent = '';
+      var form = document.getElementById('registerModalForm');
+      if (form) form.reset();
+    };
+
+    document.addEventListener('DOMContentLoaded', function () {
+      var form = document.getElementById('registerModalForm');
+      if (!form) return;
+
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var errEl = document.getElementById('registerError');
+        if (errEl) errEl.textContent = '';
+        var submitBtn = document.getElementById('registerSubmit');
+        if (submitBtn) submitBtn.disabled = true;
+
+        var payload = {
+          email: document.getElementById('registerEmail').value,
+          password: document.getElementById('registerPassword').value,
+          nome: document.getElementById('registerNome').value,
+          cognome: document.getElementById('registerCognome').value,
+          telefono: document.getElementById('registerTelefono').value,
+          fidelityCard: document.getElementById('registerFidelity').value,
+        };
+
+        fetch('/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        })
+        .then(async function (res) {
+          var data = {};
+          try { data = await res.json(); } catch (err) { data = {}; }
+          if (res.ok && data.ok) {
+            window.closeRegisterModal();
+            window.location.href = '/register/thanks';
+          } else {
+            if (errEl) errEl.textContent = data.error || 'Errore durante la registrazione.';
             if (submitBtn) submitBtn.disabled = false;
           }
         })
