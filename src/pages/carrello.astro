@@ -1,0 +1,105 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { prisma } from "../server/db.ts";
+import { getTokenFromCookie } from "../server/auth.ts";
+
+const { request } = Astro;
+const auth = getTokenFromCookie(request.headers.get("cookie") ?? undefined);
+
+// Carrello salvato in un cookie JSON stateless: { [productId]: quantity }.
+function readCart(req: Request): Record<string, number> {
+  const cookieHeader = req.headers.get("cookie") ?? "";
+  const match = cookieHeader.match(/(?:^|;\s*)cart=([^;]+)/);
+  if (!match) return {};
+  try {
+    return JSON.parse(decodeURIComponent(match[1]));
+  } catch {
+    return {};
+  }
+}
+
+function setCartCookie(cart: Record<string, number>): Headers {
+  const headers = new Headers();
+  const json = JSON.stringify(cart);
+  const encoded = encodeURIComponent(json);
+  headers.set("Set-Cookie", `cart=${encoded}; HttpOnly; SameSite=Lax`);
+  return headers;
+}
+
+// Gestione POST: aggiungi / rimuovi dal carrello.
+if (request.method === "POST") {
+  const cart = readCart(request);
+  const fd = await request.formData();
+  const action = fd.get("action") ? String(fd.get("action")) : undefined;
+  const productId = Number(fd.get("productId"));
+  const quantity = Number(fd.get("quantity") ?? 1);
+  const id = Number(productId);
+
+  if (action === "remove") {
+    delete cart[id];
+  } else {
+    const qty = Number(quantity) || 1;
+    cart[id] = (cart[id] || 0) + qty;
+  }
+
+  const headers = setCartCookie(cart);
+  // Ricalcola prodotti con prezzi/stock aggiornati.
+  const ids = Object.keys(cart).map(Number);
+  const products = ids.length
+    ? await prisma.product.findMany({ where: { id: { in: ids } } })
+    : [];
+  const map = new Map(products.map((p) => [p.id, p]));
+
+  const items = Object.entries(cart)
+    .map(([idStr, qty]) => {
+      const p = map.get(Number(idStr));
+      return p ? { ...p, quantity: qty } : null;
+    })
+    .filter(Boolean);
+
+  return new Response(JSON.stringify({ items }), { status: 200, headers });
+}
+
+const cart = readCart(request);
+const ids = Object.keys(cart).map(Number);
+const products = ids.length
+  ? await prisma.product.findMany({ where: { id: { in: ids } } })
+  : [];
+const map = new Map(products.map((p) => [p.id, p]));
+
+const items = Object.entries(cart)
+  .map(([idStr, qty]) => {
+    const p = map.get(Number(idStr));
+    return p ? { ...p, quantity: qty } : null;
+  })
+  .filter(Boolean);
+
+import { Prisma } from "@prisma/client";
+import { formatPrice } from "@server/api/products.ts";
+
+let total = Prisma.Decimal(0);
+for (const it of items) {
+  if (it) total = total.add(Prisma.Decimal(String(it.price)).mul(it.quantity));
+}
+---
+
+<Layout title="Carrello" auth={auth} />
+
+<h1>Carrello</h1>
+
+{items.length === 0 ? (
+  <p class="card">Carrello vuoto.</p>
+) : (
+  <div class="card">
+    {items.map((it) => (
+      <div style="display:flex; justify-content:space-between; padding:.4rem 0; border-bottom:1px solid #eee">
+        <span>{it?.name} × {it?.quantity}</span>
+        <span>{it ? formatPrice(Prisma.Decimal(String(it.price)).mul(it.quantity)) : "0.00"} €</span>
+      </div>
+    ))}
+    <p><strong>Totale: {formatPrice(total)} €</strong></p>
+    <form method="post" action="/carrello">
+      <button class="btn" type="submit">Procedi all'ordine</button>
+    </form>
+  </div>
+)}

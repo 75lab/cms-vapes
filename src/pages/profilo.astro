@@ -1,0 +1,50 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { prisma } from "../server/db.ts";
+import { getTokenFromCookie } from "../server/auth.ts";
+import jwt from "jsonwebtoken";
+
+const { request } = Astro;
+const auth = getTokenFromCookie(request.headers.get("cookie") ?? undefined);
+
+// Richiede token valido (cookie).
+const cookieHeader = request.headers.get("cookie") ?? "";
+const match = cookieHeader.match(/(?:^|;\s*)token=([^;]+)/);
+if (!match) {
+  return new Response("Non autenticato", { status: 401 });
+}
+
+let payload: { sub: number; email: string; role: string };
+try {
+  // jwt.verify() ritorna già il payload decodificato.
+  payload = jwt.verify(match[1], process.env.JWT_SECRET!) as { sub: number; email: string; role: string };
+} catch {
+  return new Response("Sessione non valida", { status: 401 });
+}
+const orders = await prisma.order.findMany({
+  where: { userId: payload.sub },
+  include: { items: { include: { product: true } } },
+  orderBy: { createdAt: "desc" },
+});
+---
+
+<Layout title="Profilo" auth={auth} />
+
+<h1>Ciao, {payload.email}</h1>
+<p>Ruolo: {payload.role}</p>
+
+<h2>Storia ordini</h2>
+{orders.length === 0 ? (
+  <p class="card">Nessun ordine.</p>
+) : (
+  orders.map((o) => (
+    <div class="card">
+      <strong>Ordine #{o.id}</strong> — {String(o.total)} € — {o.status}
+      <ul>
+        {o.items.map((it) => (
+          <li>{it.product.name} × {it.quantity}</li>
+        ))}
+      </ul>
+    </div>
+  ))
+)}

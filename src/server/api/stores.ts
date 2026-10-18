@@ -1,0 +1,177 @@
+// Servizi gestione Store / clienti — chiamati dalle pagine di admin.
+// RBAC: SUPERADMIN vede tutto (store, utenti, prodotti di ogni punto di vendita);
+// un admin single vede solo clienti e prodotti del proprio store.
+
+import { prisma } from "../db.ts";
+import { Prisma } from "@prisma/client";
+import bcrypt from "bcryptjs";
+import type { AuthPayload } from "../auth.ts";
+
+// Tipo di scoping per store.
+export type StoreScope = { all: true } | { all: false; storeId?: number | null };
+
+// Super admin: {} (nessun filtro). Admin single: { storeId }.
+export function scopeFor(auth: AuthPayload): StoreScope {
+  return auth.role === "SUPERADMIN" ? { all: true } : { all: false, storeId: auth.storeId ?? null };
+}
+
+// where Prisma per i prodotti (filtri per store se non super admin).
+export function productWhere(auth: AuthPayload) {
+  const s = scopeFor(auth);
+  return s.all ? {} : { storeId: s.storeId ?? -1 };
+}
+
+// where Prisma per i clienti (utenti role USER).
+export function customerWhere(auth: AuthPayload) {
+  const s = scopeFor(auth);
+  return s.all ? {} : { storeId: s.storeId ?? -1 };
+}
+
+function slugify(name: string) {
+  return name
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+export interface StoreInput {
+  name: string;
+  city?: string | null;
+}
+
+// --- Store (solo SUPERADMIN) ---
+
+export async function listStores() {
+  return prisma.store.findMany({
+    orderBy: { name: "asc" },
+    include: { _count: { select: { products: true, users: true } } },
+  });
+}
+
+export async function createStore(input: StoreInput) {
+  const name = input.name.trim();
+  return prisma.store.create({
+    data: { name, slug: slugify(name), city: input.city?.trim() || null },
+  });
+}
+
+export async function updateStore(id: number, input: StoreInput) {
+  const name = input.name.trim();
+  return prisma.store.update({
+    where: { id },
+    data: { name, slug: slugify(name), city: input.city?.trim() || null },
+  });
+}
+
+export async function deleteStore(id: number) {
+  // Le FK sono ON DELETE SET NULL: utenti/prodotti perdono lo store, non cadono.
+  return prisma.store.delete({ where: { id } });
+}
+
+// --- Clienti (utenti role USER) ---
+
+export async function listCustomers(auth: AuthPayload) {
+  return prisma.user.findMany({
+    where: { role: "USER", ...customerWhere(auth) },
+    orderBy: { createdAt: "desc" },
+    include: { store: true },
+  });
+}
+
+export async function createCustomer(input: {
+  email: string;
+  password: string;
+  storeId?: number | null;
+  nome?: string | null;
+  cognome?: string | null;
+  telefono?: string | null;
+}) {
+  const hash = await bcrypt.hash(input.password, 10);
+  return prisma.user.create({
+    data: {
+      email: input.email.trim(),
+      passwordHash: hash,
+      role: "USER",
+      storeId: input.storeId,
+      nome: input.nome?.trim() || null,
+      cognome: input.cognome?.trim() || null,
+      telefono: input.telefono?.trim() || null,
+    } as Prisma.UserUncheckedCreateInput,
+  });
+}
+
+export async function updateCustomer(
+  id: number,
+  input: {
+    email?: string;
+    storeId?: number | null;
+    nome?: string | null;
+    cognome?: string | null;
+    telefono?: string | null;
+  },
+) {
+  return prisma.user.update({
+    where: { id },
+    data: {
+      email: input.email?.trim(),
+      storeId: input.storeId,
+      nome: input.nome?.trim() || null,
+      cognome: input.cognome?.trim() || null,
+      telefono: input.telefono?.trim() || null,
+    } as Prisma.UserUncheckedUpdateInput,
+  });
+}
+
+export async function deleteCustomer(id: number) {
+  return prisma.user.delete({ where: { id } });
+}
+
+// --- Amministratori (utenti role ADMIN / SUPERADMIN) — solo SUPERADMIN ---
+
+// where Prisma per gli amministratori. Super admin: {} (tutto). Admin single: { storeId }.
+export function userWhere(auth: AuthPayload) {
+  const s = scopeFor(auth);
+  return s.all ? {} : { storeId: s.storeId ?? -1 };
+}
+
+// Lista tutti gli amministratori (ADMIN e SUPERADMIN).
+export async function listUsers(auth: AuthPayload) {
+  return prisma.user.findMany({
+    where: { role: { in: ["ADMIN", "SUPERADMIN"] }, ...userWhere(auth) },
+    orderBy: { id: "asc" },
+    include: { store: true },
+  });
+}
+
+// Crea un nuovo amministratore (ADMIN o SUPERADMIN).
+export async function createUser(input: {
+  email: string;
+  password: string;
+  role: "ADMIN" | "SUPERADMIN";
+  storeId?: number | null;
+}) {
+  const existing = await prisma.user.findUnique({ where: { email: input.email.trim() } });
+  if (existing) throw new Error("Email già registrata");
+  const hash = await bcrypt.hash(input.password, 10);
+  return prisma.user.create({
+    data: { email: input.email.trim(), passwordHash: hash, role: input.role, storeId: input.storeId },
+  });
+}
+
+// Modifica un amministratore (email / role / storeId).
+export async function updateAdmin(
+  id: number,
+  input: { email?: string; role?: "ADMIN" | "SUPERADMIN"; storeId?: number | null },
+) {
+  return prisma.user.update({
+    where: { id },
+    data: { email: input.email?.trim(), role: input.role, storeId: input.storeId },
+  });
+}
+
+// Elimina un amministratore.
+export async function deleteAdmin(id: number) {
+  return prisma.user.delete({ where: { id } });
+}

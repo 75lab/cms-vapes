@@ -1,0 +1,73 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { prisma } from "../server/db.ts";
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
+
+const { request, url } = Astro;
+
+// Pagina di ritorno dopo l'accesso (query ?returnTo=).
+const returnTo = url.searchParams.get("returnTo") ?? "/";
+
+// POST: verifica credenziali + setta cookie token.
+if (request.method === "POST") {
+  // Riconosci se è una submission di form (browser) o una richiesta JSON (modale via fetch).
+  const contentType = request.headers.get("content-type") ?? "";
+  const isJsonRequest = contentType.includes("application/json");
+
+  let email: string;
+  let password: string;
+
+  if (isJsonRequest) {
+    const body = await request.json();
+    email = String(body?.email ?? "").trim();
+    password = String(body?.password ?? "");
+  } else {
+    const fd = await request.formData();
+    email = (fd.get("email") ?? "").toString().trim();
+    password = (fd.get("password") ?? "").toString();
+  }
+
+  if (!email || !password) {
+    return new Response(JSON.stringify({ error: "Email e password obbligatori" }), { status: 401 });
+  }
+
+  const user = await prisma.user.findUnique({ where: { email } });
+  if (!user) {
+    return new Response(JSON.stringify({ error: "Credenziali non valide" }), { status: 401 });
+  }
+
+  const ok = await bcrypt.compare(password, user.passwordHash);
+  if (!ok) {
+    return new Response(JSON.stringify({ error: "Credenziali non valide" }), { status: 401 });
+  }
+
+  const token = jwt.sign({ sub: user.id, email: user.email, role: user.role, storeId: user.storeId }, process.env.JWT_SECRET!, { expiresIn: "7d" });
+  const headers = new Headers();
+  headers.set("Set-Cookie", `token=${token}; HttpOnly; SameSite=Lax`);
+
+  // SUPERADMIN viene indirizzato alla dashboard /admin; gli altri mantengono la pagina di origine (returnTo, default "/").
+  const location = user.role === "SUPERADMIN" ? "/admin" : returnTo;
+
+  // Modale via fetch: restituisce JSON con la destinazione così il frontend può navigare.
+  if (isJsonRequest) {
+    return new Response(JSON.stringify({ ok: true, location }), { status: 200, headers });
+  }
+
+  // Form browser: reindirizza alla pagina di origine (303 See Other).
+  return new Response(null, { status: 303, headers: { Location: location } });
+}
+---
+
+<Layout title="Accedi" />
+
+<div class="card">
+  <h1>Accedi</h1>
+  <form method="post" action="/login">
+    <input type="hidden" name="returnTo" value={returnTo} />
+    <label>Email<input type="email" name="email" required /></label>
+    <label>Password<input type="password" name="password" required /></label>
+    <button class="btn" type="submit">Accedi</button>
+  </form>
+  <p><a href="/register">Nessun account? Registrati</a></p>
+</div>

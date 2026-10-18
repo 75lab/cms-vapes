@@ -1,0 +1,9 @@
+---
+// Invalida la sessione cancellando il cookie token e reindirizza alla home.
+const headers = new Headers();
+headers.set("Set-Cookie", "token=; HttpOnly; SameSite=Lax; Max-Age=0");
+headers.set("Location", "/");
+return new Response(null, { status: 303, headers });
+---
+
+<main></main>

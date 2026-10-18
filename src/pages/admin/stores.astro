@@ -1,0 +1,106 @@
+---
+import Layout from "@layouts/Layout.astro";
+import { prisma } from "../../server/db.ts";
+import { getTokenFromCookie, isSuperAdmin } from "../../server/auth.ts";
+import { listStores, createStore, updateStore, deleteStore } from "../../server/api/stores.ts";
+
+const { request } = Astro;
+const auth = getTokenFromCookie(request.headers.get("cookie") ?? undefined);
+
+// La gestione degli store è riservata al SUPERADMIN.
+if (!auth || !isSuperAdmin(auth.role)) {
+  return new Response("Solo super admin", { status: 403 });
+}
+
+const url = new URL(request.url);
+const editIdRaw = url.searchParams.get("edit");
+
+// POST: crea / aggiorna / elimina store (via form POST a /admin/stores).
+if (request.method === "POST") {
+  const fd = await request.formData();
+  const editId = String(fd.get("editId") ?? "").trim();
+  const deleteId = String(fd.get("deleteId") ?? "").trim();
+  const name = (fd.get("name") ?? "").toString().trim();
+  const city = (fd.get("city") ?? "").toString().trim();
+
+  if (deleteId) {
+    try {
+      await prisma.store.delete({ where: { id: Number(deleteId) } });
+    } catch {
+      // Store legato a utenti/prodotti: la FK è ON DELETE SET NULL, l'eliminazione va lo stesso.
+    }
+    return new Response(null, { status: 303, headers: { Location: "/admin/stores" } });
+  }
+
+  if (!name) {
+    return new Response(JSON.stringify({ error: "Nome obbligatorio" }), { status: 400 });
+  }
+
+  if (editId) {
+    await updateStore(Number(editId), { name, city: city || null });
+    return new Response(null, { status: 303, headers: { Location: "/admin/stores?edit=" + editId } });
+  }
+
+  await createStore({ name, city: city || null });
+  return new Response(null, { status: 303, headers: { Location: "/admin/stores" } });
+}
+
+const stores = await listStores();
+let editing = null;
+if (editIdRaw) editing = await prisma.store.findUnique({ where: { id: Number(editIdRaw) } });
+---
+
+<Layout title="Store" auth={auth} />
+
+<h1>Store — Punti di vendita</h1>
+<p class="muted">Gestisci i punti di vendita. Super admin: vede tutti gli store, utenti e prodotti.</p>
+
+<div class="card">
+  <h3>{editing ? `Modifica store (#${editing.id})` : "Novo store"}</h3>
+  <form method="post" action="/admin/stores">
+    <input type="hidden" name="editId" value={editing ? String(editing.id) : ""} />
+    <label>Nome<input type="text" name="name" value={editing ? editing.name : ""} required /></label>
+    <label>Cità<input type="text" name="city" value={editing ? editing.city : ""} placeholder="Es. Milano" /></label>
+    <button class="btn" type="submit">Salva</button>
+  </form>
+</div>
+
+<h3>Elenco store</h3>
+<div class="grid">
+  {stores.length === 0 ? (
+    <p class="card">Nessun store.</p>
+  ) : (
+    stores.map((s) => (
+      <div class="card">
+        <strong>{s.name}</strong>{s.city ? <span> · {s.city}</span> : null}
+        <span class="muted"> · {s._count.products} prodotti, {s._count.users} utenti</span>
+        <div style="margin-top:.5rem">
+          <a href={`/admin/stores?edit=${s.id}`} class="btn secondary">Modifica</a>
+          <form method="post" action="/admin/stores">
+            <input type="hidden" name="deleteId" value={String(s.id)} />
+            <button class="btn danger" type="submit">Elimina</button>
+          </form>
+        </div>
+      </div>
+    ))
+  )}
+</div>
+
+<style>
+  .muted { color: #6b7280; }
+  .admin-nav { display: flex; gap: .5rem; flex-wrap: wrap; margin: 1rem 0 1.5rem; }
+  .admin-nav a {
+    padding: .5rem .9rem; border-radius: 10px; font-size: .85rem; font-weight: 600;
+    color: #475569; background: #f1f5f9; text-decoration: none;
+  }
+  .admin-nav a.active, .admin-nav a:hover { background: #0f172a; color: #fff; }
+  .admin-nav a.active { background: linear-gradient(135deg, #2563eb, #7c3aed); }
+  .card { background: #fff; border-radius: 12px; box-shadow: 0 1px 3px rgba(16,16,16,.06); padding: 1.2rem; margin-bottom: 1rem; }
+  .card h3 { margin: 0 0 1rem; font-size: .95rem; color: #0f172a; }
+  .card label { display: block; margin-bottom: .8rem; font-size: .85rem; color: #334155; }
+  .card input, .card select { width: 100%; padding: .5rem; border: 1px solid #e2e8f0; border-radius: 8px; margin-top: .25rem; }
+  .btn { background: #0f172a; color: #fff; border: 0; padding: .55rem 1rem; border-radius: 8px; font-weight: 600; cursor: pointer; }
+  .btn.secondary { background: #e2e8f0; color: #0f172a; }
+  .btn.danger { background: #dc2626; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
+</style>

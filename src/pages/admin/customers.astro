@@ -1,0 +1,278 @@
+---
+import Layout from "@layouts/Layout.astro";
+import { prisma } from "../../server/db.ts";
+import bcrypt from "bcryptjs";
+import { getTokenFromCookie, isAdmin, isSuperAdmin } from "../../server/auth.ts";
+import { listCustomers, listStores, createCustomer, updateCustomer } from "../../server/api/stores.ts";
+
+const { request } = Astro;
+const auth = getTokenFromCookie(request.headers.get("cookie") ?? undefined);
+
+// Area admin: ADMIN (solo del proprio store) o SUPERADMIN (tutti).
+if (!auth || !isAdmin(auth.role)) {
+  return new Response("Admin richiesto", { status: 403 });
+}
+
+const isSuper = auth.role === "SUPERADMIN";
+const url = new URL(request.url);
+
+// POST: solo super admin può creare/modificare/elimina clienti.
+if (request.method === "POST" && isSuper) {
+  const fd = await request.formData();
+  const editId = String(fd.get("editId") ?? "").trim();
+  const deleteId = String(fd.get("deleteId") ?? "").trim();
+  const email = (fd.get("email") ?? "").toString().trim();
+  const password = (fd.get("password") ?? "").toString().trim();
+  const storeIdRaw = String(fd.get("storeId") ?? "").trim();
+  const storeId = storeIdRaw ? Number(storeIdRaw) : null;
+  const nome = (fd.get("nome") ?? "").toString().trim();
+  const cognome = (fd.get("cognome") ?? "").toString().trim();
+  const telefono = (fd.get("telefono") ?? "").toString().trim();
+
+  if (deleteId) {
+    try {
+      await prisma.user.delete({ where: { id: Number(deleteId) } });
+    } catch {}
+    return new Response(null, { status: 303, headers: { Location: "/admin/customers" } });
+  }
+
+  if (!email) {
+    return new Response(JSON.stringify({ error: "Email obbligatoria" }), { status: 400 });
+  }
+
+  // Nuova cliente: se non fornita, genera una password casuale e mostrala.
+  if (!editId) {
+    const pwd = password || Array.from(crypto.getRandomValues(new Uint8Array(8)))
+      .map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 12);
+    await createCustomer({ email, password: pwd, storeId, nome, cognome, telefono });
+    return new Response(null, {
+      status: 303,
+      headers: { Location: "/admin/customers?created=1", "X-Generated-Password": pwd },
+    });
+  }
+
+  // Modifica: aggiorna email/store/nome/cognome/telefono; se fornita, cambia password.
+  const data: {
+    email: string;
+    passwordHash?: string;
+    storeId?: number | null;
+    nome?: string | null;
+    cognome?: string | null;
+    telefono?: string | null;
+  } = { email, storeId, nome, cognome, telefono };
+  if (password) data.passwordHash = await bcrypt.hash(password, 10);
+  await updateCustomer(Number(editId), data);
+  return new Response(null, { status: 303, headers: { Location: "/admin/customers" } });
+}
+
+const customers = await listCustomers(auth);
+const stores = await listStores();
+
+// Clienti embeddati come JSON per popolare la modale di modifica (lavorazione client).
+// Escapiamo "</" così il JSON non chiude prematuramente il tag <script>.
+const customersJson = JSON.stringify(
+  customers.map((u) => ({
+    id: u.id,
+    email: u.email,
+    nome: u.nome ?? null,
+    cognome: u.cognome ?? null,
+    telefono: u.telefono ?? null,
+    storeId: u.storeId ?? null,
+  })),
+).replace('</', '<\\/');
+
+// Password generata in ultima creazione (presente solo dopo un nuovo inserimento).
+const generatedPassword = url.searchParams.get("created")
+  ? request.headers.get("x-generated-password") ?? ""
+  : "";
+---
+
+<Layout title="Clienti" auth={auth} />
+
+<h1>Clienti</h1>
+<p class="muted">
+  {isSuper
+    ? "Tutti i clienti di ogni punto de vendita. Puoi crearli, modificarli e assegnarli a uno store."
+    : "Clienti del tuo store."}
+</p>
+
+{!isSuper && (
+  <nav class="admin-nav">
+    <a href="/admin">Dashboard</a>
+    <a href="/admin/customers" class="active">Clienti</a>
+    {isSuper && <a href="/admin/stores">Store</a>}
+  </nav>
+)}
+
+{isSuper && (
+  <>
+    <div class="page-actions">
+      <button class="btn" type="button" id="openNewCliente">Novo cliente</button>
+    </div>
+
+    <!-- dati clienti per la modale (letti dal client come testo) -->
+    <div id="clientiRoot" hidden>{customersJson}</div>
+
+    <!-- Modale inserimento/modifica -->
+    <div class="modal-overlay" id="clienteModal" hidden>
+      <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <form method="post" action="/admin/customers" id="clienteForm">
+          <h3 id="modalTitle">Novo cliente</h3>
+          <input type="hidden" name="editId" id="fieldEditId" />
+          <label>Nome<input type="text" name="nome" id="fieldNome" placeholder="Es. Mario" /></label>
+          <label>Cognome<input type="text" name="cognome" id="fieldCognome" placeholder="Es. Rossi" /></label>
+          <label>Email<input type="email" name="email" id="fieldEmail" required /></label>
+          <label>Telephone<input type="text" name="telefono" id="fieldTelefono" placeholder="Es. 333 1234567" /></label>
+          <label>Password<input type="password" name="password" id="fieldPassword" placeholder="Lascia vuoto per generarne una" /></label>
+          <label>Store
+            <select name="storeId" id="fieldStoreId">
+              <option value="">— nessuno —</option>
+              {stores.map((s) => <option value={String(s.id)}>{s.name}{s.city ? ` (${s.city})` : ""}</option>)}
+            </select>
+          </label>
+          <div class="modal-actions">
+            <button class="btn" type="submit">Salva</button>
+            <button class="btn secondary" type="button" id="closeModal">Annulla</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </>
+)}
+
+{generatedPassword && (
+  <div class="card notice">Password generata per il nuovo cliente: <strong>{generatedPassword}</strong></div>
+)}
+
+<h3>Elenco clienti ({customers.length})</h3>
+{customers.length === 0 ? (
+  <p class="card">Nessun cliente.</p>
+) : (
+  <div class="card">
+    <table class="cust-table">
+      <thead>
+        <tr>
+          <th>Nome</th><th>Cognome</th><th>Email</th><th>Telephone</th>
+          <th>Store</th><th>Data di registrazione</th>{isSuper ? <th></th> : null}
+        </tr>
+      </thead>
+      <tbody>
+        {customers.map((u) => (
+          <tr>
+            <td>{u.nome || <span class="muted">—</span>}</td>
+            <td>{u.cognome || <span class="muted">—</span>}</td>
+            <td>{u.email}</td>
+            <td>{u.telefono || <span class="muted">—</span>}</td>
+            <td>{u.store?.name ?? <span class="muted">—</span>}</td>
+            <td>{u.createdAt.toISOString().slice(0, 10)}</td>
+            {isSuper && (
+              <td style="text-align:right">
+                <button type="button" class="btn secondary" style="padding:.2rem .6rem" data-edit-id={u.id}>Modifica</button>
+                <form method="post" action="/admin/customers" style="display:inline">
+                  <input type="hidden" name="deleteId" value={String(u.id)} />
+                  <button class="btn danger" style="padding:.2rem .6rem" type="submit">Elimina</button>
+                </form>
+              </td>
+            )}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+)}
+
+<script>
+  function decodeEntities(s) {
+    return s
+      .replace(/&quot;/g, '"')
+      .replace(/&gt;/g, '>')
+      .replace(/&lt;/g, '<')
+      .replace(/&amp;/g, '&');
+  }
+  const clienti = JSON.parse(decodeEntities(document.getElementById('clientiRoot').textContent));
+  const modal = document.getElementById('clienteModal');
+  const form = document.getElementById('clienteForm');
+  const title = document.getElementById('modalTitle');
+  const fEdit = document.getElementById('fieldEditId');
+  const fNome = document.getElementById('fieldNome');
+  const fCognome = document.getElementById('fieldCognome');
+  const fEmail = document.getElementById('fieldEmail');
+  const fTel = document.getElementById('fieldTelefono');
+  const fPwd = document.getElementById('fieldPassword');
+  const fStore = document.getElementById('fieldStoreId');
+
+  function reset() {
+    fEdit.value = ''; fNome.value = ''; fCognome.value = '';
+    fEmail.value = ''; fTel.value = ''; fPwd.value = ''; fStore.value = '';
+  }
+
+  function openNew() {
+    reset();
+    title.textContent = 'Novo cliente';
+    modal.hidden = false;
+    fEmail.focus();
+  }
+
+  function openEdit(id) {
+    const c = clienti.find((x) => String(x.id) === String(id));
+    if (!c) return;
+    reset();
+    fEdit.value = String(c.id);
+    fNome.value = c.nome ?? '';
+    fCognome.value = c.cognome ?? '';
+    fEmail.value = c.email;
+    fTel.value = c.telefono ?? '';
+    fStore.value = c.storeId ? String(c.storeId) : '';
+    title.textContent = 'Modifica cliente (#' + c.id + ')';
+    modal.hidden = false;
+    fEmail.focus();
+  }
+
+  function close() { modal.hidden = true; }
+
+  document.getElementById('openNewCliente').addEventListener('click', openNew);
+  document.getElementById('closeModal').addEventListener('click', close);
+  modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+
+  // pulsanti "Modifica" per riga (data-edit-id)
+  document.querySelectorAll('[data-edit-id]').forEach((btn) => {
+    btn.addEventListener('click', () => openEdit(btn.getAttribute('data-edit-id')));
+  });
+</script>
+
+<style>
+  .muted { color: #6b7280; }
+  .admin-nav { display: flex; gap: .5rem; flex-wrap: wrap; margin: 1rem 0 1.5rem; }
+  .admin-nav a { padding: .5rem .9rem; border-radius: 10px; font-size: .85rem; font-weight: 600; color: #475569; background: #f1f5f9; text-decoration: none; }
+  .admin-nav a.active, .admin-nav a:hover { background: #0f172a; color: #fff; }
+  .admin-nav a.active { background: linear-gradient(135deg, #2563eb, #7c3aed); }
+  .card { background: #fff; border-radius: 12px; box-shadow: 0 1px 3px rgba(16,16,16,.06); padding: 1.2rem; margin-bottom: 1rem; }
+  .card h3 { margin: 0 0 1rem; font-size: .95rem; color: #0f172a; }
+  .card label { display: block; margin-bottom: .8rem; font-size: .85rem; color: #334155; }
+  .card input, .card select { width: 100%; padding: .5rem; border: 1px solid #e2e8f0; border-radius: 8px; margin-top: .25rem; }
+  .page-actions { display: flex; justify-content: flex-end; margin-bottom: 1rem; }
+  .btn { background: #0f172a; color: #fff; border: 0; padding: .55rem 1rem; border-radius: 8px; font-weight: 600; cursor: pointer; }
+  .btn.secondary { background: #e2e8f0; color: #0f172a; }
+  .btn.danger { background: #dc2626; }
+  .notice { background: #ecfdf5; border: 1px solid #6ee7b7; color: #065f46; border-radius: 10px; padding: .7rem .9rem; margin-bottom: 1rem; }
+  table.cust-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+  table.cust-table th, table.cust-table td { text-align: left; padding: .6rem .3rem; border-bottom: 1px solid #f1f5f9; }
+  table.cust-table th { color: #64748b; font-weight: 600; text-transform: uppercase; font-size: .72rem; letter-spacing: .03em; }
+
+  /* Modale */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, .55);
+    display: flex; align-items: center; justify-content: center; padding: 1rem; z-index: 50;
+  }
+  /* fa tornare a funzionare l'attributo HTML `hidden` (altrimenti overrides display:flex) */
+  .modal-overlay[hidden] { display: none; }
+  .modal-box {
+    background: #fff; border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,.25);
+    width: 100%; max-width: 28rem; padding: 1.4rem; max-height: 90vh; overflow-y: auto;
+  }
+  .modal-box h3 { margin: 0 0 1rem; font-size: 1.05rem; color: #0f172a; }
+  .modal-box label { display: block; margin-bottom: .8rem; font-size: .85rem; color: #334155; }
+  .modal-box input, .modal-box select { width: 100%; padding: .5rem; border: 1px solid #e2e8f0; border-radius: 8px; margin-top: .25rem; }
+  .modal-actions { display: flex; gap: .5rem; justify-content: flex-end; margin-top: 1rem; }
+</style>

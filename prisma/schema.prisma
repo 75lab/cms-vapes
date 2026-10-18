@@ -1,0 +1,182 @@
+// Schema Prisma — MySQL 8 via DDEV.
+// Schema: utenti, categorie, prodotti, ordini, articoli-ordine, contenuti.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  email        String    @unique
+  passwordHash String
+  role         Role      @default(USER)
+  storeId      Int?
+  createdAt    DateTime  @default(now())
+
+  // Gestione utenti: attivo/bloccato, approvazione clienti in attesa, mail notifiche (admin).
+  isActive     Boolean   @default(true)
+  approvedAt   DateTime?
+  notificationEmail String?
+
+  // Dati anagrafici del cliente (CRUD clienti: nome, cognome, telefono).
+  nome     String?
+  cognome  String?
+  telefono String?
+
+  orders   Order[]
+  content  Content[]
+  store    Store? @relation(fields: [storeId], references: [id])
+}
+
+model Category {
+  id        Int      @id @default(autoincrement())
+  name      String
+  slug      String   @unique
+
+  products   Product[]
+}
+
+model Product {
+  id          Int      @id @default(autoincrement())
+  categoryId  Int?
+  storeId     Int?
+  sku         String?   // Codice SKU
+  name        String
+  description String?
+  price       Decimal  @db.Decimal(10, 2)
+  stock       Int      @default(0)
+  minStock    Int      @default(0) // Quantità minima per notifica riordino
+  imageUrl    String?   // Immagine evidenza (cartella images_products)
+
+  category    Category? @relation(fields: [categoryId], references: [id])
+  store       Store?    @relation(fields: [storeId], references: [id])
+  orderItems  OrderItem[]
+  gallery     ProductImage[]
+  relatedProducts ProductToProduct[] @relation("ProductToProduct")
+  relatedByProduct ProductToProduct[] @relation("RelatedToProduct")
+}
+
+model Order {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  status    OrderStatus @default(PENDING)
+  total     Decimal  @db.Decimal(10, 2)
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id])
+  items     OrderItem[]
+}
+
+model OrderItem {
+  id        Int    @id @default(autoincrement())
+  orderId   Int
+  productId Int
+  quantity  Int
+  price     Decimal @db.Decimal(10, 2)
+
+  order     Order   @relation(fields: [orderId], references: [id])
+  product   Product @relation(fields: [productId], references: [id])
+}
+
+model Content {
+  id        Int      @id @default(autoincrement())
+  authorId  Int
+  title     String
+  slug      String   @unique
+  body      String?
+  published Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  author    User    @relation(fields: [authorId], references: [id])
+}
+
+// Store / punto di vendita. SUPERADMIN non appartiene a nessuno (storeId nullo).
+model Store {
+  id       Int      @id @default(autoincrement())
+  name     String
+  slug     String   @unique
+  city     String?
+  address  String?   // Indirizzo
+  cap      String?   // Codice postale
+  phone    String?   // Telefono
+  email    String?   // Email
+  status   StoreStatus @default(ACTIVE) // attivo / in manutenzione / chiuso
+
+  users    User[]
+  products Product[]
+  hours    StoreHours[]
+  closingDates StoreClosingDate[]
+}
+
+enum Role {
+  USER
+  ADMIN
+  SUPERADMIN
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  SHIPPED
+  CANCELLED
+}
+
+// Stato del punto de vendita.
+enum StoreStatus {
+  ACTIVE
+  MAINTENANCE
+  CLOSED
+}
+
+// Orari di apertura per giorno della settimana (0 = domenica ... 6 = sabato).
+model StoreHours {
+  id        Int      @id @default(autoincrement())
+  storeId   Int
+  dayOfWeek Int
+  openTime  String?  // Es. "09:00"
+  closeTime String?  // Es. "18:00"
+
+  store Store @relation(fields: [storeId], references: [id])
+}
+
+// Giornate di chiusura ordinaria (feste / eventi) con descrizione.
+model StoreClosingDate {
+  id          Int      @id @default(autoincrement())
+  storeId     Int
+  date        DateTime
+  description String?
+
+  store Store @relation(fields: [storeId], references: [id])
+}
+
+// Galleria immagini di un prodotto.
+model ProductImage {
+  id        Int    @id @default(autoincrement())
+  productId Int
+  url       String
+  isCover   Boolean @default(false)
+
+  product Product @relation(fields: [productId], references: [id])
+}
+
+// Tabella di join per prodotti correlati (many-to-many auto-riferimento).
+model ProductToProduct {
+  productId      Int
+  relatedProductId Int
+
+  product      Product @relation("ProductToProduct", fields: [productId], references: [id])
+  relatedProduct Product @relation("RelatedToProduct", fields: [relatedProductId], references: [id])
+
+  @@id([productId, relatedProductId])
+}
+
+// Impostazioni globali (record singolo, id = 1).
+model Settings {
+  id                   Int    @id @default(1)
+  orderMaxDurationHours Int   @default(24) // Durata massima ordine prima cancellazione automatica
+  notificationEmail    String?             // Email di notifica segnalazioni
+}

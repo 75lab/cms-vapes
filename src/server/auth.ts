@@ -1,0 +1,64 @@
+import { prisma } from "./db.ts";
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
+
+export type Role = "USER" | "ADMIN" | "SUPERADMIN";
+
+export interface AuthPayload {
+  sub: number;
+  email: string;
+  role: Role;
+  storeId?: number | null;
+}
+
+export function signToken(user: AuthPayload): string {
+  return jwt.sign(user, process.env.JWT_SECRET!, { expiresIn: "7d" });
+}
+
+export function verifyToken(token: string): AuthPayload | null {
+  try {
+    return jwt.verify(token, process.env.JWT_SECRET!) as unknown as AuthPayload;
+  } catch {
+    return null;
+  }
+}
+
+export async function register(email: string, password: string) {
+  const existing = await prisma.user.findUnique({ where: { email } });
+  if (existing) throw new Error("Email già registrata");
+
+  const passwordHash = await bcrypt.hash(password, 10);
+  const user = await prisma.user.create({
+    data: { email, passwordHash, role: "USER" },
+  });
+  return { id: user.id, email: user.email, role: user.role };
+}
+
+export async function login(email: string, password: string) {
+  const user = await prisma.user.findUnique({ where: { email } });
+  if (!user) throw new Error("Credenziali non valide");
+
+  const ok = await bcrypt.compare(password, user.passwordHash);
+  if (!ok) throw new Error("Credenziali non valide");
+
+  const payload: AuthPayload = { sub: user.id, email: user.email, role: user.role, storeId: user.storeId };
+  return signToken(payload);
+}
+
+// Helper per leggere il token dalla cookie.
+export function getTokenFromCookie(cookieHeader: string | undefined): AuthPayload | null {
+  if (!cookieHeader) return null;
+  const match = cookieHeader.match(/(?:^|;\s*)token=([^;]+)/);
+  if (!match) return null;
+  return verifyToken(match[1]);
+}
+
+// Vero per ruoli che accedono alle aree di amministrazione (ADMIN e SUPERADMIN).
+export function isAdmin(role: string | undefined): boolean {
+  return role === "ADMIN" || role === "SUPERADMIN";
+}
+
+// Vero se l'utente può gestire gli store (solo SUPERADMIN).
+export function isSuperAdmin(role: string | undefined): boolean {
+  return role === "SUPERADMIN";
+}

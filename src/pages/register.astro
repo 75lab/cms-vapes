@@ -1,0 +1,40 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { prisma } from "../server/db.ts";
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
+
+const { request } = Astro;
+
+// POST: crea account + setta cookie token.
+if (request.method === "POST") {
+  const fd = await request.formData();
+  const email = (fd.get("email") ?? "").toString().trim();
+  const password = (fd.get("password") ?? "").toString();
+  if (!email || !password) {
+    return new Response(JSON.stringify({ error: "Email e password obbligatori" }), { status: 400 });
+  }
+  const existing = await prisma.user.findUnique({ where: { email } });
+  if (existing) {
+    return new Response(JSON.stringify({ error: "Email già registrata" }), { status: 409 });
+  }
+  const passwordHash = await bcrypt.hash(password, 10);
+  const user = await prisma.user.create({ data: { email, passwordHash, role: "USER" } });
+  const token = jwt.sign({ sub: user.id, email: user.email, role: user.role }, process.env.JWT_SECRET!, { expiresIn: "7d" });
+  const headers = new Headers();
+  headers.set("Set-Cookie", `token=${token}; HttpOnly; SameSite=Lax`);
+  return new Response(JSON.stringify(user), { status: 201, headers });
+}
+---
+
+<Layout title="Registrati" />
+
+<div class="card">
+  <h1>Creata account</h1>
+  <form method="post" action="/register">
+    <label>Email<input type="email" name="email" required /></label>
+    <label>Password<input type="password" name="password" required /></label>
+    <button class="btn" type="submit">Registrati</button>
+  </form>
+  <p><a href="/login">Hai già un account? Accedi</a></p>
+</div>
