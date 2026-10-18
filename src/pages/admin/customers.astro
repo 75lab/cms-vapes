@@ -4,6 +4,7 @@ import { prisma } from "../../server/db.ts";
 import bcrypt from "bcryptjs";
 import { getTokenFromCookie, isAdmin, isSuperAdmin } from "../../server/auth.ts";
 import { listCustomers, listStores, createCustomer, updateCustomer } from "../../server/api/stores.ts";
+import type { CustomerStatus } from "@prisma/client";
 
 const { request } = Astro;
 const auth = getTokenFromCookie(request.headers.get("cookie") ?? undefined);
@@ -28,6 +29,9 @@ if (request.method === "POST" && isSuper) {
   const nome = (fd.get("nome") ?? "").toString().trim();
   const cognome = (fd.get("cognome") ?? "").toString().trim();
   const telefono = (fd.get("telefono") ?? "").toString().trim();
+  const fidelityCard = (fd.get("fidelityCard") ?? "").toString().trim() || undefined;
+  const statusRaw = (fd.get("status") ?? "").toString().trim();
+  const status: CustomerStatus | undefined = ["PENDING", "APPROVED", "REJECTED"].includes(statusRaw) ? (statusRaw as CustomerStatus) : undefined;
 
   // Gestione status iscrizione (approva/respinta): solo super admin.
   const setStatusId = String(fd.get("setStatusId") ?? "").trim();
@@ -54,7 +58,7 @@ if (request.method === "POST" && isSuper) {
   if (!editId) {
     const pwd = password || Array.from(crypto.getRandomValues(new Uint8Array(8)))
       .map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 12);
-    await createCustomer({ email, password: pwd, storeId, nome, cognome, telefono });
+    await createCustomer({ email, password: pwd, storeId, nome, cognome, telefono, fidelityCard, status });
     return new Response(null, {
       status: 303,
       headers: { Location: "/admin/customers?created=1", "X-Generated-Password": pwd },
@@ -69,7 +73,7 @@ if (request.method === "POST" && isSuper) {
     nome?: string | null;
     cognome?: string | null;
     telefono?: string | null;
-  } = { email, storeId, nome, cognome, telefono };
+  } = { email, storeId, nome, cognome, telefono, fidelityCard, status };
   if (password) data.passwordHash = await bcrypt.hash(password, 10);
   await updateCustomer(Number(editId), data);
   return new Response(null, { status: 303, headers: { Location: "/admin/customers" } });
@@ -187,12 +191,21 @@ const generatedPassword = url.searchParams.get("created")
             <td>{u.email}</td>
             <td>{u.telefono || <span class="muted">—</span>}</td>
             <td>{u.fidelityCard || <span class="muted">—</span>}</td>
-            <td>{u.status === "PENDING" ? <span class="badge badge-pending">In attesa</span> : u.status === "APPROVED" ? <span class="badge badge-approved">Approvato</span> : u.status === "REJECTED" ? <span class="badge badge-rejected">Respinto</span> : <span class="muted">—</span>}</td>
+            <td>
+              {u.status === "PENDING" ? <span class="badge badge-pending">In attesa</span> : u.status === "APPROVED" ? <span class="badge badge-approved">Approvato</span> : u.status === "REJECTED" ? <span class="badge badge-rejected">Respinto</span> : <span class="muted">—</span>}
+            </td>
             <td>{u.store?.name ?? <span class="muted">—</span>}</td>
             <td>{u.createdAt.toISOString().slice(0, 10)}</td>
             {isSuper && (
               <td style="text-align:right">
                 <button type="button" class="btn secondary" style="padding:.2rem .6rem" data-edit-id={u.id}>Modifica</button>
+                {u.status === "PENDING" && (
+                  <form method="post" action="/admin/customers" style="display:inline">
+                    <input type="hidden" name="setStatusId" value={String(u.id)} />
+                    <input type="hidden" name="newStatus" value="APPROVED" />
+                    <button class="btn btn-approve" style="padding:.2rem .6rem" type="submit">Approva</button>
+                  </form>
+                )}
                 {(u.status ?? "PENDING") !== "REJECTED" && (
                   <form method="post" action="/admin/customers" style="display:inline">
                     <input type="hidden" name="setStatusId" value={String(u.id)} />
@@ -315,6 +328,9 @@ const generatedPassword = url.searchParams.get("created")
   .badge-pending { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
   .badge-approved { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
   .badge-rejected { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+  .row-actions { display: flex; gap: .4rem; margin-top: .45rem; align-items: center; }
+  .btn-approve { background: #166534; color: #fff; border: 1px solid #166534; border-radius: 8px; font-size: .72rem; padding: .2rem .6rem; cursor: pointer; }
+  .btn-reject { background: #991b1b; color: #fff; border: 1px solid #991b1b; border-radius: 8px; font-size: .72rem; padding: .2rem .6rem; cursor: pointer; }
   table.cust-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
   table.cust-table th, table.cust-table td { text-align: left; padding: .6rem .3rem; border-bottom: 1px solid #f1f5f9; }
   table.cust-table th { color: #64748b; font-weight: 600; text-transform: uppercase; font-size: .72rem; letter-spacing: .03em; }
