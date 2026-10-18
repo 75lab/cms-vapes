@@ -29,6 +29,16 @@ if (request.method === "POST" && isSuper) {
   const cognome = (fd.get("cognome") ?? "").toString().trim();
   const telefono = (fd.get("telefono") ?? "").toString().trim();
 
+  // Gestione status iscrizione (approva/respinta): solo super admin.
+  const setStatusId = String(fd.get("setStatusId") ?? "").trim();
+  if (setStatusId) {
+    const newStatus = fd.get("newStatus")?.toString() === "REJECTED" ? "REJECTED" : "APPROVED";
+    try {
+      await prisma.user.update({ where: { id: Number(setStatusId) }, data: { status: newStatus } });
+    } catch {}
+    return new Response(null, { status: 303, headers: { Location: "/admin/customers" } });
+  }
+
   if (deleteId) {
     try {
       await prisma.user.delete({ where: { id: Number(deleteId) } });
@@ -78,6 +88,8 @@ const customersJson = JSON.stringify(
     cognome: u.cognome ?? null,
     telefono: u.telefono ?? null,
     storeId: u.storeId ?? null,
+    fidelityCard: u.fidelityCard ?? null,
+    status: u.status ?? "PENDING",
   })),
 ).replace('</', '<\\/');
 
@@ -123,6 +135,14 @@ const generatedPassword = url.searchParams.get("created")
           <label>Cognome<input type="text" name="cognome" id="fieldCognome" placeholder="Es. Rossi" /></label>
           <label>Email<input type="email" name="email" id="fieldEmail" required /></label>
           <label>Telephone<input type="text" name="telefono" id="fieldTelefono" placeholder="Es. 333 1234567" /></label>
+          <label>Codice card fidelità<input type="text" name="fidelityCard" id="fieldFidelityCard" placeholder="Es. FID-0001" /></label>
+          <label>Status
+            <select name="status" id="fieldStatus">
+              <option value="PENDING">In attesa</option>
+              <option value="APPROVED">Approvato</option>
+              <option value="REJECTED">Respinto</option>
+            </select>
+          </label>
           <label>Password<input type="password" name="password" id="fieldPassword" placeholder="Lascia vuoto per generarne una" /></label>
           <label>Store
             <select name="storeId" id="fieldStoreId">
@@ -149,25 +169,37 @@ const generatedPassword = url.searchParams.get("created")
   <p class="card">Nessun cliente.</p>
 ) : (
   <div class="card">
+    <div class="search-bar" style="margin-bottom:1rem">
+      <input id="ricercaClienti" type="search" placeholder="Cerca per nome, cognome, email, telefono o id…" />
+    </div>
     <table class="cust-table">
       <thead>
         <tr>
           <th>Nome</th><th>Cognome</th><th>Email</th><th>Telephone</th>
-          <th>Store</th><th>Data di registrazione</th>{isSuper ? <th></th> : null}
+          <th>Fidelity Card</th><th>Status</th><th>Data di registrazione</th>{isSuper ? <th></th> : null}
         </tr>
       </thead>
       <tbody>
         {customers.map((u) => (
-          <tr>
+          <tr data-search={`${u.id} ${u.email} ${u.nome ?? ''} ${u.cognome ?? ''} ${u.telefono ?? ''} ${u.store?.name ?? ''}`.toLowerCase()}>
             <td>{u.nome || <span class="muted">—</span>}</td>
             <td>{u.cognome || <span class="muted">—</span>}</td>
             <td>{u.email}</td>
             <td>{u.telefono || <span class="muted">—</span>}</td>
+            <td>{u.fidelityCard || <span class="muted">—</span>}</td>
+            <td>{u.status === "PENDING" ? <span class="badge badge-pending">In attesa</span> : u.status === "APPROVED" ? <span class="badge badge-approved">Approvato</span> : u.status === "REJECTED" ? <span class="badge badge-rejected">Respinto</span> : <span class="muted">—</span>}</td>
             <td>{u.store?.name ?? <span class="muted">—</span>}</td>
             <td>{u.createdAt.toISOString().slice(0, 10)}</td>
             {isSuper && (
               <td style="text-align:right">
                 <button type="button" class="btn secondary" style="padding:.2rem .6rem" data-edit-id={u.id}>Modifica</button>
+                {(u.status ?? "PENDING") !== "REJECTED" && (
+                  <form method="post" action="/admin/customers" style="display:inline">
+                    <input type="hidden" name="setStatusId" value={String(u.id)} />
+                    <input type="hidden" name="newStatus" value="REJECTED" />
+                    <button class="btn danger" style="padding:.2rem .6rem" type="submit">Respinta</button>
+                  </form>
+                )}
                 <form method="post" action="/admin/customers" style="display:inline">
                   <input type="hidden" name="deleteId" value={String(u.id)} />
                   <button class="btn danger" style="padding:.2rem .6rem" type="submit">Elimina</button>
@@ -178,6 +210,7 @@ const generatedPassword = url.searchParams.get("created")
         ))}
       </tbody>
     </table>
+    <p id="nessunRisultato" class="notice" style="display:none;background:#fef2f2;border:1px solid #fca5a5;color:#991b1b;margin-top:1rem">Nessun cliente corrispondente.</p>
   </div>
 )}
 
@@ -198,12 +231,15 @@ const generatedPassword = url.searchParams.get("created")
   const fCognome = document.getElementById('fieldCognome');
   const fEmail = document.getElementById('fieldEmail');
   const fTel = document.getElementById('fieldTelefono');
+  const fFidelity = document.getElementById('fieldFidelityCard');
+  const fStatus = document.getElementById('fieldStatus');
   const fPwd = document.getElementById('fieldPassword');
   const fStore = document.getElementById('fieldStoreId');
 
   function reset() {
     fEdit.value = ''; fNome.value = ''; fCognome.value = '';
-    fEmail.value = ''; fTel.value = ''; fPwd.value = ''; fStore.value = '';
+    fEmail.value = ''; fTel.value = ''; fFidelity.value = '';
+    fStatus.value = 'PENDING'; fPwd.value = ''; fStore.value = '';
   }
 
   function openNew() {
@@ -222,6 +258,8 @@ const generatedPassword = url.searchParams.get("created")
     fCognome.value = c.cognome ?? '';
     fEmail.value = c.email;
     fTel.value = c.telefono ?? '';
+    fFidelity.value = c.fidelityCard ?? '';
+    fStatus.value = c.status ?? 'PENDING';
     fStore.value = c.storeId ? String(c.storeId) : '';
     title.textContent = 'Modifica cliente (#' + c.id + ')';
     modal.hidden = false;
@@ -239,6 +277,23 @@ const generatedPassword = url.searchParams.get("created")
   document.querySelectorAll('[data-edit-id]').forEach((btn) => {
     btn.addEventListener('click', () => openEdit(btn.getAttribute('data-edit-id')));
   });
+
+  // Ricerca full text live su tutti i campi (nome, cognome, email, telefono, id, store)
+  const searchInput = document.getElementById('ricercaClienti');
+  const rows = Array.from(document.querySelectorAll('tbody tr'));
+  const noResults = document.getElementById('nessunRisultato');
+  if (searchInput) {
+    searchInput.addEventListener('input', () => {
+      const q = searchInput.value.trim().toLowerCase();
+      let visible = 0;
+      rows.forEach((tr) => {
+        const match = !q || tr.dataset.search.includes(q);
+        tr.style.display = match ? '' : 'none';
+        if (match) visible++;
+      });
+      if (noResults) noResults.style.display = visible === 0 ? 'block' : 'none';
+    });
+  }
 </script>
 
 <style>
@@ -256,6 +311,10 @@ const generatedPassword = url.searchParams.get("created")
   .btn.secondary { background: #e2e8f0; color: #0f172a; }
   .btn.danger { background: #dc2626; }
   .notice { background: #ecfdf5; border: 1px solid #6ee7b7; color: #065f46; border-radius: 10px; padding: .7rem .9rem; margin-bottom: 1rem; }
+  .badge { padding: .15rem .6rem; border-radius: 999px; font-size: .72rem; font-weight: 600; }
+  .badge-pending { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+  .badge-approved { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+  .badge-rejected { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
   table.cust-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
   table.cust-table th, table.cust-table td { text-align: left; padding: .6rem .3rem; border-bottom: 1px solid #f1f5f9; }
   table.cust-table th { color: #64748b; font-weight: 600; text-transform: uppercase; font-size: .72rem; letter-spacing: .03em; }

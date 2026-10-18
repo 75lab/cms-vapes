@@ -26,6 +26,10 @@ model User {
   nome     String?
   cognome  String?
   telefono String?
+  fidelityCard String? // codice card fidelità
+
+  // Status iscrizione: in attesa di approvazione (PENDING), approvato (APPROVED), respinto (REJECTED).
+  status CustomerStatus @default(PENDING)
 
   orders   Order[]
   content  Content[]
@@ -116,6 +120,13 @@ enum Role {
   USER
   ADMIN
   SUPERADMIN
+}
+
+// Status iscrizione cliente: PENDING = in attesa di approvazione, APPROVED = approvato, REJECTED = respinto.
+enum CustomerStatus {
+  PENDING
+  APPROVED
+  REJECTED
 }
 
 enum OrderStatus {

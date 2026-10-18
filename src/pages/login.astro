@@ -55,7 +55,7 @@ if (request.method === "POST") {
   }
 
   // Form browser: reindirizza alla pagina di origine (303 See Other).
-  return new Response(null, { status: 303, headers: { Location: location } });
+  return new Response(null, { status: 303, headers: { Location: location, "Set-Cookie": headers.get("Set-Cookie") } });
 }
 ---
 
