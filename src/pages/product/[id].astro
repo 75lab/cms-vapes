@@ -1,0 +1,31 @@
+---
+import Layout from "@layouts/Layout.astro";
+import { getProduct, formatPrice } from "@server/api/products.ts";
+import { getTokenFromCookie } from "@server/auth.ts";
+
+const { params, request } = Astro;
+const auth = getTokenFromCookie(request.headers.get("cookie") ?? undefined);
+const id = Number(params.id);
+const product = await getProduct(id);
+if (!product) {
+  return new Response("Prodotto non trovato", { status: 404 });
+}
+---
+
+<Layout title={product.name} auth={auth} />
+
+<article class="card">
+  {product.imageUrl ? <img src={product.imageUrl} alt={product.name} /> : null}
+  <h1>{product.name}</h1>
+  <p class="price">{formatPrice(product.price)} €</p>
+  {product.description ? <p>{product.description}</p> : null}
+  {product.category ? <p class="cat">Categoria: {product.category.name}</p> : null}
+
+  <form method="post" action="/carrello?add">
+    <label>Quantità
+      <input type="number" name="quantity" value="1" min="1" />
+    </label>
+    <input type="hidden" name="productId" value={String(id)} />
+    <button class="btn" type="submit">Aggiungi al carrello</button>
+  </form>
+</article>

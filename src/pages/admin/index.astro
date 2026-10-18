@@ -1,0 +1,83 @@
+---
+import Layout from "@layouts/Layout.astro";
+import { getTokenFromCookie, isSuperAdmin } from "../../server/auth.ts";
+import { getDashboardKPI } from "../../server/api/dashboard.ts";
+import { formatPrice } from "../../server/api/products.ts";
+
+const { request } = Astro;
+const auth = getTokenFromCookie(request.headers.get("cookie") ?? undefined);
+
+// La dashboard superadmin è riservata al SUPERADMIN.
+if (!auth || !isSuperAdmin(auth.role)) {
+  return new Response("Solo super admin", { status: 403 });
+}
+
+const kpi = await getDashboardKPI();
+const fmt = (v: string) => (v ? new Number(v).toLocaleString("it-IT") + " €" : "0.00 €");
+---
+
+<Layout title="Dashboard" auth={auth} />
+
+<h1>Dashboard — Super admin</h1>
+<p class="muted">Panorama di tutti i punti de vendita, clienti e prodotti.</p>
+
+<div class="kpi-grid">
+  <div class="kpi"><span class="num">{kpi.stores}</span><label>Store</label></div>
+  <div class="kpi"><span class="num">{kpi.products}</span><label>Prodotti</label></div>
+  <div class="kpi"><span class="num">{kpi.users}</span><label>Utenti registrati</label></div>
+  <div class="kpi"><span class="num">{kpi.customersAwaitingApproval}</span><label>Clienti in attesa di approvazione</label></div>
+  <div class="kpi"><span class="num">{kpi.pendingOrders}</span><label>Prenotazioni in corso</label></div>
+  <div class="kpi"><span class="num">{fmt(kpi.salesLast30Days)}</span><label>Vendite ultimi 30 giorni</label></div>
+  <div class="kpi"><span class="num">{fmt(kpi.salesTotal)}</span><label>Vendite totali</label></div>
+</div>
+
+<h3>Prodotti sotto stock minimo (notifica riordino)</h3>
+{kpi.lowStockProducts.length === 0 ? (
+  <p class="card">Nessun prodotto sotto stock.</p>
+) : (
+  <table class="data">
+    <thead><tr><th>SKU</th><th>Nome</th><th>Store</th><th>Stock</th><th>Stock min</th><th>Prezzo</th></tr></thead>
+    <tbody>
+      {kpi.lowStockProducts.map((p) => (
+        <tr>
+          <td>{p.sku ?? "—"}</td><td>{p.name}</td>
+          <td>{p.store?.name ?? "—"}</td><td>{p.stock}</td><td>{p.minStock}</td>
+          <td>{formatPrice(p.price)}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+)}
+
+<h3>Ultime prenotazioni in corso</h3>
+{kpi.recentOrders.length === 0 ? (
+  <p class="card">Nessuna prenotazione in corso.</p>
+) : (
+  <table class="data">
+    <thead><tr><th>ID</th><th>Cliente</th><th>Data</th><th>Scadenza</th><th>Totale</th><th>Articoli</th></tr></thead>
+    <tbody>
+      {kpi.recentOrders.map((o) => (
+        <tr>
+          <td>#{o.id}</td>
+          <td>{o.user.email}</td>
+          <td>{o.createdAt.toLocaleString("it-IT")}</td>
+          <td>{new Date(o.createdAt.getTime() + (24 * 60 * 60 * 1000)).toLocaleString("it-IT")}</td>
+          <td>{formatPrice(o.total)}</td>
+          <td>{o.items.length}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+)}
+
+<style>
+  .muted { color: #6b7280; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+  .kpi { background: #fff; border-radius: 12px; box-shadow: 0 1px 3px rgba(16,16,16,.06); padding: 1.2rem; text-align: center; }
+  .kpi .num { display: block; font-size: 1.8rem; font-weight: 700; color: #2563eb; }
+  .kpi label { display: block; font-size: .8rem; color: #475569; margin-top: .3rem; }
+  .card { background: #fff; border-radius: 12px; box-shadow: 0 1px 3px rgba(16,16,16,.06); padding: 1.2rem; margin-bottom: 1rem; }
+  .data { width: 100%; border-collapse: collapse; background: #fff; border-radius: 12px; box-shadow: 0 1px 3px rgba(16,16,16,.06); padding: 1.2rem; }
+  .data th, .data td { text-align: left; padding: .6rem .5rem; border-bottom: 1px solid #f1f5f9; font-size: .85rem; }
+  .data th { color: #0f172a; font-size: .8rem; }
+</style>

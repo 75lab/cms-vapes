@@ -1,0 +1,154 @@
+---
+import Layout from "@layouts/Layout.astro";
+import { prisma } from "../../server/db.ts";
+import bcrypt from "bcryptjs";
+import { getTokenFromCookie, isSuperAdmin } from "../../server/auth.ts";
+import { listUsers, listStores, createUser, updateAdmin } from "../../server/api/stores.ts";
+
+const { request } = Astro;
+const auth = getTokenFromCookie(request.headers.get("cookie") ?? undefined);
+
+// Gestione amministratori: solo SUPERADMIN.
+if (!auth || !isSuperAdmin(auth.role)) {
+  return new Response("Solo super admin", { status: 403 });
+}
+
+const url = new URL(request.url);
+const editIdRaw = url.searchParams.get("edit");
+
+// POST: create/update/delete amministratore.
+if (request.method === "POST") {
+  const fd = await request.formData();
+  const editId = String(fd.get("editId") ?? "").trim();
+  const deleteId = String(fd.get("deleteId") ?? "").trim();
+  const email = (fd.get("email") ?? "").toString().trim();
+  const password = (fd.get("password") ?? "").toString().trim();
+  const role = fd.get("role");
+  const storeIdRaw = String(fd.get("storeId") ?? "").trim();
+  const storeId = storeIdRaw ? Number(storeIdRaw) : null;
+
+  if (deleteId) {
+    try {
+      await prisma.user.delete({ where: { id: Number(deleteId) } });
+    } catch {}
+    return new Response(null, { status: 303, headers: { Location: "/admin/users" } });
+  }
+
+  if (!email) {
+    return new Response(JSON.stringify({ error: "Email obbligatoria" }), { status: 400 });
+  }
+
+  const adminRole = role === "SUPERADMIN" ? "SUPERADMIN" : "ADMIN";
+
+  // Nuovo amministratore: se non fornita, genera una password casuale e mostrala.
+  if (!editId) {
+    const pwd = password || Array.from(crypto.getRandomValues(new Uint8Array(8)))
+      .map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 12);
+    await createUser({ email, password: pwd, role: adminRole, storeId });
+    return new Response(null, {
+      status: 303,
+      headers: { Location: "/admin/users?created=1", "X-Generated-Password": pwd },
+    });
+  }
+
+  // Modifica: aggiorna email/role/store; se fornita, cambia password.
+  const data: { email: string; passwordHash?: string; role: "ADMIN" | "SUPERADMIN"; storeId?: number | null } = { email, role: adminRole, storeId };
+  if (password) data.passwordHash = await bcrypt.hash(password, 10);
+  await updateAdmin(Number(editId), data);
+  return new Response(null, { status: 303, headers: { Location: "/admin/users" } });
+}
+
+const users = await listUsers(auth);
+const stores = await listStores();
+let editing = null;
+let generatedPassword = "";
+if (editIdRaw) {
+  editing = await prisma.user.findUnique({ where: { id: Number(editIdRaw) }, include: { store: true } });
+}
+if (url.searchParams.get("created")) {
+  generatedPassword = request.headers.get("x-generated-password") ?? "";
+}
+---
+
+<Layout title="Amministratori" auth={auth} />
+
+<h1>Amministratori</h1>
+<p class="muted">Gestisci tutti gli amministratori (ADMIN e SUPERADMIN) di ogni punto di vendita.</p>
+
+<div class="card">
+  <h3>{editing ? `Modifica amministratore (#${editing.id})` : "Novo amministratore"}</h3>
+  <form method="post" action="/admin/users">
+    <input type="hidden" name="editId" value={editing ? String(editing.id) : ""} />
+    <label>Email<input type="email" name="email" value={editing ? editing.email : ""} required /></label>
+    <label>Password<input type="password" name="password" placeholder={editing ? "lascia vuoto per non cambiare" : "Lascia vuoto per generarne una"} /></label>
+    <label>Ruolo
+      <select name="role">
+        <option value="ADMIN" selected={editing ? editing.role === "ADMIN" : true}>Admin</option>
+        <option value="SUPERADMIN" selected={editing && editing.role === "SUPERADMIN"}>Super admin</option>
+      </select>
+    </label>
+    <label>Store
+      <select name="storeId">
+        <option value="">— nessuno —</option>
+        {stores.map((s) => <option value={String(s.id)} selected={editing && editing.storeId === s.id}>{s.name}{s.city ? ` (${s.city})` : ""}</option>)}
+      </select>
+    </label>
+    <button class="btn" type="submit">Salva</button>
+  </form>
+</div>
+
+{generatedPassword && (
+  <div class="card notice">Password generata per il nuovo amministratore: <strong>{generatedPassword}</strong></div>
+)}
+
+<h3>Elenco amministratori ({users.length})</h3>
+{users.length === 0 ? (
+  <p class="card">Nessun amministratore.</p>
+) : (
+  <div class="card">
+    <table class="cust-table">
+      <thead>
+        <tr><th>Email</th><th>Ruolo</th><th>Store</th><th>Registro</th><th></th></tr>
+      </thead>
+      <tbody>
+        {users.map((u) => (
+          <tr>
+            <td>{u.email}</td>
+            <td><span class={"badge " + (u.role === "SUPERADMIN" ? "super" : "admin")}>{u.role}</span></td>
+            <td>{u.store?.name ?? <span class="muted">—</span>}</td>
+            <td>{u.createdAt.toISOString().slice(0, 10)}</td>
+            <td style="text-align:right">
+              <a href={`/admin/users?edit=${u.id}`} class="btn secondary" style="padding:.2rem .6rem">Modifica</a>
+              <form method="post" action="/admin/users" style="display:inline">
+                <input type="hidden" name="deleteId" value={String(u.id)} />
+                <button class="btn danger" style="padding:.2rem .6rem" type="submit">Elimina</button>
+              </form>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+)}
+
+<style>
+  .muted { color: #6b7280; }
+  .admin-nav { display: flex; gap: .5rem; flex-wrap: wrap; margin: 1rem 0 1.5rem; }
+  .admin-nav a { padding: .5rem .9rem; border-radius: 10px; font-size: .85rem; font-weight: 600; color: #475569; background: #f1f5f9; text-decoration: none; }
+  .admin-nav a.active, .admin-nav a:hover { background: #0f172a; color: #fff; }
+  .admin-nav a.active { background: linear-gradient(135deg, #2563eb, #7c3aed); }
+  .card { background: #fff; border-radius: 12px; box-shadow: 0 1px 3px rgba(16,16,16,.06); padding: 1.2rem; margin-bottom: 1rem; }
+  .card h3 { margin: 0 0 1rem; font-size: .95rem; color: #0f172a; }
+  .card label { display: block; margin-bottom: .8rem; font-size: .85rem; color: #334155; }
+  .card input, .card select { width: 100%; padding: .5rem; border: 1px solid #e2e8f0; border-radius: 8px; margin-top: .25rem; }
+  .btn { background: #0f172a; color: #fff; border: 0; padding: .55rem 1rem; border-radius: 8px; font-weight: 600; cursor: pointer; }
+  .btn.secondary { background: #e2e8f0; color: #0f172a; }
+  .btn.danger { background: #dc2626; }
+  .notice { background: #ecfdf5; border: 1px solid #6ee7b7; color: #065f46; border-radius: 10px; padding: .7rem .9rem; margin-bottom: 1rem; }
+  table.cust-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+  table.cust-table th, table.cust-table td { text-align: left; padding: .6rem .3rem; border-bottom: 1px solid #f1f5f9; }
+  table.cust-table th { color: #64748b; font-weight: 600; text-transform: uppercase; font-size: .72rem; letter-spacing: .03em; }
+  .badge { display: inline-block; padding: .15rem .5rem; border-radius: 999px; font-size: .7rem; font-weight: 700; text-transform: uppercase; }
+  .badge.admin { background: #dbeafe; color: #1d4ed8; }
+  .badge.super { background: #f3e8ff; color: #7c3aed; }
+</style>

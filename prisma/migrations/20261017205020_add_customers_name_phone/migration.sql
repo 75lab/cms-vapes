@@ -1,0 +1,4 @@
+-- AlterTable
+ALTER TABLE `User` ADD COLUMN `cognome` VARCHAR(191) NULL,
+    ADD COLUMN `nome` VARCHAR(191) NULL,
+    ADD COLUMN `telefono` VARCHAR(191) NULL;

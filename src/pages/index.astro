@@ -1,0 +1,41 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { listProducts, formatPrice } from "../server/api/products.ts";
+import { getTokenFromCookie } from "../server/auth.ts";
+
+const { request } = Astro;
+const auth = getTokenFromCookie(request.headers.get("cookie") ?? undefined);
+const page = Number(new URL(request.url).searchParams.get("page") ?? 1);
+const { products, pagination } = await listProducts({ page });
+---
+
+<Layout title="Catalogo" auth={auth} />
+
+<h1>Catalogo prodotti</h1>
+
+{products.length === 0 ? (
+  <p class="card">Nessun prodotto disponibile.</p>
+) : (
+  <div class="grid">
+    {products.map((p) => (
+      <div class="card">
+        {p.imageUrl ? <img src={p.imageUrl} alt={p.name} /> : null}
+        <h3>{p.name}</h3>
+        <p>{formatPrice(p.price)} €</p>
+        <a class="btn" href={`/product/${p.id}`}>Apri</a>
+      </div>
+    ))}
+  </div>
+)}
+
+{pagination.totalPages > 1 ? (
+  <nav>
+    {pagination.page > 1 ? (
+      <a class="btn secondary" href={`/?page=${pagination.page - 1}`}>Precedente</a>
+    ) : null}
+    <span>Pagina {pagination.page} di {pagination.totalPages}</span>
+    {pagination.page < pagination.totalPages ? (
+      <a class="btn" href={`/?page=${pagination.page + 1}`}>Successive</a>
+    ) : null}
+  </nav>
+) : null}
