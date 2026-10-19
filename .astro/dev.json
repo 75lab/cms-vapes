@@ -1,5 +1,5 @@
 {
-	"pid": 78321,
+	"pid": 48394,
 	"port": 4321,
 	"url": "http://localhost:4321",
 	"urls": {
@@ -17,6 +17,6 @@
 			"bridge100"
 		]
 	},
-	"background": false,
-	"startedAt": "2026-10-18T17:12:12.200Z"
+	"background": true,
+	"startedAt": "2026-10-19T13:01:29.768Z"
 }

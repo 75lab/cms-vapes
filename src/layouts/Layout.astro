@@ -77,6 +77,7 @@ const auth = (Astro.props.auth as AuthPayload | undefined) ?? undefined;
     }
     .modal-close:hover { color: #0f172a; background: #f1f5f9; }
   </style>
+  <style @type="tailwindcss">@import "tailwindcss";</style>
 </head>
 <body>
   <header>
@@ -151,29 +152,33 @@ const auth = (Astro.props.auth as AuthPayload | undefined) ?? undefined;
   <footer>© cms-vape</footer>
 
   <script>
+    // Helper tipizzata: getElementById restituisce HTMLElement | null; castiamo a any
+    // (il runtime fa i guard con `if (el)`). Fixa ts(2339/2531/18047).
+    const q = (id: string) => (document as any).getElementById(id) as unknown as any;
+
     // Apertura/chiusura modale di login (globale per onclick inline).
     window.openLoginModal = function () {
-      var returnTo = document.getElementById('modalReturnTo');
+      var returnTo = q('modalReturnTo');
       if (returnTo) returnTo.value = window.location.pathname + window.location.search;
-      var backdrop = document.getElementById('loginModalBackdrop');
+      var backdrop = q('loginModalBackdrop');
       if (!backdrop) return;
       backdrop.classList.add('open');
-      var email = document.getElementById('modalEmail');
+      var email = q('modalEmail');
       if (email) setTimeout(function () { email.focus(); }, 60);
     };
 
     window.closeLoginModal = function () {
-      var backdrop = document.getElementById('loginModalBackdrop');
+      var backdrop = q('loginModalBackdrop');
       if (backdrop) backdrop.classList.remove('open');
       document.body.style.overflow = '';
-      var err = document.getElementById('modalError');
+      var err = q('modalError');
       if (err) err.textContent = '';
-      var form = document.getElementById('loginModalForm');
+      var form = q('loginModalForm');
       if (form) form.reset();
     };
 
     document.addEventListener('DOMContentLoaded', function () {
-      var backdrop = document.getElementById('loginModalBackdrop');
+      var backdrop = q('loginModalBackdrop');
       if (!backdrop) return;
 
       // Chiude cliccando sul backdrop esterno o con ESC.
@@ -184,19 +189,19 @@ const auth = (Astro.props.auth as AuthPayload | undefined) ?? undefined;
         if (e.key === 'Escape') window.closeLoginModal();
       });
 
-      var form = document.getElementById('loginModalForm');
+      var form = q('loginModalForm');
       if (!form) return;
 
       form.addEventListener('submit', function (e) {
         e.preventDefault();
-        var errEl = document.getElementById('modalError');
+        var errEl = q('modalError');
         if (errEl) errEl.textContent = '';
-        var submitBtn = document.getElementById('modalSubmit');
+        var submitBtn = q('modalSubmit');
         if (submitBtn) submitBtn.disabled = true;
 
         var payload = {
-          email: document.getElementById('modalEmail').value,
-          password: document.getElementById('modalPassword').value,
+          email: q('modalEmail').value,
+          password: q('modalPassword').value,
         };
 
         fetch('/login', {
@@ -205,7 +210,7 @@ const auth = (Astro.props.auth as AuthPayload | undefined) ?? undefined;
           body: JSON.stringify(payload),
         })
         .then(async function (res) {
-          var data = {};
+          var data: any = {};
           try { data = await res.json(); } catch (err) { data = {}; }
           if (res.ok && data.ok) {
             window.closeLoginModal();
@@ -230,41 +235,41 @@ const auth = (Astro.props.auth as AuthPayload | undefined) ?? undefined;
 
     // Modale di registrazione.
     window.openRegisterModal = function () {
-      var backdrop = document.getElementById('registerModalBackdrop');
+      var backdrop = q('registerModalBackdrop');
       if (!backdrop) return;
       backdrop.classList.add('open');
-      var email = document.getElementById('registerEmail');
+      var email = q('registerEmail');
       if (email) setTimeout(function () { email.focus(); }, 60);
     };
 
     window.closeRegisterModal = function () {
-      var backdrop = document.getElementById('registerModalBackdrop');
+      var backdrop = q('registerModalBackdrop');
       if (backdrop) backdrop.classList.remove('open');
       document.body.style.overflow = '';
-      var err = document.getElementById('registerError');
+      var err = q('registerError');
       if (err) err.textContent = '';
-      var form = document.getElementById('registerModalForm');
+      var form = q('registerModalForm');
       if (form) form.reset();
     };
 
     document.addEventListener('DOMContentLoaded', function () {
-      var form = document.getElementById('registerModalForm');
+      var form = q('registerModalForm');
       if (!form) return;
 
       form.addEventListener('submit', function (e) {
         e.preventDefault();
-        var errEl = document.getElementById('registerError');
+        var errEl = q('registerError');
         if (errEl) errEl.textContent = '';
-        var submitBtn = document.getElementById('registerSubmit');
+        var submitBtn = q('registerSubmit');
         if (submitBtn) submitBtn.disabled = true;
 
         var payload = {
-          email: document.getElementById('registerEmail').value,
-          password: document.getElementById('registerPassword').value,
-          nome: document.getElementById('registerNome').value,
-          cognome: document.getElementById('registerCognome').value,
-          telefono: document.getElementById('registerTelefono').value,
-          fidelityCard: document.getElementById('registerFidelity').value,
+          email: q('registerEmail').value,
+          password: q('registerPassword').value,
+          nome: q('registerNome').value,
+          cognome: q('registerCognome').value,
+          telefono: q('registerTelefono').value,
+          fidelityCard: q('registerFidelity').value,
         };
 
         fetch('/register', {
@@ -273,7 +278,7 @@ const auth = (Astro.props.auth as AuthPayload | undefined) ?? undefined;
           body: JSON.stringify(payload),
         })
         .then(async function (res) {
-          var data = {};
+          var data: any = {};
           try { data = await res.json(); } catch (err) { data = {}; }
           if (res.ok && data.ok) {
             window.closeRegisterModal();

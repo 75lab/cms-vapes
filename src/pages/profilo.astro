@@ -17,7 +17,7 @@ if (!match) {
 let payload: { sub: number; email: string; role: string };
 try {
   // jwt.verify() ritorna già il payload decodificato.
-  payload = jwt.verify(match[1], process.env.JWT_SECRET!) as { sub: number; email: string; role: string };
+  payload = jwt.verify(match[1], process.env.JWT_SECRET!) as unknown as { sub: number; email: string; role: string };
 } catch {
   return new Response("Sessione non valida", { status: 401 });
 }

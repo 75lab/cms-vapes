@@ -52,55 +52,58 @@ if (editIdRaw) editing = await prisma.store.findUnique({ where: { id: Number(edi
 
 <Layout title="Store" auth={auth} />
 
-<h1>Store — Punti di vendita</h1>
-<p class="muted">Gestisci i punti di vendita. Super admin: vede tutti gli store, utenti e prodotti.</p>
+<div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+  <!-- Header -->
+  <div class="mb-8">
+    <h1 class="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Store — Punti di vendita</h1>
+    <p class="mt-1 text-sm text-slate-500">Gestisci i punti de vendita. Super admin: vede tutti gli store, utenti e prodotti.</p>
+  </div>
 
-<div class="card">
-  <h3>{editing ? `Modifica store (#${editing.id})` : "Novo store"}</h3>
-  <form method="post" action="/admin/stores">
-    <input type="hidden" name="editId" value={editing ? String(editing.id) : ""} />
-    <label>Nome<input type="text" name="name" value={editing ? editing.name : ""} required /></label>
-    <label>Cità<input type="text" name="city" value={editing ? editing.city : ""} placeholder="Es. Milano" /></label>
-    <button class="btn" type="submit">Salva</button>
-  </form>
-</div>
-
-<h3>Elenco store</h3>
-<div class="grid">
-  {stores.length === 0 ? (
-    <p class="card">Nessun store.</p>
-  ) : (
-    stores.map((s) => (
-      <div class="card">
-        <strong>{s.name}</strong>{s.city ? <span> · {s.city}</span> : null}
-        <span class="muted"> · {s._count.products} prodotti, {s._count.users} utenti</span>
-        <div style="margin-top:.5rem">
-          <a href={`/admin/stores?edit=${s.id}`} class="btn secondary">Modifica</a>
-          <form method="post" action="/admin/stores">
-            <input type="hidden" name="deleteId" value={String(s.id)} />
-            <button class="btn danger" type="submit">Elimina</button>
-          </form>
-        </div>
+  <!-- Form novo/modifica store -->
+  <div class="mb-8 rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+    <h3 class="mb-4 text-sm font-semibold text-slate-900">{editing ? `Modifica store (#${editing.id})` : "Nuovo store"}</h3>
+    <form method="post" action="/admin/stores" class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <input type="hidden" name="editId" value={editing ? String(editing.id) : ""} />
+      <div>
+        <label class="mb-1 block text-sm font-medium text-slate-700">Nome</label>
+        <input type="text" name="name" value={editing ? editing.name : ""} required class="w-full rounded-lg border border-slate-200 px-2.5 py-2" />
       </div>
-    ))
+      <div>
+        <label class="mb-1 block text-sm font-medium text-slate-700">Cità</label>
+        <input type="text" name="city" value={editing ? editing.city : ""} placeholder="Es. Milano" class="w-full rounded-lg border border-slate-200 px-2.5 py-2" />
+      </div>
+      <div class="sm:col-span-2">
+        <button class="btn" type="submit">Salva</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Elenco store -->
+  <h2 class="mb-4 text-lg font-semibold text-slate-900">Elenco store</h2>
+  {stores.length === 0 ? (
+    <div class="rounded-xl bg-white p-6 text-sm text-slate-500 shadow-sm ring-1 ring-slate-200">Nessun store.</div>
+  ) : (
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {stores.map((s) => (
+        <div class="group rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200 transition hover:shadow-md">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <p class="text-sm font-semibold text-slate-900">{s.name}</p>
+              <p class="text-xs text-slate-500">{s.city ? s.city : '—'}</p>
+            </div>
+            <span class="shrink-0 rounded-full bg-slate-100 px-2 py-1 text-[0.65rem] font-semibold text-slate-500">
+              {s._count.products} prodotti · {s._count.users} utenti
+            </span>
+          </div>
+          <div class="mt-4 flex items-center gap-2">
+            <a href={`/admin/stores?edit=${s.id}`} class="btn secondary">Modifica</a>
+            <form method="post" action="/admin/stores">
+              <input type="hidden" name="deleteId" value={String(s.id)} />
+              <button class="btn danger" type="submit">Elimina</button>
+            </form>
+          </div>
+        </div>
+      ))}
+    </div>
   )}
 </div>
-
-<style>
-  .muted { color: #6b7280; }
-  .admin-nav { display: flex; gap: .5rem; flex-wrap: wrap; margin: 1rem 0 1.5rem; }
-  .admin-nav a {
-    padding: .5rem .9rem; border-radius: 10px; font-size: .85rem; font-weight: 600;
-    color: #475569; background: #f1f5f9; text-decoration: none;
-  }
-  .admin-nav a.active, .admin-nav a:hover { background: #0f172a; color: #fff; }
-  .admin-nav a.active { background: linear-gradient(135deg, #2563eb, #7c3aed); }
-  .card { background: #fff; border-radius: 12px; box-shadow: 0 1px 3px rgba(16,16,16,.06); padding: 1.2rem; margin-bottom: 1rem; }
-  .card h3 { margin: 0 0 1rem; font-size: .95rem; color: #0f172a; }
-  .card label { display: block; margin-bottom: .8rem; font-size: .85rem; color: #334155; }
-  .card input, .card select { width: 100%; padding: .5rem; border: 1px solid #e2e8f0; border-radius: 8px; margin-top: .25rem; }
-  .btn { background: #0f172a; color: #fff; border: 0; padding: .55rem 1rem; border-radius: 8px; font-weight: 600; cursor: pointer; }
-  .btn.secondary { background: #e2e8f0; color: #0f172a; }
-  .btn.danger { background: #dc2626; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
-</style>
