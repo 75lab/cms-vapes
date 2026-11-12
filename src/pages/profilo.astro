@@ -1,6 +1,6 @@
 ---
 import Layout from "../layouts/Layout.astro";
-import { getTokenFromCookie, isSuperAdmin } from "../server/auth.ts";
+import { getTokenFromCookie, isAdmin } from "../server/auth.ts";
 import { prisma } from "../server/db.ts";
 
 const { request } = Astro;
@@ -9,6 +9,8 @@ const auth = getTokenFromCookie(request.headers.get("cookie") ?? undefined);
 if (!auth) {
   return new Response("Non autenticato", { status: 401 });
 }
+
+const isUser = auth.role === "USER";
 
 // POST: aggiorna nome/cognome/telefono e reindirizza con ?saved=1
 if (request.method === "POST") {
@@ -32,6 +34,13 @@ const profile = await prisma.user.findUnique({
   where: { id: auth.sub },
   select: { nome: true, cognome: true, telefono: true },
 });
+
+// Solo per ruoli USER (gli admin hanno la Dashboard con gli ultimi ordini).
+const orders = isUser ? await prisma.order.findMany({
+  where: { userId: auth.sub },
+  include: { items: { include: { product: true } } },
+  orderBy: { createdAt: "desc" },
+}) : [];
 
 const usp = new URL(request.url).searchParams;
 let msg = "";
@@ -103,5 +112,26 @@ if (usp.get("saved") === "1") {
   </div>
 
 </section>
+
+{isUser && (
+  <section class="rounded-xl border border-slate-200 bg-white px-4 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600"
+           aria-label="Storico ordini">
+    <p class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Storico ordini</p>
+    {orders.length === 0 ? (
+      <div class="mt-2 text-xs text-slate-400 dark:text-slate-500">Nessun ordine registrato.</div>
+    ) : (
+      <ul class="mt-2 space-y-[5px] text-xs">
+        {orders.slice(0, 8).map((o) => (
+          <li class="flex items-center gap-3 rounded-lg border border-slate-100 bg-slate-50 px-2.5 py-2 dark:border-slate-700/40 dark:bg-slate-800">
+            <span class="font-mono text-[.6rem] text-slate-400 dark:text-slate-500">#{o.id}</span>
+            <span class="rounded-md bg-slate-200 px-1.5 py-[2px] text-[.6rem] font-semibold uppercase tracking-wider text-slate-600 dark:bg-slate-700 dark:text-slate-300">{o.status}</span>
+            <span class="ml-auto font-medium text-slate-800 dark:text-white">{o.total} €</span>
+            <span class="text-slate-400 dark:text-slate-500">{o.items.length} articoli</span>
+          </li>
+        ))}
+      </ul>
+    )}
+  </section>
+)}
 
 </div>
