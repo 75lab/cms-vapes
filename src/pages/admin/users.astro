@@ -72,83 +72,90 @@ if (url.searchParams.get("created")) {
 
 <Layout title="Amministratori" auth={auth} />
 
-<h1>Amministratori</h1>
-<p class="muted">Gestisci tutti gli amministratori (ADMIN e SUPERADMIN) di ogni punto di vendita.</p>
-
-<div class="card">
-  <h3>{editing ? `Modifica amministratore (#${editing.id})` : "Novo amministratore"}</h3>
-  <form method="post" action="/admin/users">
-    <input type="hidden" name="editId" value={editing ? String(editing.id) : ""} />
-    <label>Email<input type="email" name="email" value={editing ? editing.email : ""} required /></label>
-    <label>Password<input type="password" name="password" placeholder={editing ? "lascia vuoto per non cambiare" : "Lascia vuoto per generarne una"} /></label>
-    <label>Ruolo
-      <select name="role">
-        <option value="ADMIN" selected={editing ? editing.role === "ADMIN" : true}>Admin</option>
-        <option value="SUPERADMIN" selected={editing && editing.role === "SUPERADMIN"}>Super admin</option>
-      </select>
-    </label>
-    <label>Store
-      <select name="storeId">
-        <option value="">— nessuno —</option>
-        {stores.map((s) => <option value={String(s.id)} selected={editing && editing.storeId === s.id}>{s.name}{s.city ? ` (${s.city})` : ""}</option>)}
-      </select>
-    </label>
-    <button class="btn" type="submit">Salva</button>
-  </form>
-</div>
-
-{generatedPassword && (
-  <div class="card notice">Password generata per il nuovo amministratore: <strong>{generatedPassword}</strong></div>
-)}
-
-<h3>Elenco amministratori ({users.length})</h3>
-{users.length === 0 ? (
-  <p class="card">Nessun amministratore.</p>
-) : (
-  <div class="card">
-    <table class="cust-table">
-      <thead>
-        <tr><th>Email</th><th>Ruolo</th><th>Store</th><th>Registro</th><th></th></tr>
-      </thead>
-      <tbody>
-        {users.map((u) => (
-          <tr>
-            <td>{u.email}</td>
-            <td><span class={"badge " + (u.role === "SUPERADMIN" ? "super" : "admin")}>{u.role}</span></td>
-            <td>{u.store?.name ?? <span class="muted">—</span>}</td>
-            <td>{u.createdAt.toISOString().slice(0, 10)}</td>
-            <td style="text-align:right">
-              <a href={`/admin/users?edit=${u.id}`} class="btn secondary" style="padding:.2rem .6rem">Modifica</a>
-              <form method="post" action="/admin/users" style="display:inline">
-                <input type="hidden" name="deleteId" value={String(u.id)} />
-                <button class="btn danger" style="padding:.2rem .6rem" type="submit">Elimina</button>
-              </form>
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+<div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+  <!-- Header -->
+  <div class="mb-8">
+    <h1 class="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Amministratori</h1>
+    <p class="mt-1 text-sm text-slate-500">Gestisci tutti gli amministratori (ADMIN e SUPERADMIN) di ogni punto de vendita.</p>
   </div>
-)}
 
-<style>
-  .muted { color: #6b7280; }
-  .admin-nav { display: flex; gap: .5rem; flex-wrap: wrap; margin: 1rem 0 1.5rem; }
-  .admin-nav a { padding: .5rem .9rem; border-radius: 10px; font-size: .85rem; font-weight: 600; color: #475569; background: #f1f5f9; text-decoration: none; }
-  .admin-nav a.active, .admin-nav a:hover { background: #0f172a; color: #fff; }
-  .admin-nav a.active { background: linear-gradient(135deg, #2563eb, #7c3aed); }
-  .card { background: #fff; border-radius: 12px; box-shadow: 0 1px 3px rgba(16,16,16,.06); padding: 1.2rem; margin-bottom: 1rem; }
-  .card h3 { margin: 0 0 1rem; font-size: .95rem; color: #0f172a; }
-  .card label { display: block; margin-bottom: .8rem; font-size: .85rem; color: #334155; }
-  .card input, .card select { width: 100%; padding: .5rem; border: 1px solid #e2e8f0; border-radius: 8px; margin-top: .25rem; }
-  .btn { background: #0f172a; color: #fff; border: 0; padding: .55rem 1rem; border-radius: 8px; font-weight: 600; cursor: pointer; }
-  .btn.secondary { background: #e2e8f0; color: #0f172a; }
-  .btn.danger { background: #dc2626; }
-  .notice { background: #ecfdf5; border: 1px solid #6ee7b7; color: #065f46; border-radius: 10px; padding: .7rem .9rem; margin-bottom: 1rem; }
-  table.cust-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
-  table.cust-table th, table.cust-table td { text-align: left; padding: .6rem .3rem; border-bottom: 1px solid #f1f5f9; }
-  table.cust-table th { color: #64748b; font-weight: 600; text-transform: uppercase; font-size: .72rem; letter-spacing: .03em; }
-  .badge { display: inline-block; padding: .15rem .5rem; border-radius: 999px; font-size: .7rem; font-weight: 700; text-transform: uppercase; }
-  .badge.admin { background: #dbeafe; color: #1d4ed8; }
-  .badge.super { background: #f3e8ff; color: #7c3aed; }
-</style>
+  <!-- Form novo/modifica amministratore -->
+  <div class="mb-8 rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+    <h3 class="mb-4 text-sm font-semibold text-slate-900">{editing ? `Modifica amministratore (#${editing.id})` : "Novo amministratore"}</h3>
+    <form method="post" action="/admin/users" class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <input type="hidden" name="editId" value={editing ? String(editing.id) : ""} />
+      <div>
+        <label class="mb-1 block text-sm font-medium text-slate-700">Email</label>
+        <input type="email" name="email" value={editing ? editing.email : ""} required class="w-full rounded-lg border border-slate-200 px-2.5 py-2" />
+      </div>
+      <div>
+        <label class="mb-1 block text-sm font-medium text-slate-700">Password</label>
+        <input type="password" name="password" placeholder={editing ? "lascia vuoto per non cambiare" : "Lascia vuoto per generarne una"} class="w-full rounded-lg border border-slate-200 px-2.5 py-2" />
+      </div>
+      <div>
+        <label class="mb-1 block text-sm font-medium text-slate-700">Ruolo</label>
+        <select name="role" class="w-full rounded-lg border border-slate-200 px-2.5 py-2">
+          <option value="ADMIN" selected={editing ? editing.role === "ADMIN" : true}>Admin</option>
+          <option value="SUPERADMIN" selected={editing && editing.role === "SUPERADMIN"}>Super admin</option>
+        </select>
+      </div>
+      <div>
+        <label class="mb-1 block text-sm font-medium text-slate-700">Store</label>
+        <select name="storeId" class="w-full rounded-lg border border-slate-200 px-2.5 py-2">
+          <option value="">— nessuno —</option>
+          {stores.map((s) => <option value={String(s.id)} selected={editing && editing.storeId === s.id}>{s.name}{s.city ? ` (${s.city})` : ""}</option>)}
+        </select>
+      </div>
+      <div class="sm:col-span-2">
+        <button class="btn" type="submit" aria-label="Salva amministratore">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>
+        </button>
+      </div>
+    </form>
+  </div>
+
+  {generatedPassword && (
+    <div class="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-700 ring-1 ring-emerald-200">Password generata per il nuovo amministratore: <strong>{generatedPassword}</strong></div>
+  )}
+
+  <!-- Elenco amministratori -->
+  <h2 class="mb-4 text-lg font-semibold text-slate-900">Elenco amministratori ({users.length})</h2>
+  {users.length === 0 ? (
+    <div class="rounded-xl bg-white p-6 text-sm text-slate-500 shadow-sm ring-1 ring-slate-200">Nessun amministratore.</div>
+  ) : (
+    <div class="overflow-x-auto rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
+      <table class="min-w-full divide-y divide-slate-200 text-sm">
+        <thead class="bg-slate-50">
+          <tr>
+            <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Email</th>
+            <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Ruolo</th>
+            <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Store</th>
+            <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Registro</th>
+            <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-500"></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {users.map((u) => (
+            <tr class="hover:bg-slate-50">
+              <td class="px-4 py-3 font-medium text-slate-900">{u.email}</td>
+              <td class="px-4 py-3"><span class={u.role === "SUPERADMIN" ? "badge super" : "badge admin"}>{u.role}</span></td>
+              <td class="px-4 py-3 text-slate-500">{u.store?.name ?? <span class="text-slate-400">—</span>}</td>
+              <td class="px-4 py-3 text-slate-500">{u.createdAt.toISOString().slice(0, 10)}</td>
+              <td class="px-4 py-3 text-right">
+                <a href={`/admin/users?edit=${u.id}`} class="btn secondary px-2 py-1 text-sm" aria-label="Modifica amministratore">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                </a>
+                <form method="post" action="/admin/users" class="inline">
+                  <input type="hidden" name="deleteId" value={String(u.id)} />
+                  <button class="btn danger px-2 py-1 text-sm" type="submit" aria-label="Elimina amministratore">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                  </button>
+                </form>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )}
+</div>

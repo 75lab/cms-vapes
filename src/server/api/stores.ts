@@ -3,7 +3,7 @@
 // un admin single vede solo clienti e prodotti del proprio store.
 
 import { prisma } from "../db.ts";
-import { Prisma } from "@prisma/client";
+import { Prisma, type CustomerStatus } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import type { AuthPayload } from "../auth.ts";
 
@@ -87,6 +87,8 @@ export async function createCustomer(input: {
   nome?: string | null;
   cognome?: string | null;
   telefono?: string | null;
+  fidelityCard?: string | null;
+  status?: CustomerStatus;
 }) {
   const hash = await bcrypt.hash(input.password, 10);
   return prisma.user.create({
@@ -98,6 +100,8 @@ export async function createCustomer(input: {
       nome: input.nome?.trim() || null,
       cognome: input.cognome?.trim() || null,
       telefono: input.telefono?.trim() || null,
+      fidelityCard: input.fidelityCard?.trim() || null,
+      status: input.status ?? "PENDING",
     } as Prisma.UserUncheckedCreateInput,
   });
 }
@@ -110,6 +114,8 @@ export async function updateCustomer(
     nome?: string | null;
     cognome?: string | null;
     telefono?: string | null;
+    fidelityCard?: string | null;
+    status?: CustomerStatus;
   },
 ) {
   return prisma.user.update({
@@ -120,6 +126,8 @@ export async function updateCustomer(
       nome: input.nome?.trim() || null,
       cognome: input.cognome?.trim() || null,
       telefono: input.telefono?.trim() || null,
+      fidelityCard: input.fidelityCard?.trim() || null,
+      status: input.status,
     } as Prisma.UserUncheckedUpdateInput,
   });
 }

@@ -15,6 +15,10 @@ const auth = (Astro.props.auth as AuthPayload | undefined) ?? undefined;
   <style>
     * { box-sizing: border-box; }
     body { font-family: system-ui, sans-serif; margin: 0; color: #1a1a1a; background: #f7f7f8; }
+    @media (prefers-color-scheme: dark) {
+      body { background: #0f172a; color: #e2e8f0; }
+      header { background: #020617; }
+    }
     header { background: #111; color: #fff; padding: 1rem 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .5rem; }
     header a { color: #fff; text-decoration: none; margin-left: 1rem; }
     main { max-width: 960px; margin: 2rem auto; padding: 0 1.5rem; }
@@ -65,7 +69,7 @@ const auth = (Astro.props.auth as AuthPayload | undefined) ?? undefined;
     .modal-sub { text-align: center; color: #64748b; margin: 0 0 1.4rem; font-size: .85rem; }
     .modal-field { display: block; margin-bottom: 1rem; }
     .modal-label { display: block; font-size: .78rem; color: #475569; margin-bottom: .3rem; font-weight: 600; }
-    .modal-field input { border-radius: 10px; }
+    .modal-field input { border-radius: 10px; color: #0f172a; }
     .btn-block { width: 100%; margin-top: .6rem; padding: .7rem 1rem; border-radius: 10px; font-size: 1rem; }
     .modal-error { color: #dc2626; font-size: .85rem; min-height: 1.1em; margin: .4rem 0; }
     .modal-foot { text-align: center; margin-top: 1.2rem; font-size: .88rem; }
@@ -77,13 +81,23 @@ const auth = (Astro.props.auth as AuthPayload | undefined) ?? undefined;
     }
     .modal-close:hover { color: #0f172a; background: #f1f5f9; }
   </style>
+  <style @type="tailwindcss">@import "tailwindcss";</style>
+  <style>
+    /* Override Tailwind w-full per input/textarea/select: il contenuto + padding + border non deve superare il contenitore */
+    html body input.w-full,
+    html body textarea.w-full,
+    html body select.w-full {
+      box-sizing: border-box !important;
+      width: 100% !important;
+    }
+  </style>
 </head>
 <body>
   <header>
     <strong style="font-size:1.2rem">cms-vape</strong>
     <nav>
       {auth?.role !== "SUPERADMIN" && <a href="/">Catalogo</a>}
-      {auth?.role !== "SUPERADMIN" && <a href="/carrello">Carrello</a>}
+      {auth && auth.role !== "SUPERADMIN" && <a href="/carrello">Carrello</a>}
       {auth ? (
         <>
           {auth.role === "ADMIN" && <a href="/admin/products">Gestione prodotti</a>}
@@ -102,7 +116,7 @@ const auth = (Astro.props.auth as AuthPayload | undefined) ?? undefined;
       ) : (
         <>
           <button type="button" class="btn" onclick="window.openLoginModal()">Accedi</button>
-          <a href="/register" class="btn secondary">Registrati</a>
+          <button type="button" class="btn secondary" onclick="window.openRegisterModal()">Registrati</button>
         </>
       )}
     </nav>
@@ -122,7 +136,27 @@ const auth = (Astro.props.auth as AuthPayload | undefined) ?? undefined;
           <p class="modal-error" id="modalError" role="alert"></p>
           <button type="submit" class="btn btn-block" id="modalSubmit">Accedi</button>
         </form>
-        <p class="modal-foot"><a href="/register">Ancora nessun account? Registrati</a></p>
+        <p class="modal-foot"><a href="#" onclick="window.closeLoginModal(); window.openRegisterModal(); return false;">Ancora nessun account? Registrati</a></p>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="registerModalBackdrop">
+      <div class="modal" id="registerModal" role="dialog" aria-modal="true" aria-labelledby="registerModalTitle">
+        <button class="modal-close" type="button" aria-label="Chiudi" onclick="window.closeRegisterModal()">&times;</button>
+        <div class="modal-brand">cms-vape</div>
+        <h2 id="registerModalTitle">Crea account</h2>
+        <p class="modal-sub">Registrati per continuare</p>
+        <form id="registerModalForm" class="modal-form">
+          <label class="modal-field"><span class="modal-label">Email</span><input type="email" id="registerEmail" name="email" autocomplete="username" required /></label>
+          <label class="modal-field"><span class="modal-label">Password</span><input type="password" id="registerPassword" name="password" autocomplete="new-password" required /></label>
+          <label class="modal-field"><span class="modal-label">Nome</span><input type="text" id="registerNome" name="nome" required /></label>
+          <label class="modal-field"><span class="modal-label">Cognome</span><input type="text" id="registerCognome" name="cognome" required /></label>
+          <label class="modal-field"><span class="modal-label">Telefono</span><input type="tel" id="registerTelefono" name="telefono" required /></label>
+          <label class="modal-field"><span class="modal-label">Card fidelità</span><input type="text" id="registerFidelity" name="fidelityCard" required /></label>
+          <p class="modal-error" id="registerError" role="alert"></p>
+          <button type="submit" class="btn btn-block" id="registerSubmit">Registrati</button>
+        </form>
+        <p class="modal-foot"><a href="#" onclick="window.closeRegisterModal(); window.openLoginModal(); return false;">Hai già un account? Accedi</a></p>
       </div>
     </div>
   )}
@@ -131,29 +165,33 @@ const auth = (Astro.props.auth as AuthPayload | undefined) ?? undefined;
   <footer>© cms-vape</footer>
 
   <script>
+    // Helper tipizzata: getElementById restituisce HTMLElement | null; castiamo a any
+    // (il runtime fa i guard con `if (el)`). Fixa ts(2339/2531/18047).
+    const q = (id: string) => (document as any).getElementById(id) as unknown as any;
+
     // Apertura/chiusura modale di login (globale per onclick inline).
     window.openLoginModal = function () {
-      var returnTo = document.getElementById('modalReturnTo');
+      var returnTo = q('modalReturnTo');
       if (returnTo) returnTo.value = window.location.pathname + window.location.search;
-      var backdrop = document.getElementById('loginModalBackdrop');
+      var backdrop = q('loginModalBackdrop');
       if (!backdrop) return;
       backdrop.classList.add('open');
-      var email = document.getElementById('modalEmail');
+      var email = q('modalEmail');
       if (email) setTimeout(function () { email.focus(); }, 60);
     };
 
     window.closeLoginModal = function () {
-      var backdrop = document.getElementById('loginModalBackdrop');
+      var backdrop = q('loginModalBackdrop');
       if (backdrop) backdrop.classList.remove('open');
       document.body.style.overflow = '';
-      var err = document.getElementById('modalError');
+      var err = q('modalError');
       if (err) err.textContent = '';
-      var form = document.getElementById('loginModalForm');
+      var form = q('loginModalForm');
       if (form) form.reset();
     };
 
     document.addEventListener('DOMContentLoaded', function () {
-      var backdrop = document.getElementById('loginModalBackdrop');
+      var backdrop = q('loginModalBackdrop');
       if (!backdrop) return;
 
       // Chiude cliccando sul backdrop esterno o con ESC.
@@ -164,19 +202,19 @@ const auth = (Astro.props.auth as AuthPayload | undefined) ?? undefined;
         if (e.key === 'Escape') window.closeLoginModal();
       });
 
-      var form = document.getElementById('loginModalForm');
+      var form = q('loginModalForm');
       if (!form) return;
 
       form.addEventListener('submit', function (e) {
         e.preventDefault();
-        var errEl = document.getElementById('modalError');
+        var errEl = q('modalError');
         if (errEl) errEl.textContent = '';
-        var submitBtn = document.getElementById('modalSubmit');
+        var submitBtn = q('modalSubmit');
         if (submitBtn) submitBtn.disabled = true;
 
         var payload = {
-          email: document.getElementById('modalEmail').value,
-          password: document.getElementById('modalPassword').value,
+          email: q('modalEmail').value,
+          password: q('modalPassword').value,
         };
 
         fetch('/login', {
@@ -185,7 +223,7 @@ const auth = (Astro.props.auth as AuthPayload | undefined) ?? undefined;
           body: JSON.stringify(payload),
         })
         .then(async function (res) {
-          var data = {};
+          var data: any = {};
           try { data = await res.json(); } catch (err) { data = {}; }
           if (res.ok && data.ok) {
             window.closeLoginModal();
@@ -198,6 +236,68 @@ const auth = (Astro.props.auth as AuthPayload | undefined) ?? undefined;
             }
           } else {
             if (errEl) errEl.textContent = data.error || 'Errore durante l’accesso.';
+            if (submitBtn) submitBtn.disabled = false;
+          }
+        })
+        .catch(function () {
+          if (errEl) errEl.textContent = 'Errore di connessione.';
+          if (submitBtn) submitBtn.disabled = false;
+        });
+      });
+    });
+
+    // Modale di registrazione.
+    window.openRegisterModal = function () {
+      var backdrop = q('registerModalBackdrop');
+      if (!backdrop) return;
+      backdrop.classList.add('open');
+      var email = q('registerEmail');
+      if (email) setTimeout(function () { email.focus(); }, 60);
+    };
+
+    window.closeRegisterModal = function () {
+      var backdrop = q('registerModalBackdrop');
+      if (backdrop) backdrop.classList.remove('open');
+      document.body.style.overflow = '';
+      var err = q('registerError');
+      if (err) err.textContent = '';
+      var form = q('registerModalForm');
+      if (form) form.reset();
+    };
+
+    document.addEventListener('DOMContentLoaded', function () {
+      var form = q('registerModalForm');
+      if (!form) return;
+
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var errEl = q('registerError');
+        if (errEl) errEl.textContent = '';
+        var submitBtn = q('registerSubmit');
+        if (submitBtn) submitBtn.disabled = true;
+
+        var payload = {
+          email: q('registerEmail').value,
+          password: q('registerPassword').value,
+          nome: q('registerNome').value,
+          cognome: q('registerCognome').value,
+          telefono: q('registerTelefono').value,
+          fidelityCard: q('registerFidelity').value,
+        };
+
+        fetch('/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        })
+        .then(async function (res) {
+          var data: any = {};
+          try { data = await res.json(); } catch (err) { data = {}; }
+          if (res.ok && data.ok) {
+            window.closeRegisterModal();
+            window.location.href = '/register/thanks';
+          } else {
+            if (errEl) errEl.textContent = data.error || 'Errore durante la registrazione.';
             if (submitBtn) submitBtn.disabled = false;
           }
         })
