@@ -4,6 +4,10 @@ import type { AuthPayload } from "../server/auth.ts";
 
 // auth = utente autenticato (opzionale): decide i link dell'header.
 const auth = (Astro.props.auth as AuthPayload | undefined) ?? undefined;
+
+// Saluto con "Ciao, Nome Cognome" dal DB (fallback: email).
+const name = auth ? await prisma.user.findUnique({ where: { id: auth.sub }, select: { nome: true, cognome: true } }) : null;
+const greeting = name ? [name.nome, name.cognome].filter(Boolean).join(" ") || auth?.email : "";
 ---
 
 <!doctype html>
@@ -110,7 +114,7 @@ const auth = (Astro.props.auth as AuthPayload | undefined) ?? undefined;
               <a href="/admin/products">Prodotti</a>
             </>
           )}
-          <a href="/profilo">Ciao, {auth.email}</a>
+          <a href="/profilo">Ciao, {greeting}</a>
           <a href="/logout" class="btn secondary">Esci</a>
         </>
       ) : (
