@@ -136,7 +136,7 @@ const generatedPassword = url.searchParams.get("created")
 
     <!-- Modale inserimento/modifica -->
     <div class="fixed inset-0 z-50 items-center justify-center bg-slate-900/50 backdrop-blur-sm sm:px-4 hidden" id="clienteModal">
-      <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl sm:m-4 max-h-[90vh] overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="w-full max-w-md rounded-2xl p-6 shadow-2xl sm:m-4 max-h-[90vh] overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
         <form method="post" action="/admin/customers" id="clienteForm">
           <h3 id="modalTitle">Novo cliente</h3>
           <input type="hidden" name="editId" id="fieldEditId" />
@@ -195,9 +195,9 @@ const generatedPassword = url.searchParams.get("created")
 
 <h2 class="mb-4 text-lg font-semibold text-slate-900">Elenco clienti ({customers.length})</h2>
 {customers.length === 0 ? (
-  <div class="rounded-xl bg-white p-6 text-sm text-slate-500 shadow-sm ring-1 ring-slate-200">Nessun cliente.</div>
+  <div class="rounded-xl p-6 text-sm text-slate-500 shadow-sm ring-1 ring-slate-200">Nessun cliente.</div>
 ) : (
-  <div class="overflow-x-auto rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
+  <div class="overflow-x-auto rounded-xl shadow-sm ring-1 ring-slate-200">
     <div class="mb-4">
       <input id="ricercaClienti" type="search" placeholder="Cerca per nome, cognome, email, telefono o id…" class="w-full border border-slate-200 px-2.5 py-2" />
     </div>

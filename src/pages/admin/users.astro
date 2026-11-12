@@ -80,7 +80,7 @@ if (url.searchParams.get("created")) {
   </div>
 
   <!-- Form novo/modifica amministratore -->
-  <div class="mb-8 rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+  <div class="mb-8 rounded-xl p-5 shadow-sm ring-1 ring-slate-200">
     <h3 class="mb-4 text-sm font-semibold text-slate-900">{editing ? `Modifica amministratore (#${editing.id})` : "Novo amministratore"}</h3>
     <form method="post" action="/admin/users" class="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <input type="hidden" name="editId" value={editing ? String(editing.id) : ""} />
@@ -121,9 +121,9 @@ if (url.searchParams.get("created")) {
   <!-- Elenco amministratori -->
   <h2 class="mb-4 text-lg font-semibold text-slate-900">Elenco amministratori ({users.length})</h2>
   {users.length === 0 ? (
-    <div class="rounded-xl bg-white p-6 text-sm text-slate-500 shadow-sm ring-1 ring-slate-200">Nessun amministratore.</div>
+    <div class="rounded-xl p-6 text-sm text-slate-500 shadow-sm ring-1 ring-slate-200">Nessun amministratore.</div>
   ) : (
-    <div class="overflow-x-auto rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
+    <div class="overflow-x-auto rounded-xl shadow-sm ring-1 ring-slate-200">
       <table class="min-w-full divide-y divide-slate-200 text-sm">
         <thead class="bg-slate-50">
           <tr>

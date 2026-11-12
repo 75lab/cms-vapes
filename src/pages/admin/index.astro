@@ -44,25 +44,25 @@ const fmt = (v: string) => (v ? new Number(v).toLocaleString("it-IT") + " €" :
   <section class="mb-5 grid gap-3 sm:grid-cols-4" aria-label="Indicatori principali">
 
     <!-- Store -->
-    <div class="group rounded-xl border border-slate-200 bg-white px-3 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600">
+    <div class="group rounded-xl border border-slate-200 px-3 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600">
       <p class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Store</p>
       <p class="mt-1 text-xl font-bold text-slate-900 dark:text-white">{kpi.stores}</p>
     </div>
 
     <!-- Prodotti -->
-    <div class="group rounded-xl border border-slate-200 bg-white px-3 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600">
+    <div class="group rounded-xl border border-slate-200 px-3 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600">
       <p class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Prodotti</p>
       <p class="mt-1 text-xl font-bold text-blue-600 dark:text-blue-400">{kpi.products}</p>
     </div>
 
     <!-- Utenti -->
-    <div class="group rounded-xl border border-slate-200 bg-white px-3 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600">
+    <div class="group rounded-xl border border-slate-200 px-3 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600">
       <p class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Utenti</p>
       <p class="mt-1 text-xl font-bold text-slate-900 dark:text-white">{kpi.users}</p>
     </div>
 
     <!-- Vendite 30gg + Totali (card composita) -->
-    <div class="group rounded-xl border border-slate-200 bg-white px-3 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600">
+    <div class="group rounded-xl border border-slate-200 px-3 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600">
       <p class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Vendite</p>
       <div class="mt-1 space-y-[3px]">
         <p class="text-base font-bold text-emerald-600 dark:text-emerald-400">{fmt(kpi.salesLast30Days)}</p>
@@ -71,26 +71,26 @@ const fmt = (v: string) => (v ? new Number(v).toLocaleString("it-IT") + " €" :
     </div>
 
     <!-- Ordini in corso -->
-    <div class="group rounded-xl border border-slate-200 bg-white px-3 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600">
+    <div class="group rounded-xl border border-slate-200 px-3 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600">
       <p class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Ordini</p>
       <p class="mt-1 text-xl font-bold text-violet-600 dark:text-violet-400">{kpi.pendingOrders}</p>
     </div>
 
     <!-- Stock basso (badge) -->
     {kpi.lowStockProducts.length > 0 ? (
-      <div class="group rounded-xl border border-red-200 bg-white px-3 py-[1.15rem] transition hover:border-red-300 dark:border-red-800/60 dark:bg-slate-900 dark:hover:border-red-700">
+      <div class="group rounded-xl border border-red-200 px-3 py-[1.15rem] transition hover:border-red-300 dark:border-red-800/60 dark:bg-slate-900 dark:hover:border-red-700">
         <p class="text-[.7rem] font-medium uppercase tracking-wider text-red-500 dark:text-red-400">Stock basso</p>
         <p class="mt-1 text-xl font-bold text-red-600 dark:text-red-400">{kpi.lowStockProducts.length}</p>
       </div>
     ) : (
-      <div class="group rounded-xl border border-slate-200 bg-white px-3 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600">
+      <div class="group rounded-xl border border-slate-200 px-3 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600">
         <p class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Stock</p>
         <p class="mt-1 text-xl font-bold text-emerald-600 dark:text-emerald-400">✓</p>
       </div>
     )}
 
     <!-- Card composita: stock + ordini recenti (occupano 2 colonne) -->
-    <div class="group rounded-xl border border-slate-200 bg-white px-4 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600">
+    <div class="group rounded-xl border border-slate-200 px-4 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600">
       <p class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Prodotti sotto stock</p>
       {kpi.lowStockProducts.length === 0 ? (
         <div class="mt-1 flex items-center gap-2 text-sm text-emerald-600 dark:text-emerald-400">
@@ -110,7 +110,7 @@ const fmt = (v: string) => (v ? new Number(v).toLocaleString("it-IT") + " €" :
     </div>
 
     <!-- Storico ordini: ultimi 5 (occupa 2 colonne) -->
-    <div class="group rounded-xl border border-slate-200 bg-white px-4 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600">
+    <div class="group rounded-xl border border-slate-200 px-4 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600">
       <p class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Ultime prenotazioni</p>
       {kpi.recentOrders.length === 0 ? (
         <div class="mt-1 text-xs text-slate-400 dark:text-slate-500">Nessuna prenotazione.</div>
