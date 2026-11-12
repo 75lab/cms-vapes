@@ -30,6 +30,7 @@ const auth = (Astro.props.auth as AuthPayload | undefined) ?? undefined;
     input, textarea, select { width: 100%; padding: .5rem; margin: .3rem 0; border: 1px solid #ccc; border-radius: 6px; }
     .error { color: #dc2626; }
     footer { text-align: center; padding: 2rem; color: #888; }
+    input.w-full, textarea.w-full, select.w-full { width: -moz-available; width: fill-available; }
     img { max-width: 100%; height: auto; }
 
     /* --- Login modal --- */
