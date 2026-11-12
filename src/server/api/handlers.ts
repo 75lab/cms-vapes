@@ -16,7 +16,7 @@ import {
   deleteAdmin,
 } from "./stores.ts";
 import { getTokenFromCookie, isAdmin } from "../auth.ts";
-import { getProfile, updateProfile, getStatus } from "./profilo.ts";
+import { getProfile, updateProfile, getStatus, updatePassword } from "./profilo.ts";
 
 // Handler catch-all per /api/*.
 // Un catch-all Astro riconosce solo handler con nome di metodo HTTP (GET/POST/...).
@@ -138,7 +138,18 @@ export const PUT: APIRoute = async (ctx) => {
 
   if (path === "/api/profilo") {
     const body = await ctx.request.json();
-    return Response.json(await updateProfile(auth.sub, body.nome ?? null, body.cognome ?? null, body.telefono ?? null, body.fidelityCard ?? null));
+    return Response.json(await updateProfile(auth.sub, body.nome ?? null, body.cognome ?? null, body.telefono ?? null, body.email ?? null));
+  }
+
+  if (path === "/api/profilo/password") {
+    const body = await ctx.request.json();
+    if (!body.currentPw || !body.newPw) return Response.json({ error: "Password richiesta" }, { status: 400 });
+    const bcrypt = await import("bcryptjs");
+    const ok = await bcrypt.compare(body.currentPw, (await prisma.user.findUnique({ where: { id: auth.sub } }))?.passwordHash ?? "");
+    if (!ok) return Response.json({ error: "Password corrente non valida" }, { status: 401 });
+    if (body.newPw !== body.confirm) return Response.json({ error: "Le password non corrispondono" }, { status: 400 });
+    const hash = await bcrypt.hash(body.newPw, 10);
+    return Response.json(await prisma.user.update({ where: { id: auth.sub }, data: { passwordHash: hash } }), { status: 201 });
   }
 
   if (auth.role && !isAdmin(auth.role)) {
