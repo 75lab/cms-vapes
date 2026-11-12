@@ -95,13 +95,13 @@ const statusInfo = status?.status ? statusLabel[status.status] : null;
 
   <!-- Header: titolo + badge status -->
   <div class="mb-5 flex items-end justify-between sm:mb-6">
-    <div>
       <h1 class="text-xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-2xl">Profilo</h1>
-      {statusInfo ? (
+      {auth.role === "USER" && statusInfo ? (
         <span class={`ml-3 mt-0 inline-flex rounded-md px-2 py-[3px] text-xs font-semibold uppercase tracking-wider ${statusInfo.color}`}>
           {statusInfo.label}
         </span>
-      ) : null}</div>
+      ) : null}
+    </div>
   </div>
 
   <!-- Feedback message -->
@@ -114,7 +114,7 @@ const statusInfo = status?.status ? statusLabel[status.status] : null;
   )}
 
   <!-- Dati personali: form unico con bottone Salva -->
-  <section class="mb-5 rounded-xl border border-slate-200 bg-white px-4 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600"
+  <section class="mb-5 mx-auto max-w-5xl rounded-xl border border-slate-200 bg-white px-4 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600"
            aria-label="Dati personali">
 
     <form action="/profilo" method="post" class="grid gap-4 sm:grid-cols-3">
@@ -148,7 +148,7 @@ const statusInfo = status?.status ? statusLabel[status.status] : null;
     <!-- Chiusura form -->
     </form>
 
-  <div class="mt-4 grid gap-3 sm:grid-cols-2">
+  <div class="mt-4 mx-auto max-w-5xl grid gap-3 sm:grid-cols-2">
     <!-- FidelityCard (read-only, solo USER): usato come nome utente nel login -->
     {auth.role === "USER" && (
       <div class="rounded-xl border border-slate-200 bg-white px-3 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-600">
@@ -174,7 +174,7 @@ const statusInfo = status?.status ? statusLabel[status.status] : null;
 </section>
 
 {isUser && (
-  <section class="rounded-xl border border-slate-200 bg-white px-4 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600"
+  <section class="mx-auto max-w-5xl rounded-xl border border-slate-200 bg-white px-4 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600"
            aria-label="Storico ordini">
     <p class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Storico ordini</p>
     {orders.length === 0 ? (
@@ -195,7 +195,7 @@ const statusInfo = status?.status ? statusLabel[status.status] : null;
 )}
 
 <!-- Sezione Cambia password: form separato con doppio controllo -->
-<section class="mt-5 rounded-xl border border-slate-200 bg-white px-4 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600"
+<section class="mt-5 mx-auto max-w-5xl rounded-xl border border-slate-200 bg-white px-4 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600"
          aria-label="Cambia password">
 
   <form action="/profilo" method="post" class="grid gap-3 sm:grid-cols-2">

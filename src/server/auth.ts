@@ -9,6 +9,8 @@ export interface AuthPayload {
   email: string;
   role: Role;
   storeId?: number | null;
+  nome?: string | null;
+  cognome?: string | null;
 }
 
 export function signToken(user: AuthPayload): string {
@@ -47,7 +49,7 @@ export async function login(email: string, password: string) {
     throw new Error(user.status === "REJECTED" ? "Account respinto" : "Iscrizione in attesa di approvazione");
   }
 
-  const payload: AuthPayload = { sub: user.id, email: user.email, role: user.role, storeId: user.storeId };
+  const payload: AuthPayload = { sub: user.id, email: user.email, role: user.role, storeId: user.storeId, nome: user.nome, cognome: user.cognome };
   return signToken(payload);
 }
 
