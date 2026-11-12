@@ -95,14 +95,13 @@ const statusInfo = status?.status ? statusLabel[status.status] : null;
 
   <!-- Header: titolo + badge status -->
   <div class="mb-5 flex items-end justify-between sm:mb-6">
-    <div>
+    <div class="flex items-center gap-x-3">
       <h1 class="text-xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-2xl">Profilo</h1>
       {auth.role === "USER" && statusInfo ? (
-        <span class={`ml-3 mt-0 inline-flex rounded-md px-2 py-[3px] text-xs font-semibold uppercase tracking-wider ${statusInfo.color}`}>
+        <span class={`rounded-md px-2 py-[3px] text-xs font-semibold uppercase tracking-wider ${statusInfo.color}`}>
           {statusInfo.label}
         </span>
-      ) : null}
-    </div>
+      ) : null}</div>
   </div>
 
   <!-- Feedback message -->
