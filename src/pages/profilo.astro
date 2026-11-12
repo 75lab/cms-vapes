@@ -121,14 +121,14 @@ const statusInfo = status?.status ? statusLabel[status.status] : null;
       <div>
         <label class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Nome</label>
         <input name="nome" value={profile?.nome ?? ""} maxlength="60"
-               class="w-full border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500"
+               class="w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500"
                style="box-sizing:border-box;" />
       </div>
 
       <div>
         <label class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Cognome</label>
         <input name="cognome" value={profile?.cognome ?? ""} maxlength="60"
-               class="w-full border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500"
+               class="w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500"
                style="box-sizing:border-box;" />
       </div>
 
@@ -136,7 +136,7 @@ const statusInfo = status?.status ? statusLabel[status.status] : null;
         <div>
           <label class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Telefono</label>
           <input name="telefono" value={profile?.telefono ?? ""} maxlength="30"
-                 class="w-full border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500"
+                 class="w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500"
                  style="box-sizing:border-box;" />
         </div>
 
@@ -154,7 +154,7 @@ const statusInfo = status?.status ? statusLabel[status.status] : null;
       <div class="rounded-xl border border-slate-200 px-3 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-600">
         <p class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">FidelityCard</p>
         <input type="text" value={profile?.fidelityCard ?? ""} readonly
-               class="mt-1 w-full border border-slate-200 bg-slate-50 px-2.5 py-[6px] text-sm font-medium text-slate-700 dark:bg-slate-800/50 dark:text-white"
+               class="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-[6px] text-sm font-medium text-slate-700 dark:bg-slate-800/50 dark:text-white"
                style="box-sizing:border-box;" />
         <p class="mt-1 text-[.6rem] text-slate-400 dark:text-slate-500">Codice usato come nome utente al login (non modificabile)</p>
       </div>
@@ -164,7 +164,7 @@ const statusInfo = status?.status ? statusLabel[status.status] : null;
     <div class="rounded-xl border border-slate-200 px-3 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-600">
       <p class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Email</p>
       <input name="email" value={auth.email} maxlength="120"
-             class="mt-1 w-full border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500"
+             class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500"
              style="box-sizing:border-box;" />
     </div>
 
@@ -172,27 +172,6 @@ const statusInfo = status?.status ? statusLabel[status.status] : null;
   </div>
 
 </section>
-
-{isUser && (
-  <section class="mx-auto max-w-5xl rounded-xl border border-slate-200 px-4 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600"
-           aria-label="Storico ordini">
-    <p class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Storico ordini</p>
-    {orders.length === 0 ? (
-      <div class="mt-2 text-xs text-slate-400 dark:text-slate-500">Nessun ordine registrato.</div>
-    ) : (
-      <ul class="mt-2 space-y-[5px] text-xs">
-        {orders.slice(0, 8).map((o) => (
-          <li class="flex items-center gap-3 rounded-lg border border-slate-100 bg-slate-50 px-2.5 py-2 dark:border-slate-700/40 dark:bg-slate-800">
-            <span class="font-mono text-[.6rem] text-slate-400 dark:text-slate-500">#{o.id}</span>
-            <span class="rounded-md bg-slate-200 px-1.5 py-[2px] text-[.6rem] font-semibold uppercase tracking-wider text-slate-600 dark:bg-slate-700 dark:text-slate-300">{o.status}</span>
-            <span class="ml-auto font-medium text-slate-800 dark:text-white">{o.total} €</span>
-            <span class="text-slate-400 dark:text-slate-500">{o.items.length} articoli</span>
-          </li>
-        ))}
-      </ul>
-    )}
-  </section>
-)}
 
 <!-- Sezione Cambia password: form separato con doppio controllo -->
 <section class="mt-5 mx-auto max-w-5xl rounded-xl border border-slate-200 px-4 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600"
@@ -231,5 +210,26 @@ const statusInfo = status?.status ? statusLabel[status.status] : null;
   </form>
 
 </section>
+
+{isUser && (
+  <section class="mx-auto mt-5 max-w-5xl rounded-xl border border-slate-200 px-4 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600"
+           aria-label="Storico ordini">
+    <p class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Storico ordini</p>
+    {orders.length === 0 ? (
+      <div class="mt-2 text-xs text-slate-400 dark:text-slate-500">Nessun ordine registrato.</div>
+    ) : (
+      <ul class="mt-2 space-y-[5px] text-xs">
+        {orders.slice(0, 8).map((o) => (
+          <li class="flex items-center gap-3 rounded-lg border border-slate-100 bg-slate-50 px-2.5 py-2 dark:border-slate-700/40 dark:bg-slate-800">
+            <span class="font-mono text-[.6rem] text-slate-400 dark:text-slate-500">#{o.id}</span>
+            <span class="rounded-md bg-slate-200 px-1.5 py-[2px] text-[.6rem] font-semibold uppercase tracking-wider text-slate-600 dark:bg-slate-700 dark:text-slate-300">{o.status}</span>
+            <span class="ml-auto font-medium text-slate-800 dark:text-white">{o.total} €</span>
+            <span class="text-slate-400 dark:text-slate-500">{o.items.length} articoli</span>
+          </li>
+        ))}
+      </ul>
+    )}
+  </section>
+)}
 
 </div>
