@@ -93,12 +93,15 @@ const statusInfo = status?.status ? statusLabel[status.status] : null;
 
 <div class="mx-auto max-w-5xl px-3 py-6 sm:px-4 sm:py-8">
 
-  <!-- Header -->
+  <!-- Header: titolo + badge status -->
   <div class="mb-5 flex items-end justify-between sm:mb-6">
     <div>
       <h1 class="text-xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-2xl">Profilo</h1>
-      <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Gestisci i tuoi dati personali e visualizza gli ordini.</p>
-    </div>
+      {statusInfo ? (
+        <span class={`ml-3 mt-0 inline-flex rounded-md px-2 py-[3px] text-xs font-semibold uppercase tracking-wider ${statusInfo.color}`}>
+          {statusInfo.label}
+        </span>
+      ) : null}</div>
   </div>
 
   <!-- Feedback message -->
@@ -146,34 +149,23 @@ const statusInfo = status?.status ? statusLabel[status.status] : null;
     </form>
 
   <div class="mt-4 grid gap-3 sm:grid-cols-2">
+    <!-- FidelityCard (read-only, solo USER): usato come nome utente nel login -->
+    {auth.role === "USER" && (
+      <div class="rounded-xl border border-slate-200 bg-white px-3 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-600">
+        <p class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">FidelityCard</p>
+        <input type="text" value={profile?.fidelityCard ?? ""} readonly
+               class="mt-1 w-full border border-slate-200 bg-slate-50 px-2.5 py-[6px] text-sm font-medium text-slate-700 dark:bg-slate-800/50 dark:text-white"
+               style="box-sizing:border-box;" />
+        <p class="mt-1 text-[.6rem] text-slate-400 dark:text-slate-500">Codice usato come nome utente al login (non modificabile)</p>
+      </div>
+    )}
+
     <!-- Email (editabile) -->
-    <div class="rounded-xl border border-slate-200 bg-white px-3 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600">
+    <div class="rounded-xl border border-slate-200 bg-white px-3 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-600">
       <p class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Email</p>
       <input name="email" value={auth.email} maxlength="120"
              class="mt-1 w-full border border-slate-200 bg-white px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500"
              style="box-sizing:border-box;" />
-      <p class="mt-1 text-[.6rem] text-slate-400 dark:text-slate-500">Usata anche per il login (fidelityCard se presente)</p>
-    </div>
-
-    <!-- Status card (read-only badge) -->
-    <div class="rounded-xl border border-slate-200 bg-white px-3 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600">
-      <p class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Status</p>
-      {statusInfo ? (
-        <span class={`mt-1 inline-flex rounded-md px-2 py-[3px] text-xs font-semibold uppercase tracking-wider ${statusInfo.color}`}>
-          {statusInfo.label}
-        </span>
-      ) : (
-        <p class="mt-1 text-xs text-slate-400 dark:text-slate-500">—</p>
-      )}
-    </div>
-
-    <!-- FidelityCard (read-only: usato come nome utente nel login) -->
-    <div class="rounded-xl border border-slate-200 bg-white px-3 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600">
-      <p class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">FidelityCard</p>
-      <input type="text" value={profile?.fidelityCard ?? ""} readonly
-             class="mt-1 w-full border border-slate-200 bg-slate-50 px-2.5 py-[6px] text-sm font-medium text-slate-700 dark:bg-slate-800/50 dark:text-white"
-             style="box-sizing:border-box;" />
-      <p class="mt-1 text-[.6rem] text-slate-400 dark:text-slate-500">Codice usato come nome utente al login (non modificabile)</p>
     </div>
 
   <!-- Chiusura grid -->
