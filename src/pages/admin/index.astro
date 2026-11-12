@@ -18,114 +18,116 @@ const fmt = (v: string) => (v ? new Number(v).toLocaleString("it-IT") + " €" :
 
 <Layout title="Dashboard" auth={auth} />
 
-<div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+<div class="mx-auto max-w-5xl px-3 py-6 sm:px-4 sm:py-8">
+
   <!-- Header -->
-  <div class="mb-8">
-    <h1 class="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Dashboard</h1>
-    <p class="mt-1 text-sm text-slate-500">Panorama di tutti i punti de vendita, clienti e prodotti.</p>
+  <div class="mb-5 flex items-end justify-between sm:mb-6">
+    <div>
+      <h1 class="text-xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-2xl">Dashboard</h1>
+      <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Panoramica su tutti i punti vendita, clienti e ordini.</p>
+    </div>
   </div>
 
-  <!-- KPI grid -->
-  <section aria-label="Indicatori principali" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-    <div class="group rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200 transition hover:shadow-md">
-      <p class="text-sm font-medium text-slate-500">Store</p>
-      <p class="mt-2 text-3xl font-bold text-slate-900">{kpi.stores}</p>
+  <!-- Alert: clienti in attesa (azione rapida) -->
+  {kpi.customersAwaitingApproval > 0 && (
+    <div class="mb-4 flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm dark:border-amber-800/60 dark:bg-amber-950">
+      <span class="text-lg" aria-hidden>⏳</span>
+      <div class="flex-1">
+        <span class="font-medium text-amber-800 dark:text-amber-300">{kpi.customersAwaitingApproval}</span>
+        <span class="text-amber-700 dark:text-amber-400"> clienti in attesa di approvazione</span>
+      </div>
+      <a href="/admin/customers" class="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700">Gestisci</a>
     </div>
-    <div class="group rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200 transition hover:shadow-md">
-      <p class="text-sm font-medium text-slate-500">Prodotti</p>
-      <p class="mt-2 text-3xl font-bold text-blue-600">{kpi.products}</p>
-    </div>
-    <div class="group rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200 transition hover:shadow-md">
-      <p class="text-sm font-medium text-slate-500">Utenti registrati</p>
-      <p class="mt-2 text-3xl font-bold text-slate-900">{kpi.users}</p>
-    </div>
-    <div class="group rounded-xl bg-amber-50 p-5 shadow-sm ring-1 ring-amber-100 transition hover:shadow-md">
-      <p class="text-sm font-medium text-amber-700">Clienti in attesa</p>
-      <p class="mt-2 text-3xl font-bold text-amber-600">{kpi.customersAwaitingApproval}</p>
-    </div>
-    <div class="group rounded-xl bg-violet-50 p-5 shadow-sm ring-1 ring-violet-100 transition hover:shadow-md">
-      <p class="text-sm font-medium text-violet-700">Prenotazioni in corso</p>
-      <p class="mt-2 text-3xl font-bold text-violet-600">{kpi.pendingOrders}</p>
-    </div>
-    <div class="group rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200 transition hover:shadow-md">
-      <p class="text-sm font-medium text-slate-500">Vendite ultimi 30 giorni</p>
-      <p class="mt-2 text-xl font-bold text-emerald-600">{fmt(kpi.salesLast30Days)}</p>
-    </div>
-    <div class="group rounded-xl bg-emerald-50 p-5 shadow-sm ring-1 ring-emerald-100 transition hover:shadow-md col-span-2 sm:col-span-1">
-      <p class="text-sm font-medium text-emerald-700">Vendite totali</p>
-      <p class="mt-2 text-xl font-bold text-emerald-600">{fmt(kpi.salesTotal)}</p>
-    </div>
-  </section>
+  )}
 
-  <!-- Prodotti sotto stock -->
-  <section class="mt-10">
-    <h2 class="mb-4 text-lg font-semibold text-slate-900">Prodotti sotto stock minimo</h2>
-    {kpi.lowStockProducts.length === 0 ? (
-      <div class="rounded-xl bg-white p-6 text-sm text-slate-500 shadow-sm ring-1 ring-slate-200">Nessun prodotto sotto stock.</div>
+  <!-- KPI grid — bento style: 2x4 compact -->
+  <section class="mb-5 grid gap-3 sm:grid-cols-4" aria-label="Indicatori principali">
+
+    <!-- Store -->
+    <div class="group rounded-xl border border-slate-200 bg-white px-3 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600">
+      <p class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Store</p>
+      <p class="mt-1 text-xl font-bold text-slate-900 dark:text-white">{kpi.stores}</p>
+    </div>
+
+    <!-- Prodotti -->
+    <div class="group rounded-xl border border-slate-200 bg-white px-3 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600">
+      <p class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Prodotti</p>
+      <p class="mt-1 text-xl font-bold text-blue-600 dark:text-blue-400">{kpi.products}</p>
+    </div>
+
+    <!-- Utenti -->
+    <div class="group rounded-xl border border-slate-200 bg-white px-3 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600">
+      <p class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Utenti</p>
+      <p class="mt-1 text-xl font-bold text-slate-900 dark:text-white">{kpi.users}</p>
+    </div>
+
+    <!-- Vendite 30gg + Totali (card composita) -->
+    <div class="group rounded-xl border border-slate-200 bg-white px-3 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600">
+      <p class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Vendite</p>
+      <div class="mt-1 space-y-[3px]">
+        <p class="text-base font-bold text-emerald-600 dark:text-emerald-400">{fmt(kpi.salesLast30Days)}</p>
+        <p class="text-[.7rem] text-slate-400 dark:text-slate-500">Totale: {fmt(kpi.salesTotal)}</p>
+      </div>
+    </div>
+
+    <!-- Ordini in corso -->
+    <div class="group rounded-xl border border-slate-200 bg-white px-3 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600">
+      <p class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Ordini</p>
+      <p class="mt-1 text-xl font-bold text-violet-600 dark:text-violet-400">{kpi.pendingOrders}</p>
+    </div>
+
+    <!-- Stock basso (badge) -->
+    {kpi.lowStockProducts.length > 0 ? (
+      <div class="group rounded-xl border border-red-200 bg-white px-3 py-[1.15rem] transition hover:border-red-300 dark:border-red-800/60 dark:bg-slate-900 dark:hover:border-red-700">
+        <p class="text-[.7rem] font-medium uppercase tracking-wider text-red-500 dark:text-red-400">Stock basso</p>
+        <p class="mt-1 text-xl font-bold text-red-600 dark:text-red-400">{kpi.lowStockProducts.length}</p>
+      </div>
     ) : (
-      <div class="overflow-x-auto rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
-        <table class="min-w-full divide-y divide-slate-200 text-sm">
-          <thead class="bg-slate-50">
-            <tr>
-              <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">SKU</th>
-              <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Nome</th>
-              <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Store</th>
-              <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Stock</th>
-              <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Stock min</th>
-              <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Prezzo</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100">
-            {kpi.lowStockProducts.map((p) => (
-              <tr class="hover:bg-slate-50">
-                <td class="px-4 py-3 font-mono text-slate-600">{p.sku ?? "—"}</td>
-                <td class="px-4 py-3 font-medium text-slate-900">{p.name}</td>
-                <td class="px-4 py-3 text-slate-500">{p.store?.name ?? "—"}</td>
-                <td class="px-4 py-3 text-right">
-                  <span class={p.stock <= p.minStock ? "font-semibold text-red-600" : "text-slate-700"}>{p.stock}</span>
-                </td>
-                <td class="px-4 py-3 text-right text-slate-500">{p.minStock}</td>
-                <td class="px-4 py-3 text-right text-slate-900">{formatPrice(p.price)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div class="group rounded-xl border border-slate-200 bg-white px-3 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600">
+        <p class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Stock</p>
+        <p class="mt-1 text-xl font-bold text-emerald-600 dark:text-emerald-400">✓</p>
       </div>
     )}
+
+    <!-- Card composita: stock + ordini recenti (occupano 2 colonne) -->
+    <div class="group rounded-xl border border-slate-200 bg-white px-4 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600">
+      <p class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Prodotti sotto stock</p>
+      {kpi.lowStockProducts.length === 0 ? (
+        <div class="mt-1 flex items-center gap-2 text-sm text-emerald-600 dark:text-emerald-400">
+          <span>✓</span><span class="text-xs font-medium">Tutto a posto</span>
+        </div>
+      ) : (
+        <ul class="mt-1 space-y-[3px] text-xs leading-relaxed">
+          {kpi.lowStockProducts.slice(0, 5).map((p) => (
+            <li class="flex items-center gap-2 text-slate-700 dark:text-slate-300">
+              <span class="inline-block w-[5.5em] truncate font-mono text-slate-400 dark:text-slate-500">{p.sku ?? "—"}</span>
+              <span class="truncate font-medium text-slate-800 dark:text-slate-200">{p.name}</span>
+              <span class="ml-auto font-bold text-red-500 dark:text-red-400">{p.stock}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+
+    <!-- Storico ordini: ultimi 5 (occupa 2 colonne) -->
+    <div class="group rounded-xl border border-slate-200 bg-white px-4 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600">
+      <p class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Ultime prenotazioni</p>
+      {kpi.recentOrders.length === 0 ? (
+        <div class="mt-1 text-xs text-slate-400 dark:text-slate-500">Nessuna prenotazione.</div>
+      ) : (
+        <ul class="mt-1 space-y-[5px] text-xs">
+          {kpi.recentOrders.slice(0, 5).map((o) => (
+            <li class="flex items-center gap-2 text-slate-600 dark:text-slate-350">
+              <span class="font-mono text-[.6rem] text-slate-400 dark:text-slate-500">#{o.id}</span>
+              <span class="truncate font-medium text-slate-700 dark:text-slate-300">{o.email}</span>
+              <span class="ml-auto font-medium text-slate-800 dark:text-white">{formatPrice(o.total)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+
+  <!-- Chiusura grid -->
   </section>
 
-  <!-- Ultime prenotazioni -->
-  <section class="mt-10 pb-10">
-    <h2 class="mb-4 text-lg font-semibold text-slate-900">Ultime prenotazioni in corso</h2>
-    {kpi.recentOrders.length === 0 ? (
-      <div class="rounded-xl bg-white p-6 text-sm text-slate-500 shadow-sm ring-1 ring-slate-200">Nessuna prenotazione in corso.</div>
-    ) : (
-      <div class="overflow-x-auto rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
-        <table class="min-w-full divide-y divide-slate-200 text-sm">
-          <thead class="bg-slate-50">
-            <tr>
-              <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">ID</th>
-              <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Cliente</th>
-              <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Data</th>
-              <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Scadenza</th>
-              <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Totale</th>
-              <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Articoli</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100">
-            {kpi.recentOrders.map((o) => (
-              <tr class="hover:bg-slate-50">
-                <td class="px-4 py-3 text-slate-500">#{o.id}</td>
-                <td class="px-4 py-3 font-medium text-slate-900">{o.email}</td>
-                <td class="px-4 py-3 text-slate-500">{o.createdAt.toLocaleString("it-IT")}</td>
-                <td class="px-4 py-3 text-slate-500">{new Date(o.createdAt.getTime() + (24 * 60 * 60 * 1000)).toLocaleString("it-IT")}</td>
-                <td class="px-4 py-3 text-right font-medium text-slate-900">{formatPrice(o.total)}</td>
-                <td class="px-4 py-3 text-right text-slate-500">{o.itemsCount}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    )}
-  </section>
 </div>
