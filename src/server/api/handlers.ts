@@ -16,6 +16,7 @@ import {
   deleteAdmin,
 } from "./stores.ts";
 import { getTokenFromCookie, isAdmin } from "../auth.ts";
+import { getProfile, updateProfile } from "./profilo.ts";
 
 // Handler catch-all per /api/*.
 // Un catch-all Astro riconosce solo handler con nome di metodo HTTP (GET/POST/...).
@@ -57,6 +58,12 @@ export const GET: APIRoute = async (ctx) => {
       return Response.json({ error: "Admin richiesto" }, { status: 403 });
     }
     return Response.json({ customers: await listCustomers(auth) });
+  }
+
+  if (path === "/api/profilo") {
+    const auth = getTokenFromCookie(readCookie(ctx.request));
+    if (!auth) return Response.json({ error: "Non autenticato" }, { status: 401 });
+    return Response.json(await getProfile(auth.sub));
   }
 
   const id = parseId(path, /^\/api\/products\/(\d+)$/, /^\/api\/stores\/(\d+)$/, /^\/api\/customers\/(\d+)$/);
@@ -126,10 +133,17 @@ export const POST: APIRoute = async (ctx) => {
 // PUT /api/products/:id | /api/stores/:id | /api/customers/:id (admin)
 export const PUT: APIRoute = async (ctx) => {
   const auth = getTokenFromCookie(readCookie(ctx.request));
-  if (!auth || !isAdmin(auth.role)) {
+  if (!auth) return Response.json({ error: "Non autenticato" }, { status: 401 });
+  const path = ctx.url.pathname;
+
+  if (path === "/api/profilo") {
+    const body = await ctx.request.json();
+    return Response.json(await updateProfile(auth.sub, body.nome ?? null, body.cognome ?? null, body.telefono ?? null));
+  }
+
+  if (auth.role && !isAdmin(auth.role)) {
     return Response.json({ error: "Admin richiesto" }, { status: 403 });
   }
-  const path = ctx.url.pathname;
 
   if (path.startsWith("/api/stores/")) {
     if (auth.role !== "SUPERADMIN") {
