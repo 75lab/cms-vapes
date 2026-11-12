@@ -16,7 +16,7 @@ import {
   deleteAdmin,
 } from "./stores.ts";
 import { getTokenFromCookie, isAdmin } from "../auth.ts";
-import { getProfile, updateProfile } from "./profilo.ts";
+import { getProfile, updateProfile, getStatus } from "./profilo.ts";
 
 // Handler catch-all per /api/*.
 // Un catch-all Astro riconosce solo handler con nome di metodo HTTP (GET/POST/...).
@@ -138,7 +138,7 @@ export const PUT: APIRoute = async (ctx) => {
 
   if (path === "/api/profilo") {
     const body = await ctx.request.json();
-    return Response.json(await updateProfile(auth.sub, body.nome ?? null, body.cognome ?? null, body.telefono ?? null));
+    return Response.json(await updateProfile(auth.sub, body.nome ?? null, body.cognome ?? null, body.telefono ?? null, body.fidelityCard ?? null));
   }
 
   if (auth.role && !isAdmin(auth.role)) {

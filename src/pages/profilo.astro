@@ -12,16 +12,17 @@ if (!auth) {
 
 const isUser = auth.role === "USER";
 
-// POST: aggiorna nome/cognome/telefono e reindirizza con ?saved=1
+// POST: aggiorna nome/cognome/telefono/fidelityCard e reindirizza con ?saved=1
 if (request.method === "POST") {
   const fd = await request.formData();
   try {
     const nome = fd.get("nome") as string | null;
     const cognome = fd.get("cognome") as string | null;
     const telefono = fd.get("telefono") as string | null;
+    const fidelityCard = fd.get("fidelityCard") as string | null;
     await prisma.user.update({
       where: { id: auth.sub },
-      data: { nome, cognome, telefono },
+      data: { nome, cognome, telefono, fidelityCard },
     });
     return Astro.redirect("/profilo?saved=1");
   } catch {
@@ -32,7 +33,7 @@ if (request.method === "POST") {
 // GET: leggere i dati attuali dal DB.
 const profile = await prisma.user.findUnique({
   where: { id: auth.sub },
-  select: { nome: true, cognome: true, telefono: true },
+  select: { nome: true, cognome: true, telefono: true, fidelityCard: true },
 });
 
 // Solo per ruoli USER (gli admin hanno la Dashboard con gli ultimi ordini).
@@ -42,6 +43,8 @@ const orders = isUser ? await prisma.order.findMany({
   orderBy: { createdAt: "desc" },
 }) : [];
 
+const status = await prisma.user.findUnique({ where: { id: auth.sub }, select: { status: true } });
+
 const usp = new URL(request.url).searchParams;
 let msg = "";
 if (usp.get("saved") === "1") {
@@ -49,6 +52,13 @@ if (usp.get("saved") === "1") {
 } else if (usp.get("error") === "1") {
   msg = "Errore: impossibile aggiornare i dati.";
 }
+
+const statusLabel: Record<string, { label: string; color: string }> = {
+  PENDING:   { label: "In attesa",    color: "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300" },
+  APPROVED:  { label: "Approvato",    color: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300" },
+  REJECTED:  { label: "Respinto",     color: "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300" },
+};
+const statusInfo = status?.status ? statusLabel[status.status] : null;
 ---
 
 <Layout title="Profilo" auth={auth} />
@@ -104,11 +114,35 @@ if (usp.get("saved") === "1") {
     <!-- Chiusura form -->
     </form>
 
-  <!-- Email (read-only) sotto il form -->
-  <div class="mt-4 rounded-xl border border-slate-200 bg-white px-3 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600">
-    <p class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Email</p>
-    <p class="mt-1 text-sm font-medium text-slate-700 dark:text-white">{auth.email}</p>
-    <p class="mt-1 text-[.6rem] text-slate-400 dark:text-slate-500">(non modificabile)</p>
+  <div class="mt-4 grid gap-3 sm:grid-cols-2">
+    <!-- Email (read-only) -->
+    <div class="rounded-xl border border-slate-200 bg-white px-3 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600">
+      <p class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Email</p>
+      <p class="mt-1 text-sm font-medium text-slate-700 dark:text-white">{auth.email}</p>
+      <p class="mt-1 text-[.6rem] text-slate-400 dark:text-slate-500">(non modificabile)</p>
+    </div>
+
+    <!-- Status card (read-only badge) -->
+    <div class="rounded-xl border border-slate-200 bg-white px-3 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600">
+      <p class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Status</p>
+      {statusInfo ? (
+        <span class={`mt-1 inline-flex rounded-md px-2 py-[3px] text-xs font-semibold uppercase tracking-wider ${statusInfo.color}`}>
+          {statusInfo.label}
+        </span>
+      ) : (
+        <p class="mt-1 text-xs text-slate-400 dark:text-slate-500">—</p>
+      )}
+    </div>
+
+    <!-- FidelityCard (editable) -->
+    <div class="rounded-xl border border-slate-200 bg-white px-3 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600">
+      <p class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">FidelityCard</p>
+      <input name="fidelityCard" value={profile?.fidelityCard ?? ""} maxlength="50"
+             class="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" />
+      <p class="mt-1 text-[.6rem] text-slate-400 dark:text-slate-500">Codice della tua card fidelità</p>
+    </div>
+
+  <!-- Chiusura grid -->
   </div>
 
 </section>
