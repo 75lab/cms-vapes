@@ -1,0 +1,27 @@
+---
+// Navigazione interna alle pagine admin. `current` evidenzia la pagina attiva.
+const current: string = Astro.props.current ?? "";
+const links = [
+  { href: "/admin/index", label: "Dashboard" },
+  { href: "/admin/products", label: "Prodotti" },
+  { href: "/admin/customers", label: "Clienti" },
+  { href: "/admin/stores", label: "Store" },
+  { href: "/admin/users", label: "Utenti" },
+];
+---
+
+<nav class="my-6 flex flex-wrap gap-2" aria-label="Navigazione admin">
+  {links.map((l) => (
+    <a
+      href={l.href}
+      class={[
+        "rounded-lg px-3 py-2 text-sm font-medium transition",
+        current === l.href
+          ? "bg-gradient-to-br from-blue-600 to-violet-600 text-white shadow-sm"
+          : "text-slate-600 hover:bg-slate-100",
+      ].join(" ")}
+    >
+      {l.label}
+    </a>
+  ))}
+</nav>

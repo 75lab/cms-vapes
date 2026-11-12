@@ -8,6 +8,9 @@ import jwt from "jsonwebtoken";
 
 const { request } = Astro;
 const auth = getTokenFromCookie(request.headers.get("cookie") ?? undefined);
+if (!auth) {
+  return new Response("Non autenticato", { status: 401 });
+}
 
 // Richiede token ADMIN o SUPERADMIN valido.
 const cookieHeader = request.headers.get("cookie") ?? "";
@@ -19,7 +22,7 @@ if (!match) {
 let payload: { sub: number; role: string };
 try {
   // jwt.verify() ritorna già il payload decodificato (non la stringa del token).
-  payload = jwt.verify(match[1], process.env.JWT_SECRET!) as { sub: number; role: string };
+  payload = jwt.verify(match[1], process.env.JWT_SECRET!) as unknown as { sub: number; role: string };
 } catch {
   return new Response("Sessione non valida", { status: 401 });
 }
@@ -32,7 +35,7 @@ const url = new URL(request.url);
 const editIdRaw = url.searchParams.get("edit");
 
 // Genera uno slug a partire da un nome (per le categorie di prodotti).
-function slugify(s) {
+function slugify(s: string) {
   return s
     .toLowerCase()
     .normalize("NFD")
@@ -70,7 +73,8 @@ if (request.method === "POST") {
     } else {
       await prisma.category.create({ data: { name: categoryName, slug: slugify(categoryName) } });
     }
-    return new Response(null, { status: 303, headers: { Location: `/admin/products?editCat=${categoryEditId}` } });
+    // Modale chiusa dopo il salvataggio, sia per MODIFICA sia per CREAZIONE. Per aggiungere un'altra categoria, riaprire clicando "Nuova categoria".
+    return new Response(null, { status: 303, headers: { Location: '/admin/products' } });
   }
 
   const editId = String(fd.get("editId") ?? "").trim();
@@ -95,9 +99,8 @@ if (request.method === "POST") {
     try {
       await prisma.product.delete({ where });
     } catch {
-      // Producto legato a ordini: non eliminabile (vincolo FK). Si ricoduce alla dashboard senza crash.
+      // Prodotto legato a ordini: non eliminabile (vincolo FK). Ricincalla senza crash.
     }
-    // Reindirizza alla dashboard dopo l'eliminazione.
     return new Response(null, { status: 303, headers: { Location: "/admin/products" } });
   }
 
@@ -105,25 +108,39 @@ if (request.method === "POST") {
     return new Response(JSON.stringify({ error: "Nome obbligatorio" }), { status: 400 });
   }
 
+  if (price < 0) {
+    return new Response(JSON.stringify({ error: "Prezzo non negativo" }), { status: 400 });
+  }
+
+  // CREA / AGGIORNA prodotto.
   if (editId) {
-    // AGGIORNA prodotto esistente. Admin single: solo se del proprio store.
     const id = Number(editId);
     const where = isSuper ? { id } : { id, storeId: myStoreId };
     await prisma.product.update({
       where,
-      data: { name, description, price: Number(price), stock: Number(stock ?? 0), imageUrl: imageUrl ?? null, categoryId: categoryId ? Number(categoryId) : null },
+      data: {
+        name,
+        description,
+        price,
+        stock,
+        imageUrl: imageUrl || null,
+        categoryId: categoryId || null,
+      },
     });
-    // Reindirizza alla pagina di modifica dopo l'aggiornamento.
-    return new Response(null, { status: 303, headers: { Location: "/admin/products?edit=" + String(editId) } });
+    return new Response(null, { status: 303, headers: { Location: "/admin/products" } });
   }
 
-  // CREA nuovo prodotto. L'admin single lo assegna automaticamente al proprio store;
-  // il super admin può scegliere lo store dal select del form.
-  const targetStoreId = isSuper ? (fd.get("storeId") ? Number(fd.get("storeId")) : null) : myStoreId;
   await prisma.product.create({
-    data: { name, description, price: Number(price), stock: Number(stock ?? 0), imageUrl: imageUrl ?? null, categoryId: categoryId ? Number(categoryId) : null, storeId: targetStoreId },
+    data: {
+      name,
+      description,
+      price,
+      stock,
+      imageUrl: imageUrl || null,
+      categoryId: categoryId || null,
+      storeId: myStoreId,
+    },
   });
-  // Reindirizza alla dashboard dopo la creazione.
   return new Response(null, { status: 303, headers: { Location: "/admin/products" } });
 }
 
@@ -210,323 +227,272 @@ const groupedByStore = isSuper
 const unassignedProducts = isSuper ? products.filter((p) => !p.storeId) : [];
 ---
 
-<Layout title="Dashboard" auth={auth} />
+<Layout title="Prodotti" auth={auth} />
 
-<h1>{isSuper ? "Gestione prodotti" : "Dashboard"}</h1>
-<p class="muted">{isSuper
-  ? "Gestisci i prodotti di ogni punto de vendita."
-  : `Panorama del negozio — ${products.length} prodotti, ${orders.length} ordini, ${formatPrice(revenueTotal)} € di ricchezza.`}</p>
-
-{!isSuper && (
-  <nav class="admin-nav">
-    <a href="/admin/products" class="active">Dashboard</a>
-    <a href="/admin/customers">Clienti</a>
-    {isSuper && <a href="/admin/stores">Store</a>}
-  </nav>
-)}
-{!isSuper && (
-  <>
-    {/* KPI */}
-    <div class="dashboard">
-  <div class="kpi-grid">
-    {kpis.map((k) => (
-      <div class="kpi" style={"--accent:" + k.accent}>
-        <div class="kpi-icon">{k.icon}</div>
-        <div>
-          <div class="kpi-value">{k.value}</div>
-          <div class="kpi-label">{k.label}</div>
-        </div>
-      </div>
-    ))}
+<div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+  <div class="mb-8">
+    <h1 class="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{isSuper ? "Gestione prodotti" : "Dashboard negozio"}</h1>
+    <p class="mt-1 text-sm text-slate-500">{isSuper
+      ? "Gestisci i prodotti di ogni punto de vendita."
+      : `Panorama — ${products.length} prodotti, ${orders.length} ordini, ${formatPrice(revenueTotal)} € di ricchezza.`}</p>
   </div>
-</div>
 
-{/* Stock basso + Ultini ordini */}
-<div class="cols">
-  <div class="panel">
-    <h3>📉 Prodotti in stock basso</h3>
-    {lowStock.length === 0 ? (
-      <p class="muted">Tutti i prodotti sono in stock.</p>
-    ) : (
-      <div class="stock-list">
-        {lowStock.slice(0, 6).map((p) => (
-          <div class="low-item">
-            <span>{p.name}</span>
-            <span class="badge-stock">{p.stock} pz</span>
+  {/* DASHBOARD ADMIN SINGLE */}
+  {!isSuper && (
+    <>
+      <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        {kpis.map((k) => (
+          <div class="rounded-xl p-4 shadow-sm ring-1 ring-slate-200" style={"border-top:3px solid " + k.accent}>
+            <div class="flex items-center gap-3">
+              <div class="text-2xl" aria-hidden="true">{k.icon}</div>
+              <div>
+                <div class="text-xl font-bold text-slate-900">{k.value}</div>
+                <div class="text-xs font-medium uppercase tracking-wide text-slate-500">{k.label}</div>
+              </div>
+            </div>
           </div>
         ))}
       </div>
-    )}
-  </div>
 
-  <div class="panel">
-    <h3>🧾 Ultini ordini</h3>
-    {recentOrders.length === 0 ? (
-      <p class="muted">Nessun ordine.</p>
-    ) : (
-      <table class="dashboard-table">
-        <thead>
-          <tr><th>#</th><th>Cliente</th><th>Art.</th><th>Totale</th><th>Stato</th></tr>
-        </thead>
-        <tbody>
-          {recentOrders.map((o) => {
-            const meta = statusMeta[o.status] ?? { label: o.status, cls: "" };
-            return (
-              <tr>
-                <td>#${o.id}</td>
-                <td>{o.user?.email ?? "—"}</td>
-                <td>{orderQty(o.items)}</td>
-                <td>{formatPrice(o.total)} €</td>
-                <td><span class={"status " + meta.cls}>{meta.label}</span></td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    )}
-  </div>
-</div>
-
-{/* Vendite per categoria */}
-<div class="panel" style="margin-top:1rem">
-  <h3>💹 Vendite per categoria</h3>
-  {categorySalesArr.length === 0 ? (
-    <p class="muted">Nessuna vendita registrata.</p>
-  ) : (
-    <div class="cat-chart">
-      {categorySalesArr.map(([cat, amt]) => (
-        <div class="cat-row">
-          <div class="cat-label">
-            <span>{cat}</span><strong>{formatPrice(amt)} €</strong>
-          </div>
-          <div class="cat-bar">
-            <span style={{ width: maxCatSale ? (amt / maxCatSale) * 100 + "%" : "0%" }}></span>
-          </div>
+      <div class="mt-8 grid gap-6 lg:grid-cols-2">
+        {/* Stock basso */}
+        <div class="rounded-xl p-6 shadow-sm ring-1 ring-slate-200">
+          <h2 class="mb-3 text-lg font-semibold text-slate-900">📉 Prodotti in stock basso</h2>
+          {lowStock.length === 0 ? (
+            <p class="text-sm text-slate-500">Tutti i prodotti sono in stock.</p>
+          ) : (
+            <div class="space-y-2">
+              {lowStock.slice(0, 6).map((p) => (
+                <div class="flex justify-between items-center border-t border-slate-100 pt-2 text-sm">
+                  <span class="font-medium text-slate-800 truncate pr-2">{p.name}</span>
+                  <span class="shrink-0 rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-600">{p.stock} pz</span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
-      ))}
-    </div>
-  )}
-</div>
-  </>
-)}
 
-<hr class="sep" />
+        {/* Ultimi ordini */}
+        <div class="rounded-xl p-6 shadow-sm ring-1 ring-slate-200">
+          <h2 class="mb-3 text-lg font-semibold text-slate-900">🧾 Ultini ordini</h2>
+          {recentOrders.length === 0 ? (
+            <p class="text-sm text-slate-500">Nessun ordine.</p>
+          ) : (
+            <div class="overflow-x-auto">
+              <table class="min-w-full text-sm">
+                <thead>
+                  <tr><th class="py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">#</th><th class="py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Cliente</th><th class="py-2 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Art.</th><th class="py-2 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Totale</th><th class="py-2 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Stato</th></tr></thead>
+                <tbody class="divide-y divide-slate-100">
+                  {recentOrders.map((o) => {
+                    const meta = statusMeta[o.status] ?? { label: o.status, cls: "" };
+                    return (
+                      <tr>
+                        <td class="py-2 text-slate-500">#${o.id}</td>
+                        <td class="py-2 font-medium text-slate-800">{o.user?.email ?? "—"}</td>
+                        <td class="py-2 text-right text-slate-500">{orderQty(o.items)}</td>
+                        <td class="py-2 text-right text-slate-900">{formatPrice(o.total)} €</td>
+                        <td class="py-2 text-right">
+                          <span class={"rounded-full px-2 py-0.5 text-xs font-semibold text-white " + (o.status === "PENDING" ? "bg-amber-500" : o.status === "PAID" ? "bg-emerald-600" : o.status === "SHIPPED" ? "bg-blue-600" : "bg-slate-500")}>{meta.label}</span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </div>
 
-{/* CRUD prodotti esistente */}
-<h1>{isSuper ? "Modulo di gestione prodotti" : "Admin — Gestione prodotti"}</h1>
-
-<div class="card">
-  <h3>{editing ? `Modifica prodotto (#${editing.id})` : "Novo prodotto"}</h3>
-  <form method="post" action="/admin/products">
-    <input type="hidden" name="editId" value={editing ? String(editing.id) : ""} />
-    <label>Nome<input type="text" name="name" value={editing ? editing.name : ""} required /></label>
-    <label>Descrizione<textarea name="description" rows="2">{editing ? editing.description : ""}</textarea></label>
-    <label>Prezzo<input type="number" step="0.01" name="price" value={editing ? String(Number(editing.price)) : ""} required /></label>
-    <label>Stock<input type="number" name="stock" value={editing ? editing.stock : 0} /></label>
-    <label>URL immagine<input type="url" name="imageUrl" value={editing ? editing.imageUrl : ""} /></label>
-    <label>Categoria
-      <select name="categoryId">
-        <option value="">— nessuna —</option>
-        {categories.map((c) => <option value={String(c.id)} selected={editing && editing.categoryId === c.id}>{c.name}</option>)}
-      </select>
-    </label>
-    {isSuper && (
-      <label>Store
-        <select name="storeId">
-          <option value="">— nessuno —</option>
-          {stores.map((s) => <option value={String(s.id)} selected={editing && editing.storeId === s.id}>{s.name}{s.city ? ` (${s.city})` : ""}</option>)}
-        </select>
-      </label>
-    )}
-    <button class="btn" type="submit">Salva</button>
-  </form>
-</div>
-
-{isSuper ? (
-  stores.map((s) => {
-    const list = groupedByStore[s.id] ?? [];
-    return (
-      <section class="store-group" key={s.id}>
-        <h3>{s.name}{s.city ? ` (${s.city})` : ""} <span class="muted">({list.length})</span></h3>
-        {list.length === 0 ? (
-          <p class="muted empty">Nessun prodotto.</p>
+      {/* Vendite per categoria */}
+      <div class="mt-6 rounded-xl p-6 shadow-sm ring-1 ring-slate-200">
+        <h2 class="mb-4 text-lg font-semibold text-slate-900">💹 Vendite per categoria</h2>
+        {categorySalesArr.length === 0 ? (
+          <p class="text-sm text-slate-500">Nessuna vendita registrata.</p>
         ) : (
-          <div class="grid">
-            {list.map((p) => (
-              <div class="card">
-                <strong>{p.name}</strong> — {formatPrice(p.price)} € (stock {p.stock})
-                {p.category ? <span> · {p.category.name}</span> : null}
-                <span> · {p.store ? p.store.name : <span class="muted">—</span>}</span>
-                <div style="margin-top:.5rem">
-                  <a href={`/admin/products?edit=${p.id}`} class="btn secondary">Modifica</a>
+          <div class="space-y-3">
+            {categorySalesArr.map(([cat, amt]) => (
+              <div>
+                <div class="flex justify-between text-sm mb-1">
+                  <span class="text-slate-700">{cat}</span>
+                  <strong class="text-slate-900">{formatPrice(amt)} €</strong>
+                </div>
+                <div class="h-2 overflow-hidden rounded-full bg-slate-100">
+                  <span class="block h-2 rounded-full bg-gradient-to-r from-violet-600 to-purple-400" style={{ width: maxCatSale ? (amt / maxCatSale) * 100 + "%" : "0%" }}></span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </>
+  )}
+
+  {/* DASHBOARD SUPERADMIN: CRUD prodotti per store */}
+  {isSuper && (
+    <div class="space-y-8">
+      {/* Form crea/modifica prodotto */}
+      <div class="rounded-xl p-6 shadow-sm ring-1 ring-slate-200">
+        <h2 class="mb-4 text-lg font-semibold text-slate-900">{editing ? `Modifica prodotto (#${editing.id})` : "Novo prodotto"}</h2>
+        <form method="post" action="/admin/products" class="grid gap-4 sm:grid-cols-2">
+          <input type="hidden" name="editId" value={editing ? String(editing.id) : ""} />
+          <div class="sm:col-span-2">
+            <label class="block text-sm font-medium text-slate-700 mb-1">Nome *</label>
+            <input type="text" name="name" value={editing ? editing.name : ""} required class="w-full border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-sm font-medium text-slate-700 mb-1">Descrizione</label>
+            <textarea name="description" rows="2" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500">{editing ? editing.description : ""}</textarea>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Prezzo *</label>
+            <input type="number" step="0.01" name="price" value={editing ? String(Number(editing.price)) : ""} required class="w-full border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Stock</label>
+            <input type="number" name="stock" value={editing ? editing.stock : 0} class="w-full border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">URL immagine</label>
+            <input type="url" name="imageUrl" value={editing ? editing.imageUrl : ""} class="w-full border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Categoria</label>
+            <select name="categoryId" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500">
+              <option value="">— nessuna —</option>
+              {categories.map((c) => <option value={String(c.id)} selected={editing && editing.categoryId === c.id}>{c.name}</option>)}
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Store</label>
+            <select name="storeId" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500">
+              <option value="">— nessuno —</option>
+              {stores.map((s) => <option value={String(s.id)} selected={editing && editing.storeId === s.id}>{s.name}{s.city ? ` (${s.city})` : ""}</option>)}
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <button type="submit" class="w-full rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800" aria-label="Salva prodotto">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>
+            </button>
+          </div>
+        </form>
+      </div>
+
+      {/* Elenco prodotti per store */}
+      {stores.map((s) => {
+        const list = groupedByStore[s.id] ?? [];
+        return (
+          <section class="rounded-xl p-6 shadow-sm ring-1 ring-slate-200">
+            <h2 class="mb-4 text-lg font-semibold text-slate-900">{s.name}{s.city ? ` (${s.city})` : ""} <span class="rounded-full bg-slate-100 px-2 py-0.5 text-sm font-medium text-slate-600">{list.length}</span></h2>
+            {list.length === 0 ? (
+              <p class="text-sm text-slate-500">Nessun prodotto.</p>
+            ) : (
+              <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {list.map((p) => (
+                  <div class="flex flex-col rounded-lg border border-slate-200 p-4">
+                    <div class="flex items-start justify-between gap-2">
+                      <h3 class="font-semibold text-slate-900">{p.name}</h3>
+                      {p.stock <= 5 ? <span class="shrink-0 rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-600">{p.stock} pz</span> : <span class="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">stock {p.stock}</span>}
+                    </div>
+                    <p class="mt-1 text-sm text-blue-600 font-medium">{formatPrice(p.price)} €</p>
+                    <p class="mt-0.5 text-xs text-slate-500">{p.category ? p.category.name : "—"} · {p.store ? p.store.name : <span class="text-slate-400">non assegnato</span>}</p>
+                    <div class="mt-4 flex gap-2">
+                      <a href={`/admin/products?edit=${p.id}`} class="rounded-lg bg-slate-100 px-3 py-1.5 text-sm font-semibold text-slate-800 transition hover:bg-slate-200" aria-label="Modifica prodotto">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                      </a>
+                      <form method="post" action="/admin/products">
+                        <input type="hidden" name="deleteId" value={String(p.id)} />
+                        <button class="rounded-lg bg-red-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-red-700" type="submit" aria-label="Elimina prodotto">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                        </button>
+                      </form>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        );
+      })}
+
+      {/* Categorie */}
+      <div class="rounded-xl p-6 shadow-sm ring-1 ring-slate-200">
+        <div class="mb-4 flex items-center justify-between">
+          <h2 class="text-lg font-semibold text-slate-900">🏷️ Categorie prodotti</h2>
+          <button type="button" class="rounded-lg bg-violet-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-violet-700" onclick="openCategoryModal()" aria-label="Nuova categoria">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+          </button>
+        </div>
+        {categories.length === 0 ? (
+          <p class="text-sm text-slate-500">Nessuna categoria.</p>
+        ) : (
+          <div class="grid gap-3 sm:grid-cols-2">
+            {categories.map((c) => (
+              <div class="flex items-center justify-between rounded-lg border border-slate-200 p-3">
+                <div>
+                  <span class="font-medium text-slate-800">{c.name}</span>
+                  <span class="ml-1 text-xs text-slate-400">/{c.slug}</span>
+                </div>
+                <div class="flex gap-2">
+                  <button type="button" class="rounded-lg bg-slate-100 px-3 py-1.5 text-sm font-semibold text-slate-800 transition hover:bg-slate-200" onclick={'window.editCategory(' + String(c.id) + ')'} aria-label="Modifica categoria">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                  </button>
                   <form method="post" action="/admin/products">
-                    <input type="hidden" name="deleteId" value={String(p.id)} />
-                    <button class="btn danger" type="submit">Elimina</button>
+                    <input type="hidden" name="categoryDeleteId" value={String(c.id)} />
+                    <button class="rounded-lg bg-red-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-red-700" type="submit" aria-label="Elimina categoria">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                    </button>
                   </form>
                 </div>
               </div>
             ))}
           </div>
         )}
-      </section>
-    );
-  })
-) : (
-  <>
-    <h3>Elenco</h3>
-    <div class="grid">
-      {products.length === 0 ? (
-        <p class="card">Nessun prodotto.</p>
-      ) : (
-        products.map((p) => (
-          <div class="card">
-            <strong>{p.name}</strong> — {formatPrice(p.price)} € (stock {p.stock})
-            {p.category ? <span> · {p.category.name}</span> : null}
-            <span> · {p.store ? p.store.name : <span class="muted">—</span>}</span>
-            <div style="margin-top:.5rem">
-              <a href={`/admin/products?edit=${p.id}`} class="btn secondary">Modifica</a>
-              <form method="post" action="/admin/products">
-                <input type="hidden" name="deleteId" value={String(p.id)} />
-                <button class="btn danger" type="submit">Elimina</button>
-              </form>
-            </div>
-          </div>
-        ))
-      )}
-    </div>
-  </>
-)}
-
-<hr class="sep" />
-
-<h1>🏷️ Categorie prodotti</h1>
-<div class="card cat-toolbar">
-  <button type="button" class="btn" onclick="openCategoryModal()">Nova categoria</button>
-</div>
-
-<div class="grid cat-list">
-  {categories.length === 0 ? (
-    <p class="muted">Nessuna categoria.</p>
-  ) : (
-    categories.map((c) => (
-      <div class="card cat-item">
-        <strong>{c.name}</strong> <span class="muted">/{c.slug}</span>
-        <div style="margin-top:.5rem">
-          <button type="button" class="btn secondary" onclick={() => editCategory(c.id)}>Modifica</button>
-          <form method="post" action="/admin/products">
-            <input type="hidden" name="categoryDeleteId" value={String(c.id)} />
-            <button class="btn danger" type="submit">Elimina</button>
-          </form>
-        </div>
       </div>
-    ))
+    </div>
   )}
 </div>
 
 {/* Modale categoria (inserimento / modifica) */}
-<div class={"cat-modal-backdrop" + (categoryModalOpen ? " open" : "")} id="categoryModal">
-  <div class="cat-modal-box" role="dialog" aria-modal="true">
-    <button type="button" class="modal-close" onclick="closeCategoryModal()">×</button>
-    <h3>{editingCategory ? "Modifica categoria" : "Nova categoria"}</h3>
+<div id="categoryModal" class={"fixed inset-0 z-50 items-center justify-center bg-slate-900/50 backdrop-blur-sm" + (categoryModalOpen ? " flex" : " hidden")}>
+  <div class="relative w-full max-w-md rounded-2xl p-6 shadow-2xl sm:m-4" role="dialog" aria-modal="true">
+    <button type="button" class="absolute right-3 top-3 text-lg text-slate-400 hover:text-slate-600" onclick="closeCategoryModal()">×</button>
+    <h3 class="mb-4 text-lg font-semibold text-slate-900">{editingCategory ? "Modifica categoria" : "Nuova categoria"}</h3>
     <form method="post" action="/admin/products">
       <input type="hidden" name="categoryEditId" value={editingCategory ? String(editingCategory.id) : ""} />
-      <label>Nome
-        <input type="text" id="categoryNameInput" name="categoryName" value={editingCategory ? editingCategory.name : ""} required />
-      </label>
-      <button class="btn" type="submit">Salva categoria</button>
+      <label class="block text-sm font-medium text-slate-700 mb-1">Nome</label>
+      <input type="text" id="categoryNameInput" name="categoryName" value={editingCategory ? editingCategory.name : ""} required class="w-full border border-slate-300 px-3 py-2 text-sm focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500" />
+      <button type="submit" class="mt-4 w-full rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-violet-700" aria-label="Salva categoria">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>
+      </button>
     </form>
   </div>
 </div>
 
 <style>
-  .muted { color: #6b7280; }
-
-  .admin-nav { display: flex; gap: .5rem; flex-wrap: wrap; margin: 1rem 0 1.5rem; }
-  .admin-nav a {
-    padding: .5rem .9rem; border-radius: 10px; font-size: .85rem; font-weight: 600;
-    color: #475569; background: #f1f5f9; text-decoration: none;
-  }
-  .admin-nav a.active, .admin-nav a:hover { background: #0f172a; color: #fff; }
-  .admin-nav a.active { background: linear-gradient(135deg, #2563eb, #7c3aed); }
-
-  .sep { border: 0; border-top: 1px solid #e5e7eb; margin: 2.5rem 0; }
-
-  .dashboard { margin: 1.5rem 0 2rem; }
-  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 1rem; }
-  .kpi {
-    background: #fff; border-radius: 12px; padding: 1.1rem 1.2rem;
-    box-shadow: 0 1px 3px rgba(16,16,16,.06), 0 8px 24px rgba(16,16,16,.04);
-    border-top: 3px solid var(--accent, #2563eb);
-    display: flex; align-items: center; gap: .9rem;
-  }
-  .kpi .kpi-icon {
-    font-size: 1.5rem; width: 46px; height: 46px; flex: 0 0 46px;
-    display: flex; align-items: center; justify-content: center;
-    background: linear-gradient(135deg, #f8fafc, #eef2ff); border-radius: 10px;
-  }
-  .kpi .kpi-value { font-size: 1.55rem; font-weight: 700; color: #0f172a; line-height: 1; }
-  .kpi .kpi-label { font-size: .72rem; color: #64748b; text-transform: uppercase; letter-spacing: .05em; margin-top: .25rem; }
-
-  .cols { display: grid; grid-template-columns: 1fr; gap: 1rem; }
-  @media (min-width: 900px) { .cols { grid-template-columns: 1fr 1fr; } }
-  .panel { background: #fff; border-radius: 12px; box-shadow: 0 1px 3px rgba(16,16,16,.06), 0 8px 24px rgba(16,16,16,.04); padding: 1.2rem; }
-  .panel h3 { margin: 0 0 1rem; font-size: .95rem; color: #0f172a; letter-spacing: .01em; }
-
-  .stock-list { display: flex; flex-direction: column; gap: .15rem; }
-  .low-item { display: flex; justify-content: space-between; align-items: center; padding: .55rem .2rem; border-top: 1px solid #f1f5f9; font-size: .9rem; }
-  .low-item:first-child { border-top: 0; }
-  .badge-stock { background: #fef2f2; color: #dc2626; border-radius: 999px; padding: .15rem .6rem; font-size: .73rem; font-weight: 600; }
-
-  table.dashboard-table { width: 100%; border-collapse: collapse; font-size: .84rem; }
-  table.dashboard-table th, table.dashboard-table td { text-align: left; padding: .6rem .3rem; border-bottom: 1px solid #f1f5f9; }
-  table.dashboard-table th { color: #64748b; font-weight: 600; font-size: .75rem; text-transform: uppercase; letter-spacing: .03em; }
-  table.dashboard-table td { color: #334155; }
-
-  .status { border-radius: 999px; padding: .2rem .65rem; font-size: .7rem; font-weight: 600; color: #fff; white-space: nowrap; }
-  .status-pending { background: #d97706; }
-  .status-paid { background: #059669; }
-  .status-shipped { background: #2563eb; }
-  .status-cancelled { background: #64748b; }
-
-  .cat-chart { display: flex; flex-direction: column; gap: .8rem; }
-  .cat-row { }
-  .cat-label { display: flex; justify-content: space-between; font-size: .85rem; color: #334155; }
-  .cat-label strong { color: #0f172a; }
-  .cat-bar { height: 8px; background: #f1f5f9; border-radius: 999px; overflow: hidden; margin-top: .3rem; }
-  .cat-bar > span { display: block; height: 100%; background: linear-gradient(90deg, #7c3aed, #a78bfa); border-radius: 999px; }
-  .store-group { background: #fff; border-radius: 12px; box-shadow: 0 1px 3px rgba(16,16,16,.06), 0 8px 24px rgba(16,16,16,.04); padding: 1.2rem; margin-bottom: 1.5rem; }
-  .store-group h3 { margin: 0 0 1rem; font-size: 1.05rem; color: #0f172a; }
-  .store-group .empty { margin: 0; }
-
-  /* Modale categorie */
-  .cat-modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, .55); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 1100; }
-  .cat-modal-backdrop.open { display: flex; }
-  .cat-modal-box { background: #fff; border-radius: 16px; width: min(420px, 92vw); padding: 1.8rem 2rem 1.6rem; box-shadow: 0 24px 70px rgba(0, 0, 0, .35); position: relative; }
-  .cat-modal-box h3 { margin: 0 0 1rem; font-size: 1.05rem; color: #0f172a; }
-  .cat-modal-box .modal-close { position: absolute; top: .6rem; right: .8rem; background: none; border: 0; font-size: 1.5rem; cursor: pointer; color: #94a3b8; }
-  .cat-modal-box label { display: block; margin-bottom: 1rem; font-size: .85rem; color: #334155; }
-  .cat-toolbar { display: flex; justify-content: space-between; align-items: center; }
-  .cat-list { margin-top: 1rem; }
+  /* Modale: display gestito via class flex/hidden + toggle JS (open/close). */
 </style>
 
 <script>
+  // Helper: getElementById restituisce HTMLElement | null; castiamo a any (guard runtime con `if`).
+  const q = (id: string) => (document as any).getElementById(id) as unknown as any;
+
   // --- Gestione modale categorie ---
   window.openCategoryModal = function () {
-    var m = document.getElementById('categoryModal');
-    if (m) m.classList.add('open');
+    var m = q('categoryModal');
+    if (m) m.classList.remove('hidden'), m.classList.add('flex');
   };
   window.closeCategoryModal = function () {
-    var m = document.getElementById('categoryModal');
-    if (m) { m.classList.remove('open'); }
+    var m = q('categoryModal');
+    if (m) { m.classList.remove('flex'), m.classList.add('hidden'); }
   };
-  window.editCategory = function (id) {
+  window.editCategory = function (id: number) {
     window.location.href = '/admin/products?editCat=' + id;
   };
   // Apri automaticamente la modale se la pagina è aperta per modifica (?editCat=).
   (function () {
     if (window.location.search.indexOf('editCat=') !== -1) {
-      var m = document.getElementById('categoryModal');
-      if (m) m.classList.add('open');
+      window.openCategoryModal();
     }
   })();
 </script>

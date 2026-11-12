@@ -1,50 +1,235 @@
 ---
 import Layout from "../layouts/Layout.astro";
+import { getTokenFromCookie, isAdmin } from "../server/auth.ts";
 import { prisma } from "../server/db.ts";
-import { getTokenFromCookie } from "../server/auth.ts";
-import jwt from "jsonwebtoken";
 
-const { request } = Astro;
+const { request, form } = Astro;
 const auth = getTokenFromCookie(request.headers.get("cookie") ?? undefined);
 
-// Richiede token valido (cookie).
-const cookieHeader = request.headers.get("cookie") ?? "";
-const match = cookieHeader.match(/(?:^|;\s*)token=([^;]+)/);
-if (!match) {
+if (!auth) {
   return new Response("Non autenticato", { status: 401 });
 }
 
-let payload: { sub: number; email: string; role: string };
-try {
-  // jwt.verify() ritorna già il payload decodificato.
-  payload = jwt.verify(match[1], process.env.JWT_SECRET!) as { sub: number; email: string; role: string };
-} catch {
-  return new Response("Sessione non valida", { status: 401 });
+// POST: gestire sia dati personali (nome/cognome/telefono/email) che password.
+if (request.method === "POST") {
+  const fd = await request.formData();
+
+  // Se contiene currentPw → cambia password.
+  const currentPw = fd.get("currentPw") as string;
+  if (currentPw) {
+    const bcrypt = await import("bcryptjs");
+    const newPw = fd.get("newPw") as string;
+    const confirmPw = fd.get("confirmPw") as string;
+
+    if (newPw !== confirmPw) return Astro.redirect("/profilo?pwerr=1");
+    if ((newPw as string).length < 6) return Astro.redirect("/profilo?pwerr=1");
+
+    const user = await prisma.user.findUnique({ where: { id: auth.sub } });
+    if (!user) return Astro.redirect("/profilo?pwerr=1");
+
+    const ok = await bcrypt.compare(currentPw, user.passwordHash);
+    if (!ok) return Astro.redirect("/profilo?pwerr=1");
+
+    const hash = await bcrypt.hash(newPw, 10);
+    await prisma.user.update({ where: { id: auth.sub }, data: { passwordHash: hash } });
+    return Astro.redirect("/profilo?pw=1");
+  }
+
+  // Altrimenti → salva dati personali.
+  try {
+    const nome = fd.get("nome") as string | null;
+    const cognome = fd.get("cognome") as string | null;
+    const telefono = fd.get("telefono") as string | null;
+    const email = (fd.get("email") as string) || auth.email;
+
+    await prisma.user.update({
+      where: { id: auth.sub },
+      data: { nome, cognome, telefono, email },
+    });
+    return Astro.redirect("/profilo?saved=1");
+  } catch {
+    return Astro.redirect("/profilo?error=1");
+  }
 }
-const orders = await prisma.order.findMany({
-  where: { userId: payload.sub },
+
+const isUser = auth.role === "USER";
+
+// GET: leggere i dati attuali dal DB.
+const profile = await prisma.user.findUnique({
+  where: { id: auth.sub },
+  select: { nome: true, cognome: true, telefono: true, fidelityCard: true },
+});
+
+// Solo per ruoli USER (gli admin hanno la Dashboard con gli ultimi ordini).
+const orders = isUser ? await prisma.order.findMany({
+  where: { userId: auth.sub },
   include: { items: { include: { product: true } } },
   orderBy: { createdAt: "desc" },
-});
+}) : [];
+
+const status = await prisma.user.findUnique({ where: { id: auth.sub }, select: { status: true } });
+
+const usp = new URL(request.url).searchParams;
+let msg = "";
+if (usp.get("saved") === "1") {
+  msg = "Dati aggiornati con successo.";
+} else if (usp.get("error") === "1") {
+  msg = "Errore: impossibile aggiornare i dati.";
+} else if (usp.get("pw") === "1") {
+  msg = "Password modificata con successo.";
+} else if (usp.get("pwerr") === "1") {
+  msg = "Errore: password corrente non valida o password non corrispondenti.";
+}
+
+const statusLabel: Record<string, { label: string; color: string }> = {
+  PENDING:   { label: "In attesa",    color: "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300" },
+  APPROVED:  { label: "Approvato",    color: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300" },
+  REJECTED:  { label: "Respinto",     color: "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300" },
+};
+const statusInfo = status?.status ? statusLabel[status.status] : null;
 ---
 
 <Layout title="Profilo" auth={auth} />
 
-<h1>Ciao, {payload.email}</h1>
-<p>Ruolo: {payload.role}</p>
+<div class="mx-auto max-w-5xl px-3 py-6 sm:px-4 sm:py-8">
 
-<h2>Storia ordini</h2>
-{orders.length === 0 ? (
-  <p class="card">Nessun ordine.</p>
-) : (
-  orders.map((o) => (
-    <div class="card">
-      <strong>Ordine #{o.id}</strong> — {String(o.total)} € — {o.status}
-      <ul>
-        {o.items.map((it) => (
-          <li>{it.product.name} × {it.quantity}</li>
+  <!-- Header: titolo + badge status -->
+  <div class="mb-5 flex items-end justify-between sm:mb-6">
+    <div class="flex items-center gap-x-3">
+      <h1 class="text-xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-2xl">Profilo</h1>
+      {auth.role === "USER" && statusInfo ? (
+        <span class={`rounded-md px-2 py-[3px] text-xs font-semibold uppercase tracking-wider ${statusInfo.color}`}>
+          {statusInfo.label}
+        </span>
+      ) : null}</div>
+  </div>
+
+  <!-- Feedback message -->
+  {msg && (
+    <div class="mb-4 rounded-xl border px-4 py-2.5 text-sm font-medium"
+         class:list={{ "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-950 dark:text-emerald-300": usp.get("saved") === "1" || usp.get("pw") === "1",
+                        "border-red-300 bg-red-50 text-red-700 dark:border-red-800/60 dark:bg-red-950 dark:text-red-300": usp.get("error") === "1" || usp.get("pwerr") === "1" }}>
+      {msg}
+    </div>
+  )}
+
+  <!-- Dati personali: form unico con bottone Salva -->
+  <section class="mb-5 mx-auto max-w-5xl rounded-xl border border-slate-200 px-4 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600"
+           aria-label="Dati personali">
+
+    <form action="/profilo" method="post" class="grid gap-4 sm:grid-cols-3">
+      <div>
+        <label class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Nome</label>
+        <input name="nome" value={profile?.nome ?? ""} maxlength="60"
+               class="w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500"
+               style="box-sizing:border-box;" />
+      </div>
+
+      <div>
+        <label class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Cognome</label>
+        <input name="cognome" value={profile?.cognome ?? ""} maxlength="60"
+               class="w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500"
+               style="box-sizing:border-box;" />
+      </div>
+
+      <div class="flex items-end justify-between gap-3">
+        <div>
+          <label class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Telefono</label>
+          <input name="telefono" value={profile?.telefono ?? ""} maxlength="30"
+                 class="w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500"
+                 style="box-sizing:border-box;" />
+        </div>
+
+        <button type="submit" class="rounded-lg bg-blue-600 px-3 py-[7px] text-xs font-semibold text-white hover:bg-blue-700 active:scale-[.98] transition">
+          Salva
+        </button>
+      </div>
+
+    <!-- Chiusura form -->
+    </form>
+
+  <div class="mt-4 mx-auto max-w-5xl grid gap-3 sm:grid-cols-2">
+    <!-- FidelityCard (read-only, solo USER): usato come nome utente nel login -->
+    {auth.role === "USER" && (
+      <div class="rounded-xl border border-slate-200 px-3 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-600">
+        <p class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">FidelityCard</p>
+        <input type="text" value={profile?.fidelityCard ?? ""} readonly
+               class="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-[6px] text-sm font-medium text-slate-700 dark:bg-slate-800/50 dark:text-white"
+               style="box-sizing:border-box;" />
+        <p class="mt-1 text-[.6rem] text-slate-400 dark:text-slate-500">Codice usato come nome utente al login (non modificabile)</p>
+      </div>
+    )}
+
+    <!-- Email (editabile) -->
+    <div class="rounded-xl border border-slate-200 px-3 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-600">
+      <p class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Email</p>
+      <input name="email" value={auth.email} maxlength="120"
+             class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500"
+             style="box-sizing:border-box;" />
+    </div>
+
+  <!-- Chiusura grid -->
+  </div>
+
+</section>
+
+<!-- Sezione Cambia password: form separato con doppio controllo -->
+<section class="mt-5 mx-auto max-w-5xl rounded-xl border border-slate-200 px-4 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600"
+         aria-label="Cambia password">
+
+  <form action="/profilo" method="post" class="grid gap-3 sm:grid-cols-2">
+    <div>
+      <label class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Password attuale</label>
+      <input name="currentPw" type="password" placeholder="Inserisci password attuale" required
+             class="w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800"
+             style="box-sizing:border-box;" />
+    </div>
+
+    <div>
+      <label class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Nuova password</label>
+      <input name="newPw" type="password" placeholder="Min. 6 caratteri" required minlength="6"
+             class="w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800"
+             style="box-sizing:border-box;" />
+    </div>
+
+    <div class="sm:col-span-2">
+      <label class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Conferma nuova password</label>
+      <input name="confirmPw" type="password" placeholder="Ripeti nuova password" required minlength="6"
+             class="w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800"
+             style="box-sizing:border-box;" />
+      <p class="mt-1 text-[.6rem] text-slate-400 dark:text-slate-500">Le due password devono coincidere.</p>
+    </div>
+
+  <div class="mt-2 flex justify-end">
+    <button type="submit" class="rounded-lg bg-violet-600 px-4 py-[7px] text-xs font-semibold text-white hover:bg-violet-700 active:scale-[.98] transition">
+      Cambia password
+    </button>
+  </div>
+
+  <!-- Chiusura form -->
+  </form>
+
+</section>
+
+{isUser && (
+  <section class="mx-auto mt-5 max-w-5xl rounded-xl border border-slate-200 px-4 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600"
+           aria-label="Storico ordini">
+    <p class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Storico ordini</p>
+    {orders.length === 0 ? (
+      <div class="mt-2 text-xs text-slate-400 dark:text-slate-500">Nessun ordine registrato.</div>
+    ) : (
+      <ul class="mt-2 space-y-[5px] text-xs">
+        {orders.slice(0, 8).map((o) => (
+          <li class="flex items-center gap-3 rounded-lg border border-slate-100 bg-slate-50 px-2.5 py-2 dark:border-slate-700/40 dark:bg-slate-800">
+            <span class="font-mono text-[.6rem] text-slate-400 dark:text-slate-500">#{o.id}</span>
+            <span class="rounded-md bg-slate-200 px-1.5 py-[2px] text-[.6rem] font-semibold uppercase tracking-wider text-slate-600 dark:bg-slate-700 dark:text-slate-300">{o.status}</span>
+            <span class="ml-auto font-medium text-slate-800 dark:text-white">{o.total} €</span>
+            <span class="text-slate-400 dark:text-slate-500">{o.items.length} articoli</span>
+          </li>
         ))}
       </ul>
-    </div>
-  ))
+    )}
+  </section>
 )}
+
+</div>

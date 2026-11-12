@@ -42,6 +42,17 @@ if (request.method === "POST") {
     return new Response(JSON.stringify({ error: "Credenziali non valide" }), { status: 401 });
   }
 
+  // UTENTE di tipo USER: accesso consentito SOLO se approvato.
+  // PENDING = iscrizione in attesa di approvazione, REJECTED = respinto → accesso negato.
+  // (SUPERADMIN/ADMIN non sono soggetti a questo controllo.)
+  if (user.role === "USER" && user.status !== "APPROVED") {
+    const msg =
+      user.status === "REJECTED"
+        ? "Account respinto: contattare l'Amministrazione."
+        : "Iscrizione in attesa di approvazione: contattare l'Amministrazione prima di accedere.";
+    return new Response(JSON.stringify({ error: msg }), { status: 403 });
+  }
+
   const token = jwt.sign({ sub: user.id, email: user.email, role: user.role, storeId: user.storeId }, process.env.JWT_SECRET!, { expiresIn: "7d" });
   const headers = new Headers();
   headers.set("Set-Cookie", `token=${token}; HttpOnly; SameSite=Lax`);
@@ -55,7 +66,8 @@ if (request.method === "POST") {
   }
 
   // Form browser: reindirizza alla pagina di origine (303 See Other).
-  return new Response(null, { status: 303, headers: { Location: location } });
+  headers.set("Location", location);
+  return new Response(null, { status: 303, headers });
 }
 ---
 

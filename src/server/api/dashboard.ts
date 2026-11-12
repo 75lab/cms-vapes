@@ -26,7 +26,7 @@ export async function getDashboardKPI(): Promise<DashboardKPI> {
     prisma.product.count(),
     prisma.user.count({ where: { role: "USER" } }),
     prisma.order.count({ where: { status: "PENDING" } }),
-    prisma.user.count({ where: { role: "USER", approvedAt: null } }),
+    prisma.user.count({ where: { role: "USER", status: "PENDING" } }),
   ]);
 
   // Vendite (ordini PAID) ultimi 30 giorni e totali (tutte le date).

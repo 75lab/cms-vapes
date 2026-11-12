@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { defineConfig } from "astro/config";
 import node from "@astrojs/node";
+import tailwind from '@tailwindcss/vite';
 
 export default defineConfig({
   output: "server",
@@ -12,8 +13,9 @@ export default defineConfig({
       key: "./.https/key.pem",
     },
   }),
-  // L'app parla con il backend integrato (Express) per API REST + render.
-  // HMR: host: false fa ascoltare il dev server su tutte le interfacce (IPv4 + IPv6,
-  // dual-stack) così che localhost si risolva come vuole, evitando il 502 / WebSocket fallito.
-  vite: { server: { port: 4321, strictPort: false, host: false } },
+  // Tailwind v4 tramite plugin Vite (purge classes non usate, build in server mode).
+  vite: {
+    plugins: [tailwind()],
+    server: { port: 4321, strictPort: false, host: false },
+  },
 });

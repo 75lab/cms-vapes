@@ -9,6 +9,8 @@ export interface AuthPayload {
   email: string;
   role: Role;
   storeId?: number | null;
+  nome?: string | null;
+  cognome?: string | null;
 }
 
 export function signToken(user: AuthPayload): string {
@@ -23,15 +25,16 @@ export function verifyToken(token: string): AuthPayload | null {
   }
 }
 
-export async function register(email: string, password: string) {
+export async function register(email: string, password: string, nome: string, cognome: string, telefono: string) {
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing) throw new Error("Email già registrata");
 
   const passwordHash = await bcrypt.hash(password, 10);
+  // status PENDING (in attesa di approvazione) per default.
   const user = await prisma.user.create({
-    data: { email, passwordHash, role: "USER" },
+    data: { email, passwordHash, role: "USER", nome, cognome, telefono, status: "PENDING" },
   });
-  return { id: user.id, email: user.email, role: user.role };
+  return { id: user.id, email: user.email, role: user.role, status: user.status };
 }
 
 export async function login(email: string, password: string) {
@@ -41,7 +44,12 @@ export async function login(email: string, password: string) {
   const ok = await bcrypt.compare(password, user.passwordHash);
   if (!ok) throw new Error("Credenziali non valide");
 
-  const payload: AuthPayload = { sub: user.id, email: user.email, role: user.role, storeId: user.storeId };
+  // UTENTE di tipo USER: accesso consentito SOLO se approvato.
+  if (user.role === "USER" && user.status !== "APPROVED") {
+    throw new Error(user.status === "REJECTED" ? "Account respinto" : "Iscrizione in attesa di approvazione");
+  }
+
+  const payload: AuthPayload = { sub: user.id, email: user.email, role: user.role, storeId: user.storeId, nome: user.nome, cognome: user.cognome };
   return signToken(payload);
 }
 
