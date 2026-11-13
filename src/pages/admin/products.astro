@@ -1,9 +1,9 @@
 ---
 import Layout from "../../layouts/Layout.astro";
 import { prisma } from "../../server/db.ts";
-import { formatPrice } from "../../server/api/products.ts";
+import { formatPrice, setStock } from "../../server/api/products.ts";
 import { getTokenFromCookie, isAdmin } from "../../server/auth.ts";
-import { productWhere, customerWhere, listStores } from "../../server/api/stores.ts";
+import { productWhere, customerWhere } from "../../server/api/stores.ts";
 import jwt from "jsonwebtoken";
 
 const { request } = Astro;
@@ -82,7 +82,7 @@ if (request.method === "POST") {
   const name = (fd.get("name") ?? "").toString().trim();
   const description = fd.get("description") && String(fd.get("description")).trim() ? String(fd.get("description")) : null;
   const price = Number(fd.get("price"));
-  const stock = Number(fd.get("stock") ?? 0);
+  const defaultStock = Number(fd.get("defaultStock") ?? 0);
   const imageUrl = fd.get("imageUrl") && String(fd.get("imageUrl")).trim() ? String(fd.get("imageUrl")) : null;
   const categoryIdRaw = String(fd.get("categoryId") ?? "").trim();
   const categoryId = categoryIdRaw ? Number(categoryIdRaw) : null;
@@ -122,11 +122,20 @@ if (request.method === "POST") {
         name,
         description,
         price,
-        stock,
+        defaultStock,
         imageUrl: imageUrl || null,
         categoryId: categoryId || null,
       },
     });
+
+    // Salva la giacenza per-store.
+    const storeKeys = [...fd.keys()].filter((k) => k.startsWith("stock-"));
+    for (const key of storeKeys) {
+      const sid = Number(key.split("-")[1]);
+      const val = Number(fd.get(key) ?? 0);
+      await setStock(id, sid, val);
+    }
+
     return new Response(null, { status: 303, headers: { Location: "/admin/products" } });
   }
 
@@ -135,39 +144,44 @@ if (request.method === "POST") {
       name,
       description,
       price,
-      stock,
+      defaultStock,
       imageUrl: imageUrl || null,
       categoryId: categoryId || null,
       storeId: myStoreId,
     },
   });
+
+  // Salva la giacenza per-store: tutti i campi "stock-<storeId>" dal form.
+  const storeKeys = [...fd.keys()].filter((k) => k.startsWith("stock-"));
+  for (const key of storeKeys) {
+    const sid = Number(key.split("-")[1]);
+    const val = Number(fd.get(key) ?? 0);
+    await setStock(Number(editId || 0), sid, val);
+  }
+
   return new Response(null, { status: 303, headers: { Location: "/admin/products" } });
 }
 
 // --- Dati dashboard (filtrati per store) ---
 const isSuper = auth.role === "SUPERADMIN";
-const stores = await listStores();
 // Prodotti/ordini di un admin single limitati al proprio store.
 const ordersProductWhere = isSuper ? {} : { product: { storeId: auth.storeId } };
-const [products, categories, userCount, orders] = await Promise.all([
-  prisma.product.findMany({ where: productWhere(auth), include: { category: true, store: true } }),
+const [products, categories, stores, userCount, orders] = await Promise.all([
+  prisma.product.findMany({ where: productWhere(auth), include: { category: true, store: true, inventory: true } }),
   prisma.category.findMany(),
+  prisma.store.findMany({ orderBy: { name: "asc" } }),
   prisma.user.count({ where: customerWhere(auth) }),
   prisma.order.findMany({
     where: { items: { some: ordersProductWhere } },
-    include: { user: true, items: { include: { product: true } } },
+    include: { user: true, items: { include: { product: { include: { category: true } } } } },
     orderBy: { createdAt: "desc" },
   }),
 ]);
 
-// Ricchezza realizzata = somma dei totali degli ordini completati (pagati/spediti).
-const revenue = await prisma.order.aggregate({
-  where: { status: { in: ["PAID", "SHIPPED"] }, items: { some: ordersProductWhere } },
-  _sum: { total: true },
+const lowStock = products.filter((p) => {
+  const inv = p.inventory.find((i) => i.storeId === (isSuper ? null : auth.storeId));
+  return inv?.stock ?? p.defaultStock <= 5;
 });
-const revenueTotal = revenue._sum.total ? Number(revenue._sum.total) : 0;
-
-const lowStock = products.filter((p) => p.stock <= 5);
 const recentOrders = orders.slice(0, 6);
 
 // Vendite per categoria (valore = prezzo * quantità per ogni articolo).
@@ -193,10 +207,9 @@ const kpis = [
   { label: "Categorie", value: categories.length, icon: "🏷️", accent: "#7c3aed" },
   { label: "Utenti", value: userCount, icon: "👥", accent: "#059669" },
   { label: "Ordini", value: orders.length, icon: "🧾", accent: "#db2777" },
-  { label: "Ricchezza", value: formatPrice(revenueTotal), icon: "💰", accent: "#0891b2" },
 ];
 
-function orderQty(items) {
+function orderQty(items: { quantity: number }[]): number {
   return items.reduce((s, i) => s + i.quantity, 0);
 }
 
@@ -216,25 +229,13 @@ if (editCatRaw != null) {
     editingCategory = await prisma.category.findUnique({ where: { id: Number(editCatRaw) } });
   }
 }
-
-// Per SUPERADMIN: prodotti raggruppati per store per l'elenco di gestione.
-const groupedByStore = isSuper
-  ? stores.reduce((acc, s) => {
-      acc[s.id] = products.filter((p) => p.storeId === s.id);
-      return acc;
-    }, {})
-  : {};
-const unassignedProducts = isSuper ? products.filter((p) => !p.storeId) : [];
 ---
-
-<Layout title="Prodotti" auth={auth} />
-
 <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
   <div class="mb-8">
     <h1 class="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{isSuper ? "Gestione prodotti" : "Dashboard negozio"}</h1>
     <p class="mt-1 text-sm text-slate-500">{isSuper
       ? "Gestisci i prodotti di ogni punto de vendita."
-      : `Panorama — ${products.length} prodotti, ${orders.length} ordini, ${formatPrice(revenueTotal)} € di ricchezza.`}</p>
+      : `Panorama — ${products.length} prodotti, ${orders.length} ordini.`}</p>
   </div>
 
   {/* DASHBOARD ADMIN SINGLE */}
@@ -328,129 +329,119 @@ const unassignedProducts = isSuper ? products.filter((p) => !p.storeId) : [];
     </>
   )}
 
-  {/* DASHBOARD SUPERADMIN: CRUD prodotti per store */}
-  {isSuper && (
-    <div class="space-y-8">
-      {/* Form crea/modifica prodotto */}
-      <div class="rounded-xl p-6 shadow-sm ring-1 ring-slate-200">
-        <h2 class="mb-4 text-lg font-semibold text-slate-900">{editing ? `Modifica prodotto (#${editing.id})` : "Novo prodotto"}</h2>
-        <form method="post" action="/admin/products" class="grid gap-4 sm:grid-cols-2">
-          <input type="hidden" name="editId" value={editing ? String(editing.id) : ""} />
-          <div class="sm:col-span-2">
-            <label class="block text-sm font-medium text-slate-700 mb-1">Nome *</label>
-            <input type="text" name="name" value={editing ? editing.name : ""} required class="w-full border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" />
-          </div>
-          <div class="sm:col-span-2">
-            <label class="block text-sm font-medium text-slate-700 mb-1">Descrizione</label>
-            <textarea name="description" rows="2" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500">{editing ? editing.description : ""}</textarea>
-          </div>
-          <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">Prezzo *</label>
-            <input type="number" step="0.01" name="price" value={editing ? String(Number(editing.price)) : ""} required class="w-full border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" />
-          </div>
-          <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">Stock</label>
-            <input type="number" name="stock" value={editing ? editing.stock : 0} class="w-full border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" />
-          </div>
-          <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">URL immagine</label>
-            <input type="url" name="imageUrl" value={editing ? editing.imageUrl : ""} class="w-full border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" />
-          </div>
-          <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">Categoria</label>
-            <select name="categoryId" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500">
-              <option value="">— nessuna —</option>
-              {categories.map((c) => <option value={String(c.id)} selected={editing && editing.categoryId === c.id}>{c.name}</option>)}
-            </select>
-          </div>
-          <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">Store</label>
-            <select name="storeId" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500">
-              <option value="">— nessuno —</option>
-              {stores.map((s) => <option value={String(s.id)} selected={editing && editing.storeId === s.id}>{s.name}{s.city ? ` (${s.city})` : ""}</option>)}
-            </select>
-          </div>
-          <div class="sm:col-span-2">
-            <button type="submit" class="w-full rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800" aria-label="Salva prodotto">
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>
-            </button>
-          </div>
-        </form>
-      </div>
-
-      {/* Elenco prodotti per store */}
-      {stores.map((s) => {
-        const list = groupedByStore[s.id] ?? [];
-        return (
-          <section class="rounded-xl p-6 shadow-sm ring-1 ring-slate-200">
-            <h2 class="mb-4 text-lg font-semibold text-slate-900">{s.name}{s.city ? ` (${s.city})` : ""} <span class="rounded-full bg-slate-100 px-2 py-0.5 text-sm font-medium text-slate-600">{list.length}</span></h2>
-            {list.length === 0 ? (
-              <p class="text-sm text-slate-500">Nessun prodotto.</p>
-            ) : (
-              <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {list.map((p) => (
-                  <div class="flex flex-col rounded-lg border border-slate-200 p-4">
-                    <div class="flex items-start justify-between gap-2">
-                      <h3 class="font-semibold text-slate-900">{p.name}</h3>
-                      {p.stock <= 5 ? <span class="shrink-0 rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-600">{p.stock} pz</span> : <span class="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">stock {p.stock}</span>}
-                    </div>
-                    <p class="mt-1 text-sm text-blue-600 font-medium">{formatPrice(p.price)} €</p>
-                    <p class="mt-0.5 text-xs text-slate-500">{p.category ? p.category.name : "—"} · {p.store ? p.store.name : <span class="text-slate-400">non assegnato</span>}</p>
-                    <div class="mt-4 flex gap-2">
-                      <a href={`/admin/products?edit=${p.id}`} class="rounded-lg bg-slate-100 px-3 py-1.5 text-sm font-semibold text-slate-800 transition hover:bg-slate-200" aria-label="Modifica prodotto">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-                      </a>
-                      <form method="post" action="/admin/products">
-                        <input type="hidden" name="deleteId" value={String(p.id)} />
-                        <button class="rounded-lg bg-red-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-red-700" type="submit" aria-label="Elimina prodotto">
-                          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                        </button>
-                      </form>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-        );
-      })}
-
-      {/* Categorie */}
-      <div class="rounded-xl p-6 shadow-sm ring-1 ring-slate-200">
-        <div class="mb-4 flex items-center justify-between">
-          <h2 class="text-lg font-semibold text-slate-900">🏷️ Categorie prodotti</h2>
-          <button type="button" class="rounded-lg bg-violet-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-violet-700" onclick="openCategoryModal()" aria-label="Nuova categoria">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-          </button>
+{/* --- Elenco prodotti: tabella compatta (nessuna separazione per store) --- */}
+{isSuper && (
+  <>
+    {/* Form rapido crea/modifica prodotto: toggle per nascondere/mostrare */}
+    <details id="newProductForm" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <summary class="cursor-pointer text-sm font-semibold text-slate-700 select-none">
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="inline mr-1"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+        {editing ? `Modifica prodotto #${editing.id}` : "Nuovo prodotto"}
+      </summary>
+      <form method="post" action="/admin/products" class="mt-4 grid gap-3 sm:grid-cols-5">
+        <input type="hidden" name="editId" value={editing ? String(editing.id) : ""} />
+        <div class="sm:col-span-2">
+          <input type="text" name="name" required value={editing ? editing.name : ""} placeholder="Nome prodotto *" class="w-full border border-slate-300 px-2.5 py-1.5 text-sm focus:border-blue-500 focus:outline-none" />
         </div>
-        {categories.length === 0 ? (
-          <p class="text-sm text-slate-500">Nessuna categoria.</p>
-        ) : (
-          <div class="grid gap-3 sm:grid-cols-2">
-            {categories.map((c) => (
-              <div class="flex items-center justify-between rounded-lg border border-slate-200 p-3">
-                <div>
-                  <span class="font-medium text-slate-800">{c.name}</span>
-                  <span class="ml-1 text-xs text-slate-400">/{c.slug}</span>
-                </div>
-                <div class="flex gap-2">
-                  <button type="button" class="rounded-lg bg-slate-100 px-3 py-1.5 text-sm font-semibold text-slate-800 transition hover:bg-slate-200" onclick={'window.editCategory(' + String(c.id) + ')'} aria-label="Modifica categoria">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-                  </button>
-                  <form method="post" action="/admin/products">
-                    <input type="hidden" name="categoryDeleteId" value={String(c.id)} />
-                    <button class="rounded-lg bg-red-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-red-700" type="submit" aria-label="Elimina categoria">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                    </button>
-                  </form>
-                </div>
+        <input type="number" step="0.01" name="price" required value={editing ? String(Number(editing.price)) : ""} placeholder="Prezzo *" class="border border-slate-300 px-2.5 py-1.5 text-sm focus:border-blue-500 focus:outline-none" />
+        <input type="hidden" name="defaultStock" value={editing ? String(editing.defaultStock ?? 0) : "0"} />
+        <select name="categoryId" class="border border-slate-300 px-2.5 py-1.5 text-sm focus:border-blue-500 focus:outline-none">
+          <option value="">— categoria —</option>
+          {categories.map((c) => <option value={String(c.id)} selected={editing && editing.categoryId === c.id}>{c.name}</option>)}
+        </select>
+        <button type="submit" class="rounded-lg bg-slate-900 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-slate-800">{editing ? "Salva" : "Aggiungi"}</button>
+      </form>
+
+      {/* Giacenza per-store: tabella con un input per ogni negozio. */}
+      <div class="mt-3">
+        <h4 class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2">Giacenza per negozio</h4>
+        <div class="grid gap-2 sm:grid-cols-3">
+          {stores.map((s) => {
+            const inv = editing?.inventory?.find((i) => i.storeId === s.id);
+            return (
+              <div>
+                <label class="block text-xs text-slate-600 mb-1">{s.name}</label>
+                <input type="number" name={`stock-${s.id}`} value={inv?.stock ?? ""} placeholder="—" class="w-full border border-slate-300 px-2 py-1 text-sm focus:border-blue-500 focus:outline-none" />
               </div>
-            ))}
-          </div>
-        )}
+            );
+          })}
+        </div>
       </div>
+    </details>
+
+    {/* Tabella prodotti: una sola lista, nessuna separazione per store */}
+    <div class="mt-4 overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+      <table class="w-full text-left text-sm">
+        <thead>
+          <tr class="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
+            <th class="px-4 py-2.5 font-semibold text-slate-600 w-12">#</th>
+            <th class="px-4 py-2.5 font-semibold text-slate-600">Prodotto</th>
+            <th class="px-4 py-2.5 font-semibold text-slate-600">Categoria</th>
+            <th class="px-4 py-2.5 font-semibold text-slate-600 text-right">Prezzo</th>
+            <th class="px-4 py-2.5 font-semibold text-slate-600 text-right">Giacenza</th>
+            {isSuper && <th class="px-4 py-2.5 font-semibold text-slate-600">Store</th>}
+            <th class="px-4 py-2.5 font-semibold text-slate-600 w-32">Azioni</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {products.map((p) => (
+            <tr class={((p.inventory?.find(i => i.storeId === (isSuper ? null : auth.storeId))?.stock ?? p.defaultStock) <= 5) ? "bg-red-50/60" : ""}>
+              <td class="px-4 py-2 text-xs font-mono text-slate-400">{p.id}</td>
+              <td class="px-4 py-2 font-medium text-slate-800 max-w-[260px] truncate">{p.name}</td>
+              <td class="px-4 py-2 text-slate-500">{p.category?.name ?? "—"}</td>
+              <td class="px-4 py-2 text-right font-medium text-slate-900">{formatPrice(p.price)} €</td>
+              <td class="px-4 py-2 text-right">
+                {(p.inventory?.find(i => i.storeId === (isSuper ? null : auth.storeId))?.stock ?? p.defaultStock) <= 5 ? (
+                  <span class="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">{p.inventory?.find(i => i.storeId === (isSuper ? null : auth.storeId))?.stock ?? p.defaultStock}</span>
+                ) : (
+                  <span class="text-slate-500">{p.inventory?.find(i => i.storeId === (isSuper ? null : auth.storeId))?.stock ?? p.defaultStock}</span>
+                )}
+              </td>
+              {isSuper && <td class="px-4 py-2 text-slate-500">{p.store?.name ?? <span class="text-slate-400 italic">—</span>}</td>}
+              <td class="px-4 py-2 whitespace-nowrap">
+                <a href={`/admin/products?edit=${p.id}`} class="inline-flex items-center rounded-md bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-200" aria-label="Modifica">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                </a>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
-  )}
+
+    {/* Categorie (invariato) */}
+    <div class="mt-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div class="mb-3 flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-slate-700">Categorie</h2>
+        <button type="button" class="rounded-md bg-violet-600 px-2.5 py-1 text-xs font-semibold text-white transition hover:bg-violet-700" onclick="openCategoryModal()" aria-label="Nuova categoria">
+          <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+          Nuova
+        </button>
+      </div>
+      {categories.length === 0 ? (
+        <p class="text-xs text-slate-500">Nessuna categoria.</p>
+      ) : (
+        <div class="flex flex-wrap gap-2">
+          {categories.map((c) => (
+            <span class="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700">
+              <span>{c.name}</span>
+              <button type="button" class="text-slate-400 hover:text-slate-600" onclick={'window.editCategory(' + String(c.id) + ')'} aria-label="Modifica categoria">
+                <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+              </button>
+              <form method="post" action="/admin/products">
+                <input type="hidden" name="categoryDeleteId" value={String(c.id)} />
+                <button class="text-slate-400 hover:text-red-600" type="submit" aria-label="Elimina categoria">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                </button>
+              </form>
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  </>
+)}
+
 </div>
 
 {/* Modale categoria (inserimento / modifica) */}
@@ -471,28 +462,30 @@ const unassignedProducts = isSuper ? products.filter((p) => !p.storeId) : [];
 
 <style>
   /* Modale: display gestito via class flex/hidden + toggle JS (open/close). */
+  details > summary::-webkit-details-marker { display: none; }
 </style>
 
 <script>
-  // Helper: getElementById restituisce HTMLElement | null; castiamo a any (guard runtime con `if`).
-  const q = (id: string) => (document as any).getElementById(id) as unknown as any;
+  const q = (id) => document.getElementById(id);
 
-  // --- Gestione modale categorie ---
-  window.openCategoryModal = function () {
+  const openCategoryModal = () => {
     var m = q('categoryModal');
-    if (m) m.classList.remove('hidden'), m.classList.add('flex');
+    if (m) m.classList.remove("hidden"), m.classList.add("flex");
   };
-  window.closeCategoryModal = function () {
+
+  const closeCategoryModal = () => {
     var m = q('categoryModal');
-    if (m) { m.classList.remove('flex'), m.classList.add('hidden'); }
+    if (m) { m.classList.remove("flex"), m.classList.add("hidden"); }
   };
-  window.editCategory = function (id: number) {
-    window.location.href = '/admin/products?editCat=' + id;
+
+  const editCategory = (id) => {
+    window.location.href = "/admin/products?editCat=" + id;
   };
-  // Apri automaticamente la modale se la pagina è aperta per modifica (?editCat=).
+
+  window.openCategoryModal = openCategoryModal;
+  window.closeCategoryModal = closeCategoryModal;
+
   (function () {
-    if (window.location.search.indexOf('editCat=') !== -1) {
-      window.openCategoryModal();
-    }
+    if (window.location.search.indexOf("editCat=") !== -1) openCategoryModal();
   })();
 </script>

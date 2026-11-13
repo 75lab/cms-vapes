@@ -1,0 +1,128 @@
+{
+  "info": {
+    "_postman_id": "05aa1369-b4e2-4832-a416-d863bddf60cb",
+    "name": "Ettore-E-Cig360",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "10368314"
+  },
+  "item": [
+    {
+      "name": "Punti Vendita",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{bearerToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://api.ecig360.net/collegamenti-esterni/negozi",
+          "protocol": "https",
+          "host": [
+            "api",
+            "ecig360",
+            "net"
+          ],
+          "path": [
+            "collegamenti-esterni",
+            "negozi"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Giacenza per negozio",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{bearerToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://api.ecig360.net/collegamenti-esterni/snella/166",
+          "protocol": "https",
+          "host": [
+            "api",
+            "ecig360",
+            "net"
+          ],
+          "path": [
+            "collegamenti-esterni",
+            "snella",
+            "166"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "https://api.ecig360.net/collegamenti-esterni/giacenze/166",
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://api.ecig360.net/collegamenti-esterni/giacenze/166",
+          "protocol": "https",
+          "host": [
+            "api",
+            "ecig360",
+            "net"
+          ],
+          "path": [
+            "collegamenti-esterni",
+            "giacenze",
+            "166"
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "bearerToken",
+      "secret": true
+    }
+  ]
+}

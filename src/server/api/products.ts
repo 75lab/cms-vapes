@@ -38,7 +38,7 @@ export async function listProducts(opts: {
       skip: (page - 1) * limit,
       take: limit,
       orderBy: { id: "desc" },
-      include: { category: true, store: true },
+      include: { category: true, store: true, inventory: true },
     }),
     prisma.product.count({ where }),
   ]);
@@ -50,7 +50,7 @@ export async function listProducts(opts: {
 }
 
 export async function getProduct(id: number) {
-  return prisma.product.findUnique({ where: { id }, include: { category: true, store: true } });
+  return prisma.product.findUnique({ where: { id }, include: { category: true, store: true, inventory: true } });
 }
 
 export async function createProduct(input: ProductInput) {
@@ -59,7 +59,7 @@ export async function createProduct(input: ProductInput) {
       name: input.name,
       description: input.description,
       price: Number(input.price),
-      stock: Number(input.stock ?? 0),
+      defaultStock: Number(input.defaultStock ?? 0),
       imageUrl: input.imageUrl ?? null,
       categoryId: input.categoryId ? Number(input.categoryId) : null,
       storeId: input.storeId != null ? Number(input.storeId) : null,
@@ -74,7 +74,7 @@ export async function updateProduct(id: number, input: Partial<ProductInput>) {
       name: input.name,
       description: input.description,
       price: input.price != null ? Number(input.price) : undefined,
-      stock: input.stock != null ? Number(input.stock) : undefined,
+      defaultStock: input.defaultStock != null ? Number(input.defaultStock) : undefined,
       imageUrl: input.imageUrl,
       categoryId: input.categoryId != null ? Number(input.categoryId) : undefined,
       storeId: input.storeId != null ? Number(input.storeId) : undefined,
@@ -84,4 +84,23 @@ export async function updateProduct(id: number, input: Partial<ProductInput>) {
 
 export async function deleteProduct(id: number) {
   return prisma.product.delete({ where: { id } });
+}
+
+// --- Giacenza per-store (StoreInventory) ---
+
+export async function setStock(productId: number, storeId: number, stock: number) {
+  return prisma.storeInventory.upsert({
+    where: { productId_storeId: { productId, storeId } },
+    update: { stock },
+    create: { productId, storeId, stock },
+  });
+}
+
+export async function getStoreStock(productId: number, storeId: number): Promise<number> {
+  const row = await prisma.storeInventory.findUnique({ where: { productId_storeId: { productId, storeId } } });
+  return row?.stock ?? 0;
+}
+
+export async function deleteStock(productId: number, storeId: number) {
+  await prisma.storeInventory.deleteMany({ where: { productId, storeId } });
 }

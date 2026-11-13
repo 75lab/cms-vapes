@@ -48,12 +48,16 @@ model Product {
   id          Int      @id @default(autoincrement())
   categoryId  Int?
   storeId     Int?
-  sku         String?   // Codice SKU
+  ecigReference String? @unique     // Codice riferimento ECIG360
+  sku         String?   // Codice SKU interno
+  ecigMarca   String?   // Marca (es. ASPIRE)
+  ecigCategoria String? // Categoria esatta ECIG360 (es. MINISHOT 10+10)
+  ecigFornitore String? // Fornitore (es. VAPEITALIA)
   name        String
   description String?
   price       Decimal  @db.Decimal(10, 2)
-  stock       Int      @default(0)
-  minStock    Int      @default(0) // Quantità minima per notifica riordino
+  defaultStock Int     @default(0) // Giacenza globale (fallback se nessun negozio ha un valore specifico)
+  minStock    Int     @default(0) // Quantità minima per notifica riordino
   imageUrl    String?   // Immagine evidenza (cartella images_products)
 
   category    Category? @relation(fields: [categoryId], references: [id])
@@ -62,6 +66,19 @@ model Product {
   gallery     ProductImage[]
   relatedProducts ProductToProduct[] @relation("ProductToProduct")
   relatedByProduct ProductToProduct[] @relation("RelatedToProduct")
+  inventory   StoreInventory[] // Giacenza per singolo store
+}
+
+// Giacenza perstore (ricchezza gestita per negozio).
+model StoreInventory {
+  productId Int
+  storeId   Int
+  stock     Int @default(0)
+
+  product Product @relation(fields: [productId], references: [id])
+  store   Store   @relation(fields: [storeId], references: [id])
+
+  @@id([productId, storeId])
 }
 
 model Order {
@@ -108,12 +125,29 @@ model Store {
   cap      String?   // Codice postale
   phone    String?   // Telefono
   email    String?   // Email
+  ecigId         Int?      // ID negozio ECIG360 (id_negozio da POST /negozi)
+  ecigStoreName  String?   // Nome negozio ECIG360 (sincronizzato)
   status   StoreStatus @default(ACTIVE) // attivo / in manutenzione / chiuso
 
   users    User[]
   products Product[]
   hours    StoreHours[]
   closingDates StoreClosingDate[]
+  syncLogs SyncLog[]   // Log di sincronizzazione ECIG360 (back-reference)
+  inventory     StoreInventory[] // Giacenza perstore (ricchezza gestita per negozio)
+}
+
+// Log di sincronizzazione ECIG360.
+model SyncLog {
+  id        Int      @id @default(autoincrement())
+  storeId   Int?     // Negozio a cui si riferisce la sync (null = globale)
+  action    String   // "register" | "products" | "stock"
+  status    String   @default("success") // success | error | partial
+  itemCount Int?                     // prodotti/giacenze processati
+  error   String?                  // errore (se status == "error")
+  createdAt DateTime @default(now())
+
+  store    Store?       @relation(fields: [storeId], references: [id])
 }
 
 enum Role {

@@ -12,7 +12,7 @@ export interface DashboardKPI {
   customersAwaitingApproval: number; // clienti USER non approvati
   salesLast30Days: string; // vendite ultimi 30 giorni (summa ordini PAID)
   salesTotal: string; // vendite totali (summa ordini PAID, tutte le date)
-  lowStockProducts: { sku: string | null; name: string; storeId: number | null; storeName: string | null; stock: number; minStock: number; price: Prisma.Decimal }[]; // prodotti sotto stock minimo
+  lowStockProducts: { sku: string | null; name: string; storeId: number | null; storeName: string | null; defaultStock: number; minStock: number; price: Prisma.Decimal }[]; // prodotti sotto stock minimo
   recentOrders: { id: number; email: string; createdAt: Date; total: Prisma.Decimal; itemsCount: number }[]; // ultime prenotazioni in corso
 }
 
@@ -37,10 +37,10 @@ export async function getDashboardKPI(): Promise<DashboardKPI> {
 
   // Prodotti sotto il stock minimo (notifica riordino).
   const lowStockProducts = await prisma.product.findMany({
-    where: { stock: { lte: 0 } },
+    where: { defaultStock: { lte: 0 } },
     orderBy: { id: "asc" },
     take: 10,
-    select: { sku: true, name: true, storeId: true, stock: true, minStock: true, price: true, store: { select: { name: true } } },
+    select: { sku: true, name: true, storeId: true, defaultStock: true, minStock: true, price: true, store: { select: { name: true } } },
   });
 
   // Ultime prenotazioni in corso (PENDING) con articoli e prodotto.

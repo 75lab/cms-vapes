@@ -13,8 +13,13 @@ export async function createOrder(userId: number, items: OrderItemInput[]) {
     throw new Error("Nessun articolo");
   }
 
+  // Ottieni lo store dell'utente (per controllare giacenze per-store).
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { storeId: true } });
+  if (!user) throw new Error("Utente non trovato");
+
   const products = await prisma.product.findMany({
     where: { id: { in: items.map((i) => i.productId) } },
+    include: { inventory: true },  // includi le giacenze per-store
   });
   const byId = new Map(products.map((p) => [p.id, p]));
 
@@ -23,8 +28,11 @@ export async function createOrder(userId: number, items: OrderItemInput[]) {
   for (const item of items) {
     const product = byId.get(item.productId);
     if (!product) throw new Error(`Prodotto ${item.productId} non valido`);
-    if (product.stock < item.quantity) {
-      throw new Error(`Stock insufficiente per ${product.name}`);
+    // Controlla la giacenza: se esiste una voce per-store, usa quella; altrimenti defaultStock.
+    const invForStore = product.inventory?.find((inv) => inv.storeId === user.storeId);
+    const available = (invForStore?.stock ?? product.defaultStock) - item.quantity;
+    if (available < 0) {
+      throw new Error(`Giacenza insufficiente per ${product.name} (richiesti ${item.quantity}, disponibili ${invForStore?.stock ?? product.defaultStock})`);
     }
     total = total.add(Prisma.Decimal(String(product.price)).mul(item.quantity));
   }
@@ -42,11 +50,21 @@ export async function createOrder(userId: number, items: OrderItemInput[]) {
     },
   });
 
+  // Decrementa le giacenze per-store (o defaultStock come fallback).
   for (const item of items) {
-    await prisma.product.update({
-      where: { id: item.productId },
-      data: { stock: { decrement: item.quantity } },
-    });
+    const product = byId.get(item.productId)!;
+    const invForStore = product.inventory?.find((inv) => inv.storeId === user.storeId);
+    if (invForStore) {
+      await prisma.storeInventory.updateMany({
+        where: { productId: item.productId, storeId: user.storeId },
+        data: { stock: { decrement: item.quantity } },
+      });
+    } else {
+      await prisma.product.update({
+        where: { id: item.productId },
+        data: { defaultStock: { decrement: item.quantity } },
+      });
+    }
   }
 
   return created;
