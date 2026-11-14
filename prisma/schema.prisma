@@ -125,8 +125,11 @@ model Store {
   cap      String?   // Codice postale
   phone    String?   // Telefono
   email    String?   // Email
-  ecigId         Int?      // ID negozio ECIG360 (id_negozio da POST /negozi)
+  ecigId         Int?      // ID negozio ECIG360 (id_negozio da GET /negozi)
   ecigStoreName  String?   // Nome negozio ECIG360 (sincronizzato)
+  ecigProvincia  String?   // Provincia dal negozio ECIG360 (es. "TP")
+  ecigPartitaIva String?   // Partita IVA dal negozio ECIG360
+  ecigCodiceFiscale String? // Codice fiscale dal negozio ECIG360
   status   StoreStatus @default(ACTIVE) // attivo / in manutenzione / chiuso
 
   users    User[]
