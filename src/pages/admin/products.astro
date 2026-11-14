@@ -241,6 +241,8 @@ if (editIdRaw) {
 const editCatRaw = url.searchParams.get("editCat");
 let editingCategory = null;
 let categoryModalOpen = false;
+const STORE_ID = Number(process.env.STORE_ID ?? "166");
+
 if (editCatRaw != null) {
   categoryModalOpen = true;
   if (editCatRaw) {
@@ -252,9 +254,10 @@ if (editCatRaw != null) {
 <div class="mx-auto max-w-5xl px-3 py-6 sm:px-4 sm:py-[1.2rem]">
   <div class="mb-5 flex items-end justify-between sm:mb-6">
     <h1 class="text-xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-2xl">{isSuper ? "Gestione prodotti" : "Dashboard negozio"}</h1>
-    <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{isSuper
-      ? "Gestisci i prodotti di ogni punto de vendita."
-      : `Panorama — ${products.length} prodotti, ${orders.length} ordini.`}</p>
+    <div class="flex gap-2">
+      <button type="button" class="rounded-lg bg-blue-600 px-3 py-[7px] text-xs font-semibold text-white hover:bg-blue-700 active:scale-[.98] transition" onclick="syncProducts()">Sincronizza cataloghi</button>
+      <button type="button" class="rounded-lg bg-emerald-600 px-3 py-[7px] text-xs font-semibold text-white hover:bg-emerald-700 active:scale-[.98] transition" onclick="syncStock()">Sincronizza giacenze</button>
+    </div>
   </div>
 
   {/* DASHBOARD ADMIN SINGLE */}
@@ -553,4 +556,23 @@ if (editCatRaw != null) {
       resetProductForm();
     }
   })();
+</script>
+
+<script is:inline>
+  async function syncProducts() {
+    const res = await fetch(`/api/sync/products/${STORE_ID}`, { method: 'POST' });
+    const data = await res.json();
+    if (data.success) alert(`Cataloghi sincronizzati: ${data.count} prodotti.`);
+    else alert(data.error ?? "Errore sconosciuto");
+  }
+
+  async function syncStock() {
+    const res = await fetch(`/api/sync/stock/${STORE_ID}`, { method: 'POST' });
+    const data = await res.json();
+    if (data.success) alert(`Giacenze sincronizzate: ${data.count} prodotti.`);
+    else alert(data.error ?? "Errore sconosciuto");
+  }
+
+  window.syncProducts = syncProducts;
+  window.syncStock = syncStock;
 </script>

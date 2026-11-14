@@ -1,0 +1,63 @@
+---
+import jwt from "jsonwebtoken";
+import { prisma } from "../../../server/db.ts";
+
+const { request, params } = Astro;
+const cookieHeader = request.headers.get("cookie") ?? "";
+
+if (request.method !== "POST") return new Response(JSON.stringify({ error: "Metodo non consentito" }), { status: 405 });
+
+const match = cookieHeader.match(/(?:^|;\s*)token=([^;]+)/);
+if (!match) return new Response(JSON.stringify({ error: "Non autenticato" }), { status: 401 });
+
+try { jwt.verify(match[1], process.env.JWT_SECRET!); } catch {
+  return new Response(JSON.stringify({ error: "Sessione non valida" }), { status: 401 });
+}
+
+const storeId = params.storeId;
+if (!storeId) return new Response(JSON.stringify({ error: "Store ID mancante" }), { status: 400 });
+
+const baseUrl = process.env.ECIG360_BASE_URL ?? "https://api.ecig360.net";
+const apiKey = process.env.ECIG360_API_KEY;
+
+if (!apiKey) return new Response(JSON.stringify({ error: "ECIG360_API_KEY non configurata" }), { status: 500 });
+
+try {
+  const url = `${baseUrl}/collegamenti-esterni/giacenze/${storeId}`;
+  const res = await fetch(url, { headers: { Authorization: `Bearer ${apiKey}` } });
+  const data = await res.json();
+
+  if (!data.articoli || !Array.isArray(data.articoli)) {
+    return new Response(JSON.stringify({ success: false, error: "Formato risposta ECIG360 non valido" }), { status: 502 });
+  }
+
+  const articoli = data.articoli;
+  let count = 0;
+  const stores = await prisma.store.findMany();
+
+  for (const a of articoli) {
+    const ecigRef = String(a.reference ?? "").trim();
+    if (!ecigRef) continue;
+
+    const stock = typeof a.giacenza === "number" ? a.giacenza : 0;
+
+    const product = await prisma.product.findFirst({ where: { ecigReference: ecigRef } });
+    if (!product) continue;  // Skip prodotti non ancora sincronizzati (creati da sync cataloghi).
+
+    for (const s of stores) {
+      const inv = await prisma.storeInventory.findFirst({ where: { productId: product.id, storeId: s.id } });
+      if (inv) await prisma.storeInventory.update({ where: { productId_storeId: { productId: product.id, storeId: s.id } }, data: { stock } });
+      else await prisma.storeInventory.create({ data: { productId: product.id, storeId: s.id, stock } });
+    }
+
+    count++;
+  }
+
+  return new Response(JSON.stringify({ success: true, count }), { status: 200 });
+} catch (err) {
+  return new Response(JSON.stringify({ success: false, error: String(err) }), { status: 500 });
+}
+
+---
+<script>
+</script>
