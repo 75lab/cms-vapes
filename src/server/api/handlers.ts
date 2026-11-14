@@ -1,4 +1,5 @@
 import type { APIRoute } from "astro";
+import { prisma } from "../db.ts";
 import { listProducts, getProduct, createProduct, updateProduct, deleteProduct } from "./products.ts";
 import { createOrder, listOrders } from "./orders.ts";
 import {
@@ -119,6 +120,54 @@ export const POST: APIRoute = async (ctx) => {
     }
     const body = await ctx.request.json();
     return Response.json(await createUser(body), { status: 201 });
+  }
+
+  if (path === "/api/sync-negozi") {
+    const auth = getTokenFromCookie(readCookie(ctx.request));
+    if (!auth || !isAdmin(auth.role)) {
+      return Response.json({ error: "Admin richiesto" }, { status: 403 });
+    }
+
+    const baseUrl = process.env.ECIG360_BASE_URL ?? "https://api.ecig360.net";
+    const apiKey = process.env.ECIG360_API_KEY;
+
+    if (!apiKey) return Response.json({ success: false, error: "ECIG360_API_KEY non configurata" });
+
+    try {
+      const url = `${baseUrl}/collegamenti-esterni/negozi`;
+      const res = await fetch(url, { headers: { Authorization: `Bearer ${apiKey}` } });
+      let data;
+
+      if (!res.ok) { const text = await res.text(); return Response.json({ success: false, error: `ECIG360 errore (${res.status}): ${text.slice(0, 200)}` }); }
+
+      try { data = await res.json(); } catch (e) {
+        return Response.json({ success: false, error: `ECIG360 risposta non valida: ${String(e).slice(0, 200)}` });
+      }
+
+      if (!data.data || !Array.isArray(data.data)) {
+        return Response.json({ success: false, error: "Formato risposta ECIG360 non valido" });
+      }
+
+      const negozi = data.data;
+      let count = 0;
+
+      for (const n of negozi) {
+        const ecigIdNum = typeof n.id_negozio === "number" ? n.id_negozio : Number(n.id_negozio);
+        if (!ecigIdNum) continue;
+
+        const slug = (String(n.nome ?? "").toLowerCase() || "negozio").replace(/[^a-z0-9]+/g, "-");
+
+        await prisma.store.upsert({
+          where: { slug },
+          update: { name: String(n.nome ?? ""), slug: (String(n.nome ?? "").toLowerCase() || "negozio").replace(/[^a-z0-9]+/g, "-"), ecigId: ecigIdNum, ecigStoreName: String(n.nome ?? ""), phone: String(n.telefono ?? "").trim() || null, email: String(n.email ?? "").trim() || null, address: String(n.indirizzo ?? "").trim() || null, city: String(n.citta ?? "").trim() || null, cap: String(n.cap ?? "").trim() || null, ecigProvincia: String(n.provincia ?? "").trim() || null, ecigPartitaIva: String(n.p_iva ?? "").trim() || null, ecigCodiceFiscale: String(n.c_fisc ?? "").trim() || null, status: "ACTIVE" as const },
+          create: { name: String(n.nome ?? ""), slug: (String(n.nome ?? "").toLowerCase() || "negozio").replace(/[^a-z0-9]+/g, "-"), ecigId: ecigIdNum, ecigStoreName: String(n.nome ?? ""), phone: String(n.telefono ?? "").trim() || null, email: String(n.email ?? "").trim() || null, address: String(n.indirizzo ?? "").trim() || null, city: String(n.citta ?? "").trim() || null, cap: String(n.cap ?? "").trim() || null, ecigProvincia: String(n.provincia ?? "").trim() || null, ecigPartitaIva: String(n.p_iva ?? "").trim() || null, ecigCodiceFiscale: String(n.c_fisc ?? "").trim() || null, status: "ACTIVE" as const },
+        });
+
+        count++;
+      }
+
+      return Response.json({ success: true, count }, { status: 200 });
+    } catch (err) { return Response.json({ success: false, error: String(err) }, { status: 500 }); }
   }
 
   // /api/products (ADMIN o SUPERADMIN).

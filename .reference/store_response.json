@@ -1,0 +1,50 @@
+{
+    "status": "success",
+    "data": [
+        {
+            "id_negozio": 166,
+            "id_listino": 2,
+            "nome": "CASTELVETRANO",
+            "descrizione": "",
+            "telefono": "+393332534530",
+            "email": "19vapes@ecig360.net",
+            "indirizzo": "VIA MILAZZO 7",
+            "citta": "CASTELVETRANO",
+            "cap": "91022",
+            "provincia": "TP",
+            "nazione": "ITALIA",
+            "p_iva": "02743650810",
+            "c_fisc": "RMGTTR92M28F061D"
+        },
+        {
+            "id_negozio": 167,
+            "id_listino": 2,
+            "nome": "CINISI",
+            "descrizione": "",
+            "telefono": "+393332534530",
+            "email": "19vapes@ecig360.net",
+            "indirizzo": "VIA MILAZZO 7",
+            "citta": "CASTELVETRANO",
+            "cap": "91022",
+            "provincia": "TP",
+            "nazione": "ITALIA",
+            "p_iva": "02743650810",
+            "c_fisc": "RMGTTR92M28F061D"
+        },
+        {
+            "id_negozio": 168,
+            "id_listino": 2,
+            "nome": "MAZARA DEL VALLO",
+            "descrizione": "",
+            "telefono": "+393332534530",
+            "email": "19vapes@ecig360.net",
+            "indirizzo": "VIA MILAZZO 7",
+            "citta": "CASTELVETRANO",
+            "cap": "91022",
+            "provincia": "TP",
+            "nazione": "ITALIA",
+            "p_iva": "02743650810",
+            "c_fisc": "RMGTTR92M28F061D"
+        }
+    ]
+}
