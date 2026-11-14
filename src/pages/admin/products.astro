@@ -139,7 +139,7 @@ if (request.method === "POST") {
     return new Response(null, { status: 303, headers: { Location: "/admin/products" } });
   }
 
-  await prisma.product.create({
+  const newProduct = await prisma.product.create({
     data: {
       name,
       description,
@@ -156,7 +156,7 @@ if (request.method === "POST") {
   for (const key of storeKeys) {
     const sid = Number(key.split("-")[1]);
     const val = Number(fd.get(key) ?? 0);
-    await setStock(Number(editId || 0), sid, val);
+    await setStock(newProduct.id, sid, val);
   }
 
   return new Response(null, { status: 303, headers: { Location: "/admin/products" } });
