@@ -39,6 +39,13 @@ function slugify(name: string) {
 export interface StoreInput {
   name: string;
   city?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  address?: string | null;
+  cap?: string | null;
+  ecigProvincia?: string | null;
+  ecigPartitaIva?: string | null;
+  ecigCodiceFiscale?: string | null;
 }
 
 // --- Store (solo SUPERADMIN) ---
@@ -53,7 +60,14 @@ export async function listStores() {
 export async function createStore(input: StoreInput) {
   const name = input.name.trim();
   return prisma.store.create({
-    data: { name, slug: slugify(name), city: input.city?.trim() || null },
+    data: {
+      name, slug: slugify(name), city: input.city?.trim() || null,
+      phone: input.phone?.trim() || null, email: input.email?.trim() || null,
+      address: input.address?.trim() || null, cap: input.cap?.trim() || null,
+      ecigProvincia: input.ecigProvincia?.trim() || null,
+      ecigPartitaIva: input.ecigPartitaIva?.trim() || null,
+      ecigCodiceFiscale: input.ecigCodiceFiscale?.trim() || null,
+    },
   });
 }
 
@@ -61,7 +75,14 @@ export async function updateStore(id: number, input: StoreInput) {
   const name = input.name.trim();
   return prisma.store.update({
     where: { id },
-    data: { name, slug: slugify(name), city: input.city?.trim() || null },
+    data: {
+      name, slug: slugify(name), city: input.city?.trim() || null,
+      phone: input.phone?.trim() || null, email: input.email?.trim() || null,
+      address: input.address?.trim() || null, cap: input.cap?.trim() || null,
+      ecigProvincia: input.ecigProvincia?.trim() || null,
+      ecigPartitaIva: input.ecigPartitaIva?.trim() || null,
+      ecigCodiceFiscale: input.ecigCodiceFiscale?.trim() || null,
+    },
   });
 }
 

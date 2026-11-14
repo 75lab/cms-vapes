@@ -48,6 +48,7 @@ if (request.method === "POST") {
 const stores = await listStores();
 let editing = null;
 if (editIdRaw) editing = await prisma.store.findUnique({ where: { id: Number(editIdRaw) } });
+const STORE_ID = Number(process.env.STORE_ID ?? "166");
 ---
 
 <Layout title="Store" auth={auth} />
@@ -62,7 +63,7 @@ if (editIdRaw) editing = await prisma.store.findUnique({ where: { id: Number(edi
   <!-- Form novo/modifica store -->
   <div class="mb-4 rounded-xl border border-slate-200 px-4 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900">
     <h3 class="mb-3 text-xs font-semibold text-slate-700 dark:text-slate-200">{editing ? `Modifica store (#${editing.id})` : "Nuovo store"}</h3>
-    <form method="post" action="/admin/stores" class="grid gap-3 sm:grid-cols-2">
+    <form method="post" action="/admin/stores" class="grid gap-2 sm:grid-cols-3">
       <input type="hidden" name="editId" value={editing ? String(editing.id) : ""} />
       <div>
         <label class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Nome</label>
@@ -72,7 +73,35 @@ if (editIdRaw) editing = await prisma.store.findUnique({ where: { id: Number(edi
         <label class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Città</label>
         <input type="text" name="city" value={editing ? editing.city : ""} placeholder="Es. Milano" class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
       </div>
+      <div>
+        <label class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Telefono</label>
+        <input type="text" name="phone" value={editing ? editing.phone ?? "" : ""} placeholder="+39..." class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
+      </div>
       <div class="sm:col-span-2">
+        <label class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Email</label>
+        <input type="email" name="email" value={editing ? editing.email ?? "" : ""} placeholder="info@negozio.it" class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
+      </div>
+      <div class="sm:col-span-3">
+        <label class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Indirizzo</label>
+        <input type="text" name="address" value={editing ? editing.address ?? "" : ""} placeholder="Via Roma 1" class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
+      </div>
+      <div>
+        <label class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">CAP</label>
+        <input type="text" name="cap" value={editing ? editing.cap ?? "" : ""} placeholder="20100" class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
+      </div>
+      <div>
+        <label class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Provincia</label>
+        <input type="text" name="ecigProvincia" value={editing ? editing.ecigProvincia ?? "" : ""} placeholder="MI" class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
+      </div>
+      <div>
+        <label class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Partita IVA</label>
+        <input type="text" name="ecigPartitaIva" value={editing ? editing.ecigPartitaIva ?? "" : ""} placeholder="0123456789" class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
+      </div>
+      <div class="sm:col-span-2">
+        <label class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Codice Fiscale</label>
+        <input type="text" name="ecigCodiceFiscale" value={editing ? editing.ecigCodiceFiscale ?? "" : ""} placeholder="RMGTTR92M28F061D" class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
+      </div>
+      <div class="sm:col-span-3">
         <button type="submit" aria-label="Salva store" class="rounded-lg bg-blue-600 px-3 py-[7px] text-xs font-semibold text-white hover:bg-blue-700 active:scale-[.98] transition">
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>
         </button>
@@ -80,7 +109,13 @@ if (editIdRaw) editing = await prisma.store.findUnique({ where: { id: Number(edi
     </form>
   </div>
 
-  <!-- Elenco store -->
+  <!-- Elenco store con Sync -->
+  <h2 class="mb-3 flex items-center justify-between text-sm font-semibold text-slate-700 dark:text-slate-200">
+    <span>Elenco store</span>
+    <button type="button" class="rounded-lg bg-violet-600 px-2 py-[4px] text-[.6rem] font-semibold text-white hover:bg-violet-700 active:scale-[.98] transition" onclick="syncNegozi()">
+      Sincronizza negozi (ECIG360)
+    </button>
+  </h2>
   <h2 class="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-200">Elenco store</h2>
   {stores.length === 0 ? (
     <div class="rounded-xl border border-slate-200 px-4 py-[1.15rem] text-xs text-slate-500 dark:border-slate-700/60 dark:bg-slate-900">Nessun store.</div>
@@ -113,3 +148,16 @@ if (editIdRaw) editing = await prisma.store.findUnique({ where: { id: Number(edi
     </div>
   )}
 </div>
+
+<script is:inline>
+  const STORE_ID = ${STORE_ID};
+
+  async function syncNegozi() {
+    const res = await fetch(`/api/sync/negozi/${STORE_ID}`, { method: 'POST' });
+    const data = await res.json();
+    if (data.success) alert(`Negozi sincronizzati: ${data.count}.`);
+    else alert(data.error ?? "Errore sconosciuto");
+  }
+
+  window.syncNegozi = syncNegozi;
+</script>
