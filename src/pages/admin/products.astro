@@ -31,6 +31,10 @@ if (!isAdmin(payload.role)) {
   return new Response("Admin richiesto", { status: 403 });
 }
 
+// Lookup dello store dell'utente per ottenere ecigId (necessario per filtrare prodotti visibili).
+const authFull = payload as { sub: number; role: string; storeId?: number | null };
+const authStoreEcigId = authFull.storeId ? (await prisma.store.findUnique({ where: { id: authFull.storeId }, select: { ecigId: true } })).ecigId ?? null : null;
+
 const url = new URL(request.url);
 const editIdRaw = url.searchParams.get("edit");
 
@@ -82,10 +86,10 @@ if (request.method === "POST") {
   const name = (fd.get("name") ?? "").toString().trim();
   const description = fd.get("description") && String(fd.get("description")).trim() ? String(fd.get("description")) : null;
   const price = Number(fd.get("price"));
-  const defaultStock = Number(fd.get("defaultStock") ?? 0);
   const imageUrl = fd.get("imageUrl") && String(fd.get("imageUrl")).trim() ? String(fd.get("imageUrl")) : null;
   const categoryIdRaw = String(fd.get("categoryId") ?? "").trim();
   const categoryId = categoryIdRaw ? Number(categoryIdRaw) : null;
+  const minStock = Number(fd.get("minStock")) || 0;
 
   // Super admin: può scegliere lo store. Admin single: il proprio store (non modificabile).
   const isSuper = auth.role === "SUPERADMIN";
@@ -122,9 +126,9 @@ if (request.method === "POST") {
         name,
         description,
         price,
-        defaultStock,
         imageUrl: imageUrl || null,
         categoryId: categoryId || null,
+        minStock,
       },
     });
 
@@ -144,14 +148,14 @@ if (request.method === "POST") {
       name,
       description,
       price,
-      defaultStock,
       imageUrl: imageUrl || null,
       categoryId: categoryId || null,
       storeId: myStoreId,
+      minStock,
     },
   });
 
-  // Salva la giacenza per-store: tutti i campi "stock-<storeId>" dal form.
+  // Salva la giacenza per-store: tutti i campi "stock-<ecigId>" dal form.
   const storeKeys = [...fd.keys()].filter((k) => k.startsWith("stock-"));
   for (const key of storeKeys) {
     const sid = Number(key.split("-")[1]);
@@ -179,8 +183,9 @@ const [products, categories, stores, userCount, orders] = await Promise.all([
 ]);
 
 const lowStock = products.filter((p) => {
-  const inv = p.inventory.find((i) => i.storeId === (isSuper ? null : auth.storeId));
-  return inv?.stock ?? p.defaultStock <= 5;
+  const storeIdsForUser = isSuper ? stores.map(s => s.ecigId) : [authStoreEcigId];
+  const inv = p.inventory.find((i) => storeIdsForUser.includes(i.ecigId));
+  return (inv?.stock ?? 0) <= 5;
 });
 const recentOrders = orders.slice(0, 6);
 
@@ -196,22 +201,22 @@ const categorySalesArr = [...categorySales.entries()].sort((a, b) => b[1] - a[1]
 const maxCatSale = categorySalesArr.length ? categorySalesArr[0][1] : 0;
 
 // Precompute inventory per product (tutti gli store + totale).
-interface InvRecord { stock: number; storeId?: number | null }
+interface InvRecord { stock: number; ecigId?: number | null }
 const invPerProduct = new Map<number, { byStore: Record<string, number>; total: number }>();
 for (const p of products) {
   const byStore: Record<string, number> = {};
   let total = 0;
   for (const inv of (p.inventory ?? [])) {
-    byStore[String(inv.storeId)] = inv.stock;
+    byStore[String(inv.ecigId)] = inv.stock;  // chiave è ecigId (ora FK su Store)
   }
   for (const s of stores) {
-    total += byStore[String(s.id)] ?? p.defaultStock;
+    total += byStore[String(s.ecigId)] ?? 0;
   }
   invPerProduct.set(p.id, { byStore, total });
 }
 
 // Stock per lo store corrente (usato in basso se admin singolo).
-const currentStoreId = isSuper ? null : auth.storeId ?? 0;
+const currentStoreEcigId = isSuper ? null : (stores.find(s => s.id === auth.storeId)?.ecigId ?? 0);
 
 const statusMeta: Record<string, { label: string; cls: string }> = {
   PENDING: { label: "In attesa", cls: "status-pending" },
@@ -360,10 +365,10 @@ if (editCatRaw != null) {
       </summary>
       <form method="post" action="/admin/products">
         <input type="hidden" name="editId" value={editing ? String(editing.id) : ""} />
-        <input type="hidden" name="defaultStock" value={editing ? String(editing.defaultStock ?? 0) : "0"} />
-        <div class="grid grid-cols-3 gap-2">
+        <div class="grid grid-cols-4 gap-2">
           <input type="text" name="name" required value={editing ? editing.name : ""} placeholder="Nome prodotto *" class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
           <input type="number" step="0.01" name="price" required value={editing ? String(Number(editing.price)) : ""} placeholder="Prezzo *" class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
+          <input type="number" name="minStock" required value={editing ? String(editing.minStock ?? 0) : "0"} placeholder="Min. stock *" class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
           <select name="categoryId" class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm font-medium text-slate-700 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white" style="box-sizing:border-box;">
             <option value="">— categoria —</option>
             {categories.map((c) => <option value={String(c.id)} selected={editing && editing.categoryId === c.id}>{c.name}</option>)}
@@ -375,11 +380,11 @@ if (editCatRaw != null) {
           <h4 class="mb-2 text-[.7rem] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Giacenza per negozio</h4>
           <div class="grid gap-2 sm:grid-cols-3">
             {stores.map((s) => {
-              const inv = editing?.inventory?.find((i) => i.storeId === s.id);
+              const inv = editing?.inventory?.find((i) => i.ecigId === s.ecigId);
               return (
                 <div>
                   <label class="block text-xs text-slate-500 dark:text-slate-400">{s.name}</label>
-                  <input type="number" name={`stock-${s.id}`} value={inv?.stock ?? ""} placeholder="—" class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
+                  <input type="number" name={`stock-${s.ecigId}`} value={inv?.stock ?? ""} placeholder="—" class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
                 </div>
               );
             })}
@@ -410,7 +415,6 @@ if (editCatRaw != null) {
               <th class="px-3 py-2 text-right" title={s.name}>{s.name.slice(0, 6)}…</th>
             ))}
             <th class="px-3 py-2 text-right">Totale</th>
-            {isSuper && <th class="px-3 py-2">Store</th>}
             <th class="px-3 py-2 w-24">Azioni</th>
           </tr>
         </thead>
@@ -418,16 +422,16 @@ if (editCatRaw != null) {
           {products.map((p) => {
             const inv = invPerProduct.get(p.id);
             if (!inv) return null;
-            const currentStock = inv.byStore[String(currentStoreId)] ?? p.defaultStock;
+            const currentStock = inv.byStore[String(currentStoreEcigId)] ?? -1;  // -1 = nessun entry
             return (
-              <tr class={(currentStock <= 5 || inv.total <= 5) ? "bg-red-50/60 dark:bg-red-900/20" : ""}>
+              <tr class={(currentStock >= 0 && currentStock <= (p.minStock ?? 0)) ? "bg-red-50/60 dark:bg-red-900/20" : ""}>
                 <td class="px-3 py-1.5 text-[.65rem] font-mono text-slate-400 dark:text-slate-500">{p.id}</td>
                 <td class="px-3 py-1.5 font-medium text-slate-800 max-w-[240px] truncate dark:text-slate-300">{p.name}</td>
                 <td class="px-3 py-1.5 text-slate-500 dark:text-slate-400">{p.category?.name ?? "—"}</td>
                 <td class="px-3 py-1.5 text-right font-medium text-slate-900 dark:text-white">{formatPrice(p.price)} €</td>
-                {isSuper ? null : (
+                {currentStock >= 0 && (
                   <td class="px-3 py-1.5 text-right">
-                    {(currentStock <= 5) ? (
+                    {currentStock <= (p.minStock ?? 0) ? (
                       <span class="rounded-full bg-red-100 px-2 py-0.5 text-[.6rem] font-semibold text-red-700 dark:bg-red-900/40 dark:text-red-300">{currentStock}</span>
                     ) : (
                       <span class="text-slate-500 dark:text-slate-400">{currentStock}</span>
@@ -437,8 +441,8 @@ if (editCatRaw != null) {
                 {stores.map((s) => (
                   <td class="px-3 py-1.5 text-right">
                     {(() => {
-                      const stock = inv.byStore[String(s.id)] ?? p.defaultStock;
-                      return (stock <= 5) ? (
+                      const stock = inv.byStore[String(s.ecigId)] ?? 0;
+                      return (stock <= (p.minStock ?? 0)) ? (
                         <span class="rounded-full bg-red-100 px-2 py-0.5 text-[.6rem] font-semibold text-red-700 dark:bg-red-900/40 dark:text-red-300">{stock}</span>
                       ) : (
                         <span class="text-slate-500 dark:text-slate-400">{stock}</span>
@@ -447,11 +451,16 @@ if (editCatRaw != null) {
                   </td>
                 ))}
                 <td class="px-3 py-1.5 text-right font-semibold">{inv.total}</td>
-                {isSuper && <td class="px-3 py-1.5 text-slate-500 dark:text-slate-400">{p.store?.name ?? <span class="text-slate-400 italic dark:text-slate-500">—</span>}</td>}
                 <td class="px-3 py-1.5 whitespace-nowrap">
                   <a href={`/admin/products?edit=${p.id}`} class="inline-flex items-center rounded-md bg-slate-100 px-2 py-[3px] text-[.6rem] font-semibold text-slate-600 transition hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-300 dark:hover:bg-slate-600" aria-label="Modifica">
                     <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
                   </a>
+                  <form method="post" action="/admin/products" class="inline ml-1">
+                    <input type="hidden" name="deleteId" value={p.id} />
+                    <button type="submit" class="inline-flex items-center rounded-md bg-red-50 px-[3px] py-[2px] text-xs font-semibold text-red-500 transition hover:bg-red-100 dark:bg-red-900/30 dark:text-red-400" aria-label="Elimina">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                    </button>
+                  </form>
                 </td>
               </tr>
             );
@@ -559,15 +568,19 @@ if (editCatRaw != null) {
 </script>
 
 <script is:inline>
+  const SYNC_STORE_ID = Number(document.getElementById('store-id')?.dataset.storeId ?? 166);
+</script>
+
+<script is:inline>
   async function syncProducts() {
-    const res = await fetch(`/api/sync/products/${STORE_ID}`, { method: 'POST' });
+    const res = await fetch(`/api/sync-products/${SYNC_STORE_ID}`, { method: 'POST' });
     const data = await res.json();
     if (data.success) alert(`Cataloghi sincronizzati: ${data.count} prodotti.`);
     else alert(data.error ?? "Errore sconosciuto");
   }
 
   async function syncStock() {
-    const res = await fetch(`/api/sync/stock/${STORE_ID}`, { method: 'POST' });
+    const res = await fetch(`/api/sync-stock/${SYNC_STORE_ID}`, { method: 'POST' });
     const data = await res.json();
     if (data.success) alert(`Giacenze sincronizzate: ${data.count} prodotti.`);
     else alert(data.error ?? "Errore sconosciuto");
@@ -577,6 +590,4 @@ if (editCatRaw != null) {
   window.syncStock = syncStock;
 </script>
 
-<script is:inline>
-STORE_ID
-</script>
+<div id="store-id" data-store-id={String(STORE_ID)}></div>

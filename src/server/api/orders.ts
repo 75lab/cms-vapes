@@ -14,12 +14,12 @@ export async function createOrder(userId: number, items: OrderItemInput[]) {
   }
 
   // Ottieni lo store dell'utente (per controllare giacenze per-store).
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { storeId: true } });
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { storeId: true, store: { select: { ecigId: true } } } });
   if (!user) throw new Error("Utente non trovato");
 
   const products = await prisma.product.findMany({
     where: { id: { in: items.map((i) => i.productId) } },
-    include: { inventory: true },  // includi le giacenze per-store
+    include: { inventory: true, store: true },  // includi le giacenze per-store
   });
   const byId = new Map(products.map((p) => [p.id, p]));
 
@@ -28,11 +28,11 @@ export async function createOrder(userId: number, items: OrderItemInput[]) {
   for (const item of items) {
     const product = byId.get(item.productId);
     if (!product) throw new Error(`Prodotto ${item.productId} non valido`);
-    // Controlla la giacenza: se esiste una voce per-store, usa quella; altrimenti defaultStock.
-    const invForStore = product.inventory?.find((inv) => inv.storeId === user.storeId);
-    const available = (invForStore?.stock ?? product.defaultStock) - item.quantity;
+    // Controlla la giacenza: se esiste una voce per-store, usa quella; altrimenti errore.
+    const invForStore = product.inventory?.find((inv) => inv.ecigId === user.store?.ecigId);
+    const available = (invForStore?.stock ?? 0) - item.quantity;
     if (available < 0) {
-      throw new Error(`Giacenza insufficiente per ${product.name} (richiesti ${item.quantity}, disponibili ${invForStore?.stock ?? product.defaultStock})`);
+      throw new Error(`Giacenza insufficiente per ${product.name} (richiesti ${item.quantity}, disponibili ${(invForStore?.stock ?? 0)})`);
     }
     total = total.add(Prisma.Decimal(String(product.price)).mul(item.quantity));
   }
@@ -50,20 +50,17 @@ export async function createOrder(userId: number, items: OrderItemInput[]) {
     },
   });
 
-  // Decrementa le giacenze per-store (o defaultStock come fallback).
+  // Decrementa le giacenze per-store. Se non c'è una voce per-lo store dell'utente, errore (nessuna giacenza registrata).
   for (const item of items) {
     const product = byId.get(item.productId)!;
-    const invForStore = product.inventory?.find((inv) => inv.storeId === user.storeId);
+    const invForStore = product.inventory?.find((inv) => inv.ecigId === user.store?.ecigId);
     if (invForStore) {
       await prisma.storeInventory.updateMany({
-        where: { productId: item.productId, storeId: user.storeId },
+        where: { productId: item.productId, ecigId: user.store!.ecigId! },
         data: { stock: { decrement: item.quantity } },
       });
     } else {
-      await prisma.product.update({
-        where: { id: item.productId },
-        data: { defaultStock: { decrement: item.quantity } },
-      });
+      throw new Error(`Nessuna giacenza registrata per ${product.name} nello store dell'utente`);
     }
   }
 

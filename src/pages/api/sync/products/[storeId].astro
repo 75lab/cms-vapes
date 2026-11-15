@@ -50,9 +50,10 @@ try {
 
     // Update stock for all stores.
     for (const s of stores) {
-      const inv = await prisma.storeInventory.findFirst({ where: { productId: product.id, storeId: s.id } });
-      if (inv) await prisma.storeInventory.update({ where: { productId_storeId: { productId: product.id, storeId: s.id } }, data: { stock } });
-      else await prisma.storeInventory.create({ data: { productId: product.id, storeId: s.id, stock } });
+      const ecigId = s.ecigId ?? 0;
+      const inv = await prisma.storeInventory.findFirst({ where: { productId: product.id, ecigId } });
+      if (inv) await prisma.storeInventory.update({ where: { productId_ecigId: { productId: product.id, ecigId } }, data: { stock } });
+      else await prisma.storeInventory.create({ data: { productId: product.id, ecigId, stock } });
     }
 
     count++;

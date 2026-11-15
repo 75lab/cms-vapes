@@ -26,7 +26,7 @@ if (request.method === "POST") {
   if (deleteId) {
     // Per evitare FK violation: cancella le giacenze legate allo store,
     // poi setta null su utenti/prodotti che lo referenziano.
-    await prisma.storeInventory.deleteMany({ where: { storeId: Number(deleteId) } });
+    await prisma.storeInventory.deleteMany({ where: { ecigId: Number(deleteId) } });
     await prisma.user.updateMany({ where: { storeId: Number(deleteId) }, data: { storeId: null } });
     await prisma.product.updateMany({ where: { storeId: Number(deleteId) }, data: { storeId: null } });
     await prisma.store.delete({ where: { id: Number(deleteId) } });
@@ -116,7 +116,6 @@ if (editIdRaw) editing = await prisma.store.findUnique({ where: { id: Number(edi
       Sincronizza negozi (ECIG360)
     </button>
   </h2>
-  <h2 class="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-200">Elenco store</h2>
   {stores.length === 0 ? (
     <div class="rounded-xl border border-slate-200 px-4 py-[1.15rem] text-xs text-slate-500 dark:border-slate-700/60 dark:bg-slate-900">Nessun store.</div>
   ) : (

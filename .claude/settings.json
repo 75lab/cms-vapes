@@ -1,0 +1,10 @@
+{
+    "prisma db push": {
+        "allow": true,
+        "reason": "Crea FK StoreInventory.storeId → Store.ecigId (cambia riferimento da PK a ecigId)"
+    },
+    "prisma db execute": {
+        "allow": true,
+        "reason": "Drop vecchio FK StoreInventory_storeId_fkey (punta su PK, non ecigId)"
+    }
+}

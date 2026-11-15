@@ -12,7 +12,7 @@ export interface DashboardKPI {
   customersAwaitingApproval: number; // clienti USER non approvati
   salesLast30Days: string; // vendite ultimi 30 giorni (summa ordini PAID)
   salesTotal: string; // vendite totali (summa ordini PAID, tutte le date)
-  lowStockProducts: { sku: string | null; name: string; storeId: number | null; storeName: string | null; defaultStock: number; minStock: number; price: Prisma.Decimal }[]; // prodotti sotto stock minimo
+  lowStockProducts: { sku: string | null; name: string; ecigId: number | null; storeName: string | null; stock: number; price: string }[]; // prodotti sotto stock minimo
   recentOrders: { id: number; email: string; createdAt: Date; total: Prisma.Decimal; itemsCount: number }[]; // ultime prenotazioni in corso
 }
 
@@ -35,13 +35,22 @@ export async function getDashboardKPI(): Promise<DashboardKPI> {
     prisma.order.aggregate({ where: { status: "PAID" }, _sum: { total: true } }),
   ]);
 
-  // Prodotti sotto il stock minimo (notifica riordino).
-  const lowStockProducts = await prisma.product.findMany({
-    where: { defaultStock: { lte: 0 } },
-    orderBy: { id: "asc" },
-    take: 10,
-    select: { sku: true, name: true, storeId: true, defaultStock: true, minStock: true, price: true, store: { select: { name: true } } },
-  });
+  // Prodotti sotto il stock minimo (notifica riordino) — usa giacenza per-store.
+  const lowStockProducts = (await prisma.$queryRaw(Prisma.sql`
+      SELECT
+        si.ecigId,
+        si.stock,
+        p.sku,
+        p.name AS productName,
+        p.price,
+        s.name AS storeName
+      FROM StoreInventory si
+      LEFT JOIN Product p ON p.id = si.productId
+      LEFT JOIN Store s ON s.ecigId = si.ecigId
+      WHERE si.stock <= 0
+      ORDER BY si.stock ASC
+      LIMIT 10
+    `)) as any[];
 
   // Ultime prenotazioni in corso (PENDING) con articoli e prodotto.
   const recentOrders = await prisma.order.findMany({
@@ -59,7 +68,7 @@ export async function getDashboardKPI(): Promise<DashboardKPI> {
     customersAwaitingApproval,
     salesLast30Days: (salesLast30._sum.total ?? Prisma.Decimal(0)).toString(),
     salesTotal: (salesTotal._sum.total ?? Prisma.Decimal(0)).toString(),
-    lowStockProducts: lowStockProducts.map((p) => ({ ...p, storeName: p.store?.name ?? null })),
+    lowStockProducts: lowStockProducts.map((si) => ({ sku: si.sku, name: si.productName, ecigId: si.ecigId, storeName: si.storeName ?? null, stock: si.stock, price: si.price })),
     recentOrders: recentOrders.map((o) => ({ ...o, email: o.user.email, itemsCount: o.items.length })),
   };
 }

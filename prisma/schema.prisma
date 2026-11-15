@@ -56,12 +56,11 @@ model Product {
   name        String
   description String?
   price       Decimal  @db.Decimal(10, 2)
-  defaultStock Int     @default(0) // Giacenza globale (fallback se nessun negozio ha un valore specifico)
   minStock    Int     @default(0) // Quantità minima per notifica riordino
   imageUrl    String?   // Immagine evidenza (cartella images_products)
 
   category    Category? @relation(fields: [categoryId], references: [id])
-  store       Store?    @relation(fields: [storeId], references: [id])
+  store       Store?    @relation(fields: [storeId], references: [ecigId])
   orderItems  OrderItem[]
   gallery     ProductImage[]
   relatedProducts ProductToProduct[] @relation("ProductToProduct")
@@ -72,13 +71,13 @@ model Product {
 // Giacenza perstore (ricchezza gestita per negozio).
 model StoreInventory {
   productId Int
-  storeId   Int
+  ecigId    Int @default(0)  // FK verso Store.ecigId (id_negozio da ECIG360; 0 = nessun negozio ancora)
   stock     Int @default(0)
 
   product Product @relation(fields: [productId], references: [id])
-  store   Store   @relation(fields: [storeId], references: [id])
+  store   Store?    @relation(fields: [ecigId], references: [ecigId])
 
-  @@id([productId, storeId])
+  @@id([productId, ecigId])
 }
 
 model Order {
@@ -125,7 +124,7 @@ model Store {
   cap      String?   // Codice postale
   phone    String?   // Telefono
   email    String?   // Email
-  ecigId         Int?      // ID negozio ECIG360 (id_negozio da GET /negozi)
+  ecigId         Int       @unique // ID negozio ECIG360 (id_negozio da GET /negozi)
   ecigStoreName  String?   // Nome negozio ECIG360 (sincronizzato)
   ecigProvincia  String?   // Provincia dal negozio ECIG360 (es. "TP")
   ecigPartitaIva String?   // Partita IVA dal negozio ECIG360
@@ -137,7 +136,9 @@ model Store {
   hours    StoreHours[]
   closingDates StoreClosingDate[]
   syncLogs SyncLog[]   // Log di sincronizzazione ECIG360 (back-reference)
-  inventory     StoreInventory[] // Giacenza perstore (ricchezza gestita per negozio)
+  inventory  StoreInventory[] // Giacenza perstore da ECIG360
+
+  @@index([ecigId])
 }
 
 // Log di sincronizzazione ECIG360.

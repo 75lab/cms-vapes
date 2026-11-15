@@ -59,7 +59,6 @@ export async function createProduct(input: ProductInput) {
       name: input.name,
       description: input.description,
       price: Number(input.price),
-      defaultStock: Number(input.defaultStock ?? 0),
       imageUrl: input.imageUrl ?? null,
       categoryId: input.categoryId ? Number(input.categoryId) : null,
       storeId: input.storeId != null ? Number(input.storeId) : null,
@@ -74,7 +73,6 @@ export async function updateProduct(id: number, input: Partial<ProductInput>) {
       name: input.name,
       description: input.description,
       price: input.price != null ? Number(input.price) : undefined,
-      defaultStock: input.defaultStock != null ? Number(input.defaultStock) : undefined,
       imageUrl: input.imageUrl,
       categoryId: input.categoryId != null ? Number(input.categoryId) : undefined,
       storeId: input.storeId != null ? Number(input.storeId) : undefined,
@@ -88,19 +86,19 @@ export async function deleteProduct(id: number) {
 
 // --- Giacenza per-store (StoreInventory) ---
 
-export async function setStock(productId: number, storeId: number, stock: number) {
-  return prisma.storeInventory.upsert({
-    where: { productId_storeId: { productId, storeId } },
+export async function setStock(productId: number, ecigId: number, stock: number) {
+  await prisma.storeInventory.upsert({
+    where: { productId_ecigId: { productId, ecigId } },
     update: { stock },
-    create: { productId, storeId, stock },
+    create: { productId, ecigId, stock },
   });
 }
 
-export async function getStoreStock(productId: number, storeId: number): Promise<number> {
-  const row = await prisma.storeInventory.findUnique({ where: { productId_storeId: { productId, storeId } } });
+export async function getStoreStock(productId: number, ecigId: number): Promise<number> {
+  const row = await prisma.storeInventory.findUnique({ where: { productId_ecigId: { productId, ecigId } } });
   return row?.stock ?? 0;
 }
 
-export async function deleteStock(productId: number, storeId: number) {
-  await prisma.storeInventory.deleteMany({ where: { productId, storeId } });
+export async function deleteStock(productId: number, ecigId: number) {
+  await prisma.storeInventory.deleteMany({ where: { productId, ecigId } });
 }
