@@ -126,7 +126,7 @@ const generatedPassword = url.searchParams.get("created")
 
     {/* Form inline (stile store/products) */}
     <details id="newCustomerForm" class="rounded-xl border border-slate-200 px-4 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900">
-      <summary class="cursor-pointer text-xs font-semibold text-slate-600 select-none dark:text-slate-300">
+      <summary class="cursor-pointer text-xs font-semibold text-slate-600 select-none dark:text-slate-300" id="formSummary">
         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="inline mr-1"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
         Novo cliente
       </summary>
@@ -250,13 +250,38 @@ const generatedPassword = url.searchParams.get("created")
 </div>
 
 <script>
-  function resetCustomerForm() {
+  function clearCustomerForm() {
     const details = document.getElementById('newCustomerForm');
-    if (details) details.open = false;
+    if (!details) return;
+
+    // Svuota TUTTO (già vuoto: assicuriamo che non resti nulla)
+    const f = (id) => document.getElementById(id);
+    f('fieldEditId').value = '';
+    f('fieldNome').value = '';
+    f('fieldCognome').value = '';
+    f('fieldEmail').value = '';
+    f('fieldTelefono').value = '';
+    f('fieldFidelityCard').value = '';
+    f('fieldStatus').value = 'PENDING';
+    f('fieldPassword').value = '';
+    f('fieldStoreId').value = '';
+
+    // Resetta il testo del summary a "Novo cliente"
+    const summary = document.getElementById('formSummary');
+    if (summary) {
+      summary.textContent = 'Novo cliente';
+    }
+
+    // Chiude il form
+    details.open = false;
+  }
+
+  function resetCustomerForm() {
+    clearCustomerForm();
   }
   window.resetCustomerForm = resetCustomerForm;
 
-  // pulsanti "Modifica" per riga (data-edit-id) → setta editId e apre form
+  // Pulsanti "Modifica" per riga (data-edit-id) → setta editId, cambia summary, apre form
   document.querySelectorAll('[data-edit-id]').forEach((btn) => {
     btn.addEventListener('click', () => openEditRow(btn.getAttribute('data-edit-id') ?? ''));
   });
@@ -265,6 +290,7 @@ const generatedPassword = url.searchParams.get("created")
     const clienti = JSON.parse(decodeEntities(document.getElementById('clientiRoot').textContent ?? ''));
     const c = clienti.find((x) => String(x.id) === String(id));
     if (!c) return;
+
     const f = (id) => document.getElementById(id);
     f('fieldEditId').value = String(c.id);
     f('fieldNome').value = c.nome ?? '';
@@ -275,6 +301,13 @@ const generatedPassword = url.searchParams.get("created")
     f('fieldStatus').value = c.status ?? 'PENDING';
     f('fieldPassword').value = '';
     f('fieldStoreId').value = c.storeId ? String(c.storeId) : '';
+
+    // Aggiorna il summary con nome del cliente modificato
+    const summary = document.getElementById('formSummary');
+    if (summary) {
+      summary.textContent = `Modifica ${c.nome} ${c.cognome}`;
+    }
+
     const details = document.getElementById('newCustomerForm');
     if (details) {
       details.open = true;
@@ -289,6 +322,9 @@ const generatedPassword = url.searchParams.get("created")
       .replace(/&lt;/g, '<')
       .replace(/&amp;/g, '&');
   }
+
+  // Svuota il form a pagina caricata (nessun dato residuo)
+  clearCustomerForm();
 
   // Ricerca full text live su tutti i campi (nome, cognome, email, telefono, id, store)
   const searchInput = document.getElementById('ricercaClienti');
