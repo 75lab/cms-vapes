@@ -95,6 +95,7 @@ if (editIdRaw) editing = await prisma.store.findUnique({ where: { id: Number(edi
       <button type="submit" aria-label="Salva store" class="rounded-lg bg-blue-600 px-3 py-[7px] text-xs font-semibold text-white hover:bg-blue-700 active:scale-[.98] transition sm:col-span-2">
         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>
       </button>
+      <button type="button" class="rounded-lg bg-slate-300 px-3 py-[7px] text-xs font-semibold text-slate-800 hover:bg-slate-400 active:scale-[.98] transition" onclick="closeStoreForm()">Chiudi</button>
     </form>
   </details>
 
@@ -166,6 +167,16 @@ if (editIdRaw) editing = await prisma.store.findUnique({ where: { id: Number(edi
 
       if (data.success) { syncToast(`Negozi sincronizzati: ${data.count}.`, 'success'); setTimeout(() => location.reload(), 2000); }
       else syncToast(data.error ?? "Errore sconosciuto", 'error');
+    };
+
+    /* --- Chiudi form store (identico a resetProductForm dei prodotti) --- */
+    window.closeStoreForm = function() {
+      const f = document.getElementById('newStoreForm');
+      if (f) f.open = false;
+      const url = new URL(window.location.href);
+      url.searchParams.delete('edit');
+      window.history.replaceState(null, '', url.pathname + url.search);
+      location.reload();
     };
 
     window.syncNegozi = syncNegozi;
