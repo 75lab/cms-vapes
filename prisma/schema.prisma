@@ -44,22 +44,34 @@ model Category {
   products   Product[]
 }
 
+// Marca di un prodotto (es. ASPIRE, VAPE, ecc.) — gestita come entità con CRUD.
+model Brand {
+  id       Int      @id @default(autoincrement())
+  name     String   // es. "ASPIRE"
+  slug     String @unique // slug generato da name (es. "aspire")
+
+  products Product[]
+}
+
 model Product {
   id          Int      @id @default(autoincrement())
   categoryId  Int?
   storeId     Int?
+  brandId     Int?       // FK verso Brand (da ECIG360 marca)
   ecigReference String? @unique     // Codice riferimento ECIG360
   sku         String?   // Codice SKU interno
-  ecigMarca   String?   // Marca (es. ASPIRE)
   ecigCategoria String? // Categoria esatta ECIG360 (es. MINISHOT 10+10)
   ecigFornitore String? // Fornitore (es. VAPEITALIA)
+  ean         String?   // EAN dal prodotto ECIG360 (primo codice o concatenato)
+  ecigImageUrl String?  // URL immagine da ECIG360 (img_url)
   name        String
   description String?
   price       Decimal  @db.Decimal(10, 2)
   minStock    Int     @default(0) // Quantità minima per notifica riordino
-  imageUrl    String?   // Immagine evidenza (cartella images_products)
+  imageUrl     String?   // Immagine evidenza (cartella images_products)
 
   category    Category? @relation(fields: [categoryId], references: [id])
+  brand       Brand?    @relation(fields: [brandId], references: [id])
   store       Store?    @relation(fields: [storeId], references: [ecigId])
   orderItems  OrderItem[]
   gallery     ProductImage[]

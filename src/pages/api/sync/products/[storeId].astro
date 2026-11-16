@@ -44,8 +44,8 @@ try {
 
     const product = await prisma.product.upsert({
       where: { ecigReference: ecigRef },
-      update: { name: a.name ?? "", price, ecigMarca: String(a.marca ?? ""), ecigCategoria: String(a.categoria ?? ""), ecigFornitore: String(a.fornitore ?? "") },
-      create: { ecigReference: ecigRef, name: a.name ?? "", price, ecigMarca: String(a.marca ?? ""), ecigCategoria: String(a.categoria ?? ""), ecigFornitore: String(a.fornitore ?? "") },
+      update: { name: a.name ?? "", price, brandId: await getOrCreateBrandId(String(a.marca ?? "")), ecigCategoria: String(a.categoria ?? ""), ecigFornitore: String(a.fornitore ?? ""), ean: a.eans?.[0] ?? "", ecigImageUrl: String(a.img_url ?? "") },
+      create: { ecigReference: ecigRef, name: a.name ?? "", price, brandId: await getOrCreateBrandId(String(a.marca ?? "")), ecigCategoria: String(a.categoria ?? ""), ecigFornitore: String(a.fornitore ?? ""), ean: a.eans?.[0] ?? "", ecigImageUrl: String(a.img_url ?? "") },
     });
 
     // Update stock for all stores.

@@ -43,7 +43,7 @@ function slugify(s: string) {
   return s
     .toLowerCase()
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[̀-ͯ]/g, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 }
@@ -77,8 +77,30 @@ if (request.method === "POST") {
     } else {
       await prisma.category.create({ data: { name: categoryName, slug: slugify(categoryName) } });
     }
-    // Modale chiusa dopo il salvataggio, sia per MODIFICA sia per CREAZIONE. Per aggiungere un'altra categoria, riaprire clicando "Nuova categoria".
+    // Modale chiusa dopo il salvataggio, sia per MODIFICA sia per CREAZIONE. Per aggiungere un'altra categoria, riaprire cliccando "Nuova categoria".
     return new Response(null, { status: 303, headers: { Location: '/admin/products' } });
+  }
+
+  // --- Marche prodotto (crea/aggiorna) ---
+  const brandEditId = String(fd.get("brandEditId") ?? "").trim();
+  const brandNameVal = (fd.get("brandName") ?? "").toString().trim();
+  if (brandEditId || brandNameVal) {
+    if (!brandNameVal) {
+      return new Response(JSON.stringify({ error: "Nome marca obbligatorio" }), { status: 400 });
+    }
+    if (brandEditId) {
+      await prisma.brand.update({ where: { id: Number(brandEditId) }, data: { name: brandNameVal, slug: slugify(brandNameVal) } });
+    } else {
+      await prisma.brand.create({ data: { name: brandNameVal, slug: slugify(brandNameVal) } });
+    }
+    return new Response(null, { status: 303, headers: { Location: '/admin/products' } });
+  }
+
+  // --- Elimina marca (via campo deleteBrandId) ---
+  const deleteBrandId = String(fd.get("deleteBrandId") ?? "").trim();
+  if (deleteBrandId) {
+    try { await prisma.brand.delete({ where: { id: Number(deleteBrandId) } }); } catch {}
+    return new Response(null, { status: 303, headers: { Location: "/admin/products" } });
   }
 
   const editId = String(fd.get("editId") ?? "").trim();
@@ -89,7 +111,11 @@ if (request.method === "POST") {
   const imageUrl = fd.get("imageUrl") && String(fd.get("imageUrl")).trim() ? String(fd.get("imageUrl")) : null;
   const categoryIdRaw = String(fd.get("categoryId") ?? "").trim();
   const categoryId = categoryIdRaw ? Number(categoryIdRaw) : null;
+  const brandIdRaw = String(fd.get("brandId") ?? "").trim();
+  const brandId = brandIdRaw ? Number(brandIdRaw) : null;
   const minStock = Number(fd.get("minStock")) || 0;
+  const eanVal = (fd.get("ean") ?? "").toString().trim();
+  const ecigImageUrlVal = (fd.get("ecigImageUrl") ?? "").toString().trim();
 
   // Super admin: può scegliere lo store. Admin single: il proprio store (non modificabile).
   const isSuper = auth.role === "SUPERADMIN";
@@ -122,14 +148,7 @@ if (request.method === "POST") {
     const where = isSuper ? { id } : { id, storeId: myStoreId };
     await prisma.product.update({
       where,
-      data: {
-        name,
-        description,
-        price,
-        imageUrl: imageUrl || null,
-        categoryId: categoryId || null,
-        minStock,
-      },
+      data: { name, description, price, imageUrl: imageUrl || null, categoryId: categoryId || null, brandId: brandId || null, storeId: myStoreId, minStock, ean: eanVal || null, ecigImageUrl: ecigImageUrlVal || null },
     });
 
     // Salva la giacenza per-store.
@@ -144,15 +163,7 @@ if (request.method === "POST") {
   }
 
   const newProduct = await prisma.product.create({
-    data: {
-      name,
-      description,
-      price,
-      imageUrl: imageUrl || null,
-      categoryId: categoryId || null,
-      storeId: myStoreId,
-      minStock,
-    },
+    data: { name, description, price, imageUrl: imageUrl || null, categoryId: categoryId || null, brandId: brandId || null, storeId: myStoreId, minStock, ean: eanVal || null, ecigImageUrl: ecigImageUrlVal || null },
   });
 
   // Salva la giacenza per-store: tutti i campi "stock-<ecigId>" dal form.
@@ -170,9 +181,10 @@ if (request.method === "POST") {
 const isSuper = auth.role === "SUPERADMIN";
 // Prodotti/ordini di un admin single limitati al proprio store.
 const ordersProductWhere = isSuper ? {} : { product: { storeId: auth.storeId } };
-const [products, categories, stores, userCount, orders] = await Promise.all([
+const [products, categories, brands, stores, userCount, orders] = await Promise.all([
   prisma.product.findMany({ where: productWhere(auth), include: { category: true, store: true, inventory: true } }),
   prisma.category.findMany(),
+  prisma.brand.findMany({ orderBy: { name: "asc" } }),
   prisma.store.findMany({ orderBy: { name: "asc" } }),
   prisma.user.count({ where: customerWhere(auth) }),
   prisma.order.findMany({
@@ -239,13 +251,16 @@ function orderQty(items: { quantity: number }[]): number {
 // Prodotto da modificare (se presente ?edit=).
 let editing = null;
 if (editIdRaw) {
-  editing = await prisma.product.findUnique({ where: { id: Number(editIdRaw) }, include: { category: true, inventory: true } });
+  editing = await prisma.product.findUnique({ where: { id: Number(editIdRaw) }, include: { category: true, inventory: true, brand: true } });
 }
 
 // --- Categorie: stato della modale (?editCat= apre la modale).
 const editCatRaw = url.searchParams.get("editCat");
 let editingCategory = null;
 let categoryModalOpen = false;
+// --- Marchi: stato della modale (?brandEdit= apre la modale).
+let [editingBrand] = useState(() => null);
+let brandModalOpen = false;
 const STORE_ID = Number(process.env.STORE_ID ?? "166");
 
 if (editCatRaw != null) {
@@ -373,6 +388,15 @@ if (editCatRaw != null) {
             <option value="">— categoria —</option>
             {categories.map((c) => <option value={String(c.id)} selected={editing && editing.categoryId === c.id}>{c.name}</option>)}
           </select>
+          <select name="brandId" class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm font-medium text-slate-700 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white" style="box-sizing:border-box;">
+            <option value="">— marca —</option>
+            {brands.map((b) => <option value={String(b.id)} selected={editing && editing.brandId === b.id}>{b.name}</option>)}
+          </select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 mt-3">
+          <input type="text" name="ean" value={editing ? (editing.ean ?? "") : ""} placeholder="EAN (es. 6958947142991)" class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
+          <input type="text" name="ecigImageUrl" value={editing ? (editing.ecigImageUrl ?? "") : ""} placeholder="URL immagine ECIG360" class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
         </div>
 
         {/* Giacenza per-store: input dentro il form. */}
@@ -504,6 +528,21 @@ if (editCatRaw != null) {
 
 </div>
 
+{/* Marchi — fuori da isSuper, visibile a tutti */}
+<div class="mt-4 rounded-xl border border-slate-200 px-4 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900">
+  <div class="mb-3 flex items-center justify-between">
+    <h2 class="text-xs font-semibold text-slate-600 dark:text-slate-300">Marchi</h2>
+    <button type="button" class="rounded-md bg-violet-600 px-2.5 py-[5px] text-xs font-semibold text-white transition hover:bg-violet-700" onclick="openBrandModal()" aria-label="Nuova marca">
+      Nuova
+    </button>
+  </div>
+{brands.length === 0 ? (
+<p class="text-xs text-slate-500 dark:text-slate-400">Nessuna marca.</p>
+) : (
+<div class="flex flex-wrap gap-2" id="brandCardsContainer"></div>
+)}
+</div>
+
 {/* Modale categoria (inserimento / modifica) */}
 <div id="categoryModal" class={"fixed inset-0 z-50 items-center justify-center bg-slate-900/50 backdrop-blur-sm" + (categoryModalOpen ? " flex" : " hidden")}>
   <div class="relative w-full max-w-md rounded-2xl p-4 shadow-2xl sm:m-4">
@@ -520,52 +559,36 @@ if (editCatRaw != null) {
   </div>
 </div>
 
+{/* Modale brand (inserimento / modifica) */}
+<div id="brandModal" class={"fixed inset-0 z-50 items-center justify-center bg-slate-900/50 backdrop-blur-sm" + (brandModalOpen ? " flex" : " hidden")}>
+  <div class="relative w-full max-w-md rounded-2xl p-4 shadow-2xl sm:m-4">
+    <button type="button" class="absolute right-3 top-2 text-lg text-slate-400 hover:text-slate-600" onclick="closeBrandModal()">×</button>
+    <h3 class="mb-3 text-base font-semibold text-slate-800 dark:text-white">{[editingBrand] ? "Modifica marca" : "Nuova marca"}</h3>
+    <form method="post" action="/admin/products">
+      <input type="hidden" id="brandEditIdInput" name="brandEditId" value={""} />
+      <label class="block text-xs font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Nome</label>
+      <input type="text" id="brandNameInput" name="brandName" required class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
+      <button type="submit" class="mt-3 w-full rounded-lg bg-violet-600 px-3 py-[7px] text-xs font-semibold text-white transition hover:bg-violet-700" aria-label="Salva marca">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- Form nascosto per eliminare marca (usato da JS event delegation) -->
+<form id="deleteBrandForm" method="post" action="/admin/products" style="display:none;">
+  <input type="hidden" name="deleteBrandId" value="" />
+</form>
+
 <style>
   /* Modale: display gestito via class flex/hidden + toggle JS (open/close). */
   details > summary::-webkit-details-marker { display: none; }
 </style>
 
-<script>
-  const q = (id) => document.getElementById(id);
-
-  const openCategoryModal = () => {
-    var m = q('categoryModal');
-    if (m) m.classList.remove("hidden"), m.classList.add("flex");
-  };
-
-  const closeCategoryModal = () => {
-    var m = q('categoryModal');
-    if (m) { m.classList.remove("flex"), m.classList.add("hidden"); }
-  };
-
-  const editCategory = (id) => {
-    window.location.href = "/admin/products?editCat=" + id;
-  };
-
-  window.openCategoryModal = openCategoryModal;
-  window.closeCategoryModal = closeCategoryModal;
-
-  (function () {
-    if (window.location.search.indexOf("editCat=") !== -1) openCategoryModal();
-  })();
-
-  const resetProductForm = () => {
-    window.location.href = '/admin/products';
-  };
-
-  window.resetProductForm = resetProductForm;
-
-  // Quando ?edit=X è nella URL, apri automaticamente il form.
-  (function () {
-    var search = window.location.search; // URL corrente (non barra degli indirizzi)
-    if (search.indexOf("edit=") !== -1 && search.indexOf("editCat=") === -1) {
-      var f = q('newProductForm');
-      if (f) f.open = true;
-    } else if (search.indexOf("edit=") !== -1 || search.indexOf("editCat=") !== -1) {
-      resetProductForm();
-    }
-  })();
-</script>
+  <!-- Contenitore per le card marche (popolate dal JS esterno). -->
+  <div id="brandCardsContainer" class="flex flex-wrap gap-2"></div>
+  <!-- Dati brand per il JS esterno (evita <script>/</script>). -->
+  <div id="brandData" data-brands={JSON.stringify(brands)} />
 
 <script is:inline>
   const SYNC_STORE_ID = Number(document.getElementById('store-id')?.dataset.storeId ?? 166);

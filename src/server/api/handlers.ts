@@ -170,6 +170,16 @@ export const POST: APIRoute = async (ctx) => {
     } catch (err) { return Response.json({ success: false, error: String(err) }, { status: 500 }); }
   }
 
+  // Helper: crea o ritorna il Brand dato un nome (es. "ASPIRE").
+  async function getOrCreateBrandId(name: string): Promise<number | null> {
+    const trimmed = (name ?? "").trim();
+    if (!trimmed) return null;
+    let brand = await prisma.brand.findFirst({ where: { name: trimmed } });
+    if (brand) return brand.id;
+    brand = await prisma.brand.create({ data: { name: trimmed, slug: (trimmed.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "marca") } });
+    return brand.id;
+  }
+
   // /api/products (ADMIN o SUPERADMIN).
 
   // --- Sync cataloghi prodotti da ECIG360: POST /api/sync-products/:storeId
@@ -209,8 +219,8 @@ export const POST: APIRoute = async (ctx) => {
 
         const product = await prisma.product.upsert({
           where: { ecigReference: ecigRef },
-          update: { name: a.name ?? "", price, ecigMarca: String(a.marca ?? ""), ecigCategoria: String(a.categoria ?? ""), ecigFornitore: String(a.fornitore ?? "") },
-          create: { ecigReference: ecigRef, name: a.name ?? "", price, ecigMarca: String(a.marca ?? ""), ecigCategoria: String(a.categoria ?? ""), ecigFornitore: String(a.fornitore ?? "") },
+          update: { name: a.name ?? "", price, brandId: await getOrCreateBrandId(String(a.marca ?? "")), ecigCategoria: String(a.categoria ?? ""), ecigFornitore: String(a.fornitore ?? ""), ean: a.eans?.[0] ?? "", ecigImageUrl: String(a.img_url ?? "") },
+          create: { ecigReference: ecigRef, name: a.name ?? "", price, brandId: await getOrCreateBrandId(String(a.marca ?? "")), ecigCategoria: String(a.categoria ?? ""), ecigFornitore: String(a.fornitore ?? ""), ean: a.eans?.[0] ?? "", ecigImageUrl: String(a.img_url ?? "") },
         });
 
         for (const s of stores) {
