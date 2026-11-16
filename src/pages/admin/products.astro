@@ -124,12 +124,16 @@ if (request.method === "POST") {
   // ELIMINA (via campo deleteId sul form).
   if (deleteId) {
     const id = Number(deleteId);
-    // Un admin single può eliminare solo prodotti del proprio store.
     const where = isSuper ? { id } : { id, storeId: myStoreId };
     try {
+      // Elimina prima i record figli con FK RESTRICT (altrimenti il DB blocca).
+      await prisma.orderItem.deleteMany({ where: { productId: id } });
+      await prisma.productImage.deleteMany({ where: { productId: id } });
+      await prisma.storeInventory.deleteMany({ where: { productId: id } });
+      await prisma.productToProduct.deleteMany({ where: { OR: [{ productId: id }, { relatedProductId: id }] } });
       await prisma.product.delete({ where });
     } catch {
-      // Prodotto legato a ordini: non eliminabile (vincolo FK). Ricincalla senza crash.
+      // Prodotto legato a ordini/immagini/giacenza: non eliminabile (FK RESTRICT).
     }
     return new Response(null, { status: 303, headers: { Location: "/admin/products" } });
   }
@@ -148,7 +152,7 @@ if (request.method === "POST") {
     const where = isSuper ? { id } : { id, storeId: myStoreId };
     await prisma.product.update({
       where,
-      data: { name, description, price, imageUrl: imageUrl || null, categoryId: categoryId || null, brandId: brandId || null, storeId: myStoreId, minStock, ean: eanVal || null, ecigImageUrl: ecigImageUrlVal || null },
+      data: { name, description, price, imageUrl: imageUrl || null, category: categoryId ? { connect: { id: categoryId } } : {}, brand: brandId ? { connect: { id: brandId } } : {}, store: myStoreId ? { connect: { id: myStoreId } } : {}, minStock, ean: eanVal || null, ecigImageUrl: ecigImageUrlVal || null },
     });
 
     // Salva la giacenza per-store.
@@ -163,7 +167,7 @@ if (request.method === "POST") {
   }
 
   const newProduct = await prisma.product.create({
-    data: { name, description, price, imageUrl: imageUrl || null, categoryId: categoryId || null, brandId: brandId || null, storeId: myStoreId, minStock, ean: eanVal || null, ecigImageUrl: ecigImageUrlVal || null },
+    data: { name, description, price, imageUrl: imageUrl || null, category: categoryId ? { connect: { id: categoryId } } : {}, brand: brandId ? { connect: { id: brandId } } : {}, store: myStoreId ? { connect: { id: myStoreId } } : {}, minStock, ean: eanVal || null, ecigImageUrl: ecigImageUrlVal || null },
   });
 
   // Salva la giacenza per-store: tutti i campi "stock-<ecigId>" dal form.
@@ -259,7 +263,7 @@ const editCatRaw = url.searchParams.get("editCat");
 let editingCategory = null;
 let categoryModalOpen = false;
 // --- Marchi: stato della modale (?brandEdit= apre la modale).
-let [editingBrand] = useState(() => null);
+let editingBrand = null;
 let brandModalOpen = false;
 const STORE_ID = Number(process.env.STORE_ID ?? "166");
 
@@ -373,7 +377,7 @@ if (editCatRaw != null) {
 {isSuper && (
   <>
     {/* Form rapido crea/modifica prodotto: toggle per nascondere/mostrare */}
-    <details id="newProductForm" class="rounded-xl border border-slate-200 px-4 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900">
+    <details id="newProductForm" class="rounded-xl border border-slate-200 px-4 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900" open={!!editing}>
       <summary class="cursor-pointer text-xs font-semibold text-slate-600 select-none dark:text-slate-300">
         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="inline mr-1"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
         {editing ? `Modifica prodotto #${editing.id}` : "Nuovo prodotto"}
@@ -509,7 +513,7 @@ if (editCatRaw != null) {
           {categories.map((c) => (
             <span class="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-[4px] text-xs font-medium text-slate-600 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300">
               <span>{c.name}</span>
-              <button type="button" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200" onclick={'window.editCategory(' + String(c.id) + ')'} aria-label="Modifica categoria">
+              <button type="button" data-action="editCategory" data-id={String(c.id)} data-name={c.name} class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200" aria-label="Modifica categoria">
                 <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
               </button>
               <form method="post" action="/admin/products">
@@ -526,8 +530,6 @@ if (editCatRaw != null) {
   </>
 )}
 
-</div>
-
 {/* Marchi — fuori da isSuper, visibile a tutti */}
 <div class="mt-4 rounded-xl border border-slate-200 px-4 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900">
   <div class="mb-3 flex items-center justify-between">
@@ -539,8 +541,22 @@ if (editCatRaw != null) {
 {brands.length === 0 ? (
 <p class="text-xs text-slate-500 dark:text-slate-400">Nessuna marca.</p>
 ) : (
-<div class="flex flex-wrap gap-2" id="brandCardsContainer"></div>
+<div class="flex flex-wrap gap-2">
+  {brands.map((b) => (
+    <span class="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-[4px] text-xs font-medium text-slate-600 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300">
+      <span>{b.name}</span>
+      <button type="button" data-action="editBrand" data-id={String(b.id)} data-name={b.name} class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200" aria-label="Modifica marca">
+        <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121_0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+      </button>
+      <button type="button" data-action="deleteBrand" data-id={String(b.id)} class="text-slate-400 hover:text-red-500 dark:hover:text-red-400" aria-label="Elimina marca">
+        <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </span>
+  ))}
+</div>
 )}
+</div>
+
 </div>
 
 {/* Modale categoria (inserimento / modifica) */}
@@ -549,7 +565,7 @@ if (editCatRaw != null) {
     <button type="button" class="absolute right-3 top-2 text-lg text-slate-400 hover:text-slate-600" onclick="closeCategoryModal()">×</button>
     <h3 class="mb-3 text-base font-semibold text-slate-800 dark:text-white">{editingCategory ? "Modifica categoria" : "Nuova categoria"}</h3>
     <form method="post" action="/admin/products">
-      <input type="hidden" name="categoryEditId" value={editingCategory ? String(editingCategory.id) : ""} />
+      <input type="hidden" id="categoryEditIdInput" name="categoryEditId" value={editingCategory ? String(editingCategory.id) : ""} />
       <label class="block text-xs font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Nome</label>
       <input type="text" id="categoryNameInput" name="categoryName" value={editingCategory ? editingCategory.name : ""} required class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
       <button type="submit" class="mt-3 w-full rounded-lg bg-violet-600 px-3 py-[7px] text-xs font-semibold text-white transition hover:bg-violet-700" aria-label="Salva categoria">
@@ -563,7 +579,7 @@ if (editCatRaw != null) {
 <div id="brandModal" class={"fixed inset-0 z-50 items-center justify-center bg-slate-900/50 backdrop-blur-sm" + (brandModalOpen ? " flex" : " hidden")}>
   <div class="relative w-full max-w-md rounded-2xl p-4 shadow-2xl sm:m-4">
     <button type="button" class="absolute right-3 top-2 text-lg text-slate-400 hover:text-slate-600" onclick="closeBrandModal()">×</button>
-    <h3 class="mb-3 text-base font-semibold text-slate-800 dark:text-white">{[editingBrand] ? "Modifica marca" : "Nuova marca"}</h3>
+    <h3 class="mb-3 text-base font-semibold text-slate-800 dark:text-white">{editingBrand ? "Modifica marca" : "Nuova marca"}</h3>
     <form method="post" action="/admin/products">
       <input type="hidden" id="brandEditIdInput" name="brandEditId" value={""} />
       <label class="block text-xs font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Nome</label>
@@ -585,13 +601,81 @@ if (editCatRaw != null) {
   details > summary::-webkit-details-marker { display: none; }
 </style>
 
-  <!-- Contenitore per le card marche (popolate dal JS esterno). -->
-  <div id="brandCardsContainer" class="flex flex-wrap gap-2"></div>
-  <!-- Dati brand per il JS esterno (evita <script>/</script>). -->
-  <div id="brandData" data-brands={JSON.stringify(brands)} />
+<div id="store-id" data-store-id={String(STORE_ID)}></div>
 
 <script is:inline>
   const SYNC_STORE_ID = Number(document.getElementById('store-id')?.dataset.storeId ?? 166);
+
+  /* --- Event delegation (edit / delete per marche e categorie) --- */
+  document.addEventListener('click', function(e) {
+    const btn = e.target.closest('[data-action]');
+    if (!btn) return;
+    const action = btn.dataset.action;
+    const id = Number(btn.dataset.id);
+    if (action === 'editCategory') { window.editCategory(id, btn.dataset.name); }
+    else if (action === 'editBrand') { window.editBrand(id, btn.dataset.name); }
+    else if (action === 'deleteBrand') { deleteBrand(id); }
+  });
+
+  function deleteBrand(id) {
+    const f = document.getElementById('deleteBrandForm');
+    if (!f) return;
+    f.querySelector('[name="deleteBrandId"]').value = String(id);
+    f.submit();
+  }
+</script>
+
+<script is:inline>
+  /* --- Modale Categoria (apri/chiudi/modifica) --- */
+  window.editCategory = function(id, name) {
+    const catIdInput = document.getElementById('categoryEditIdInput');
+    if (catIdInput) { catIdInput.value = String(id); }
+    const nameInput = document.getElementById('categoryNameInput');
+    if (nameInput) { nameInput.value = name ?? ''; }
+    const modal = document.getElementById('categoryModal');
+    if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+  };
+
+  function openCategoryModal() {
+    const catIdInput = document.getElementById('categoryEditIdInput');
+    if (catIdInput) { catIdInput.value = ''; }
+    const nameInput = document.getElementById('categoryNameInput');
+    if (nameInput) { nameInput.value = ''; }
+    const modal = document.getElementById('categoryModal');
+    if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+  }
+
+  function closeCategoryModal() {
+    const modal = document.getElementById('categoryModal');
+    if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+  }
+
+  /* --- Modale Marca (apri/chiudi/modifica) --- */
+  window.editBrand = function(id, name) {
+    const brandIdInput = document.getElementById('brandEditIdInput');
+    if (brandIdInput) { brandIdInput.value = String(id); }
+    const nameInput = document.getElementById('brandNameInput');
+    if (nameInput) { nameInput.value = name ?? ''; }
+    const modal = document.getElementById('brandModal');
+    if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+  };
+
+  function openBrandModal() {
+    const brandIdInput = document.getElementById('brandEditIdInput');
+    if (brandIdInput) { brandIdInput.value = ''; }
+    const nameInput = document.getElementById('brandNameInput');
+    if (nameInput) { nameInput.value = ''; }
+    const modal = document.getElementById('brandModal');
+    if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+  }
+
+  function closeBrandModal() {
+    const modal = document.getElementById('brandModal');
+    if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+  }
+
+  window.editCategory = editCategory;
+  window.editBrand = editBrand;
 </script>
 
 <script is:inline>
@@ -611,6 +695,83 @@ if (editCatRaw != null) {
 
   window.syncProducts = syncProducts;
   window.syncStock = syncStock;
-</script>
 
-<div id="store-id" data-store-id={String(STORE_ID)}></div>
+  function resetProductForm() {
+    const details = document.getElementById('newProductForm');
+    if (details) details.open = false;
+    // Rimuovi ?edit= dalla URL e ricarica la pagina (editing sarà null → "Nuovo prodotto").
+    const url = new URL(window.location.href);
+    url.searchParams.delete('edit');
+    window.history.replaceState(null, '', url.pathname + url.search);
+    location.reload();
+  }
+
+  /* --- Event delegation (edit / delete per marche e categorie) --- */
+  document.addEventListener('click', function(e) {
+    const btn = e.target.closest('[data-action]');
+    if (!btn) return;
+    const action = btn.dataset.action;
+    const id = Number(btn.dataset.id);
+    if (action === 'editCategory') { window.editCategory(id, btn.dataset.name); }
+    else if (action === 'editBrand') { window.editBrand(id, btn.dataset.name); }
+    else if (action === 'deleteBrand') { deleteBrand(id); }
+  });
+
+  function deleteBrand(id) {
+    const f = document.getElementById('deleteBrandForm');
+    if (!f) return;
+    f.querySelector('[name="deleteBrandId"]').value = String(id);
+    f.submit();
+  }
+
+  /* --- Modale Categoria (apri/chiudi/modifica) --- */
+  window.editCategory = function(id, name) {
+    const catIdInput = document.getElementById('categoryEditIdInput');
+    if (catIdInput) { catIdInput.value = String(id); }
+    const nameInput = document.getElementById('categoryNameInput');
+    if (nameInput) { nameInput.value = name ?? ''; }
+    const modal = document.getElementById('categoryModal');
+    if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+  };
+
+  function openCategoryModal() {
+    const catIdInput = document.getElementById('categoryEditIdInput');
+    if (catIdInput) { catIdInput.value = ''; }
+    const nameInput = document.getElementById('categoryNameInput');
+    if (nameInput) { nameInput.value = ''; }
+    const modal = document.getElementById('categoryModal');
+    if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+  }
+
+  function closeCategoryModal() {
+    const modal = document.getElementById('categoryModal');
+    if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+  }
+
+  /* --- Modale Marca (apri/chiudi/modifica) --- */
+  window.editBrand = function(id, name) {
+    const brandIdInput = document.getElementById('brandEditIdInput');
+    if (brandIdInput) { brandIdInput.value = String(id); }
+    const nameInput = document.getElementById('brandNameInput');
+    if (nameInput) { nameInput.value = name ?? ''; }
+    const modal = document.getElementById('brandModal');
+    if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+  };
+
+  function openBrandModal() {
+    const brandIdInput = document.getElementById('brandEditIdInput');
+    if (brandIdInput) { brandIdInput.value = ''; }
+    const nameInput = document.getElementById('brandNameInput');
+    if (nameInput) { nameInput.value = ''; }
+    const modal = document.getElementById('brandModal');
+    if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+  }
+
+  function closeBrandModal() {
+    const modal = document.getElementById('brandModal');
+    if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+  }
+
+  window.editCategory = editCategory;
+  window.editBrand = editBrand;
+</script>

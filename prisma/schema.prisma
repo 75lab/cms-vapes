@@ -1,6 +1,3 @@
-// Schema Prisma — MySQL 8 via DDEV.
-// Schema: utenti, categorie, prodotti, ordini, articoli-ordine, contenuti.
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -10,108 +7,106 @@ datasource db {
 }
 
 model User {
-  id           Int       @id @default(autoincrement())
-  email        String    @unique
-  passwordHash String
-  role         Role      @default(USER)
-  storeId      Int?
-  createdAt    DateTime  @default(now())
-
-  // Gestione utenti: attivo/bloccato, approvazione clienti in attesa, mail notifiche (admin).
-  isActive     Boolean   @default(true)
-  approvedAt   DateTime?
+  id                Int            @id @default(autoincrement())
+  email             String         @unique
+  passwordHash      String
+  role              Role           @default(USER)
+  createdAt         DateTime       @default(now())
+  storeId           Int?
+  approvedAt        DateTime?
+  isActive          Boolean        @default(true)
   notificationEmail String?
+  cognome           String?
+  nome              String?
+  telefono          String?
+  fidelityCard      String?
+  status            CustomerStatus @default(PENDING)
+  content           Content[]
+  orders            Order[]
+  store             Store?         @relation(fields: [storeId], references: [id])
 
-  // Dati anagrafici del cliente (CRUD clienti: nome, cognome, telefono).
-  nome     String?
-  cognome  String?
-  telefono String?
-  fidelityCard String? // codice card fidelità
-
-  // Status iscrizione: in attesa di approvazione (PENDING), approvato (APPROVED), respinto (REJECTED).
-  status CustomerStatus @default(PENDING)
-
-  orders   Order[]
-  content  Content[]
-  store    Store? @relation(fields: [storeId], references: [id])
+  @@index([storeId], map: "User_storeId_fkey")
 }
 
 model Category {
-  id        Int      @id @default(autoincrement())
-  name      String
-  slug      String   @unique
-
-  products   Product[]
-}
-
-// Marca di un prodotto (es. ASPIRE, VAPE, ecc.) — gestita come entità con CRUD.
-model Brand {
-  id       Int      @id @default(autoincrement())
-  name     String   // es. "ASPIRE"
-  slug     String @unique // slug generato da name (es. "aspire")
-
+  id       Int       @id @default(autoincrement())
+  name     String
+  slug     String    @unique
   products Product[]
 }
 
 model Product {
-  id          Int      @id @default(autoincrement())
-  categoryId  Int?
-  storeId     Int?
-  brandId     Int?       // FK verso Brand (da ECIG360 marca)
-  ecigReference String? @unique     // Codice riferimento ECIG360
-  sku         String?   // Codice SKU interno
-  ecigCategoria String? // Categoria esatta ECIG360 (es. MINISHOT 10+10)
-  ecigFornitore String? // Fornitore (es. VAPEITALIA)
-  ean         String?   // EAN dal prodotto ECIG360 (primo codice o concatenato)
-  ecigImageUrl String?  // URL immagine da ECIG360 (img_url)
-  name        String
-  description String?
-  price       Decimal  @db.Decimal(10, 2)
-  minStock    Int     @default(0) // Quantità minima per notifica riordino
-  imageUrl     String?   // Immagine evidenza (cartella images_products)
-
-  category    Category? @relation(fields: [categoryId], references: [id])
-  brand       Brand?    @relation(fields: [brandId], references: [id])
-  store       Store?    @relation(fields: [storeId], references: [ecigId])
-  orderItems  OrderItem[]
-  gallery     ProductImage[]
-  relatedProducts ProductToProduct[] @relation("ProductToProduct")
+  id               Int                @id @default(autoincrement())
+  categoryId       Int?
+  name             String
+  description      String?
+  price            Decimal            @db.Decimal(10, 2)
+  imageUrl         String?
+  storeId          Int?
+  minStock         Int                @default(0)
+  sku              String?
+  brandId          Int?
+  ecigCategoria    String?
+  ecigFornitore    String?
+  ecigMarca        String?
+  ecigReference    String?            @unique
+  ean              String?
+  ecigImageUrl     String?
+  orderItems       OrderItem[]
+  category         Category?          @relation(fields: [categoryId], references: [id])
+  store            Store?             @relation(fields: [storeId], references: [ecigId])
+  gallery          ProductImage[]
+  relatedProducts  ProductToProduct[] @relation("ProductToProduct")
   relatedByProduct ProductToProduct[] @relation("RelatedToProduct")
-  inventory   StoreInventory[] // Giacenza per singolo store
+  inventory        StoreInventory[]
+  brand            Brand?           @relation(fields: [brandId], references: [id])
+
+  @@index([categoryId], map: "Product_categoryId_fkey")
+  @@index([storeId], map: "Product_storeId_fkey")
+  @@index([brandId], map: "Product_brandId_fkey")
 }
 
-// Giacenza perstore (ricchezza gestita per negozio).
+model Brand {
+  id       Int      @id @default(autoincrement())
+  name     String   @unique
+  slug     String   @unique
+  products Product[]
+}
+
 model StoreInventory {
   productId Int
-  ecigId    Int @default(0)  // FK verso Store.ecigId (id_negozio da ECIG360; 0 = nessun negozio ancora)
-  stock     Int @default(0)
-
-  product Product @relation(fields: [productId], references: [id])
-  store   Store?    @relation(fields: [ecigId], references: [ecigId])
+  ecigId    Int     @default(0)
+  stock     Int     @default(0)
+  store     Store   @relation(fields: [ecigId], references: [ecigId], onUpdate: Restrict)
+  product   Product @relation(fields: [productId], references: [id])
 
   @@id([productId, ecigId])
+  @@index([ecigId], map: "StoreInventory_ecigId_fkey")
 }
 
 model Order {
-  id        Int      @id @default(autoincrement())
+  id        Int         @id @default(autoincrement())
   userId    Int
   status    OrderStatus @default(PENDING)
-  total     Decimal  @db.Decimal(10, 2)
-  createdAt DateTime @default(now())
-
-  user      User     @relation(fields: [userId], references: [id])
+  total     Decimal     @db.Decimal(10, 2)
+  createdAt DateTime    @default(now())
+  user      User        @relation(fields: [userId], references: [id])
   items     OrderItem[]
+
+  @@index([userId], map: "Order_userId_fkey")
 }
 
 model OrderItem {
-  id        Int    @id @default(autoincrement())
+  id        Int     @id @default(autoincrement())
   orderId   Int
   productId Int
   quantity  Int
   price     Decimal @db.Decimal(10, 2)
-
   order     Order   @relation(fields: [orderId], references: [id])
   product   Product @relation(fields: [productId], references: [id])
+
+  @@index([orderId], map: "OrderItem_orderId_fkey")
+  @@index([productId], map: "OrderItem_productId_fkey")
 }
 
 model Content {
@@ -122,48 +117,94 @@ model Content {
   body      String?
   published Boolean  @default(false)
   createdAt DateTime @default(now())
+  author    User     @relation(fields: [authorId], references: [id])
 
-  author    User    @relation(fields: [authorId], references: [id])
+  @@index([authorId], map: "Content_authorId_fkey")
 }
 
-// Store / punto di vendita. SUPERADMIN non appartiene a nessuno (storeId nullo).
 model Store {
-  id       Int      @id @default(autoincrement())
-  name     String
-  slug     String   @unique
-  city     String?
-  address  String?   // Indirizzo
-  cap      String?   // Codice postale
-  phone    String?   // Telefono
-  email    String?   // Email
-  ecigId         Int       @unique // ID negozio ECIG360 (id_negozio da GET /negozi)
-  ecigStoreName  String?   // Nome negozio ECIG360 (sincronizzato)
-  ecigProvincia  String?   // Provincia dal negozio ECIG360 (es. "TP")
-  ecigPartitaIva String?   // Partita IVA dal negozio ECIG360
-  ecigCodiceFiscale String? // Codice fiscale dal negozio ECIG360
-  status   StoreStatus @default(ACTIVE) // attivo / in manutenzione / chiuso
-
-  users    User[]
-  products Product[]
-  hours    StoreHours[]
-  closingDates StoreClosingDate[]
-  syncLogs SyncLog[]   // Log di sincronizzazione ECIG360 (back-reference)
-  inventory  StoreInventory[] // Giacenza perstore da ECIG360
+  id                Int                @id @default(autoincrement())
+  name              String
+  slug              String             @unique
+  city              String?
+  address           String?
+  cap               String?
+  email             String?
+  phone             String?
+  status            StoreStatus        @default(ACTIVE)
+  ecigId            Int?               @unique
+  ecigStoreName     String?
+  ecigCodiceFiscale String?
+  ecigPartitaIva    String?
+  ecigProvincia     String?
+  products          Product[]
+  closingDates      StoreClosingDate[]
+  hours             StoreHours[]
+  inventory         StoreInventory[]
+  syncLogs          SyncLog[]
+  users             User[]
 
   @@index([ecigId])
 }
 
-// Log di sincronizzazione ECIG360.
 model SyncLog {
   id        Int      @id @default(autoincrement())
-  storeId   Int?     // Negozio a cui si riferisce la sync (null = globale)
-  action    String   // "register" | "products" | "stock"
-  status    String   @default("success") // success | error | partial
-  itemCount Int?                     // prodotti/giacenze processati
-  error   String?                  // errore (se status == "error")
+  storeId   Int?
+  action    String
+  status    String   @default("success")
+  itemCount Int?
+  error     String?
   createdAt DateTime @default(now())
+  store     Store?   @relation(fields: [storeId], references: [id])
 
-  store    Store?       @relation(fields: [storeId], references: [id])
+  @@index([storeId], map: "SyncLog_storeId_fkey")
+}
+
+model StoreHours {
+  id        Int     @id @default(autoincrement())
+  storeId   Int
+  dayOfWeek Int
+  openTime  String?
+  closeTime String?
+  store     Store   @relation(fields: [storeId], references: [id])
+
+  @@index([storeId], map: "StoreHours_storeId_fkey")
+}
+
+model StoreClosingDate {
+  id          Int      @id @default(autoincrement())
+  storeId     Int
+  date        DateTime
+  description String?
+  store       Store    @relation(fields: [storeId], references: [id])
+
+  @@index([storeId], map: "StoreClosingDate_storeId_fkey")
+}
+
+model ProductImage {
+  id        Int     @id @default(autoincrement())
+  productId Int
+  url       String
+  isCover   Boolean @default(false)
+  product   Product @relation(fields: [productId], references: [id])
+
+  @@index([productId], map: "ProductImage_productId_fkey")
+}
+
+model ProductToProduct {
+  productId        Int
+  relatedProductId Int
+  product          Product @relation("ProductToProduct", fields: [productId], references: [id])
+  relatedProduct   Product @relation("RelatedToProduct", fields: [relatedProductId], references: [id])
+
+  @@id([productId, relatedProductId])
+  @@index([relatedProductId], map: "ProductToProduct_relatedProductId_fkey")
+}
+
+model Settings {
+  id                    Int     @id @default(1)
+  orderMaxDurationHours Int     @default(24)
+  notificationEmail     String?
 }
 
 enum Role {
@@ -172,7 +213,6 @@ enum Role {
   SUPERADMIN
 }
 
-// Status iscrizione cliente: PENDING = in attesa di approvazione, APPROVED = approvato, REJECTED = respinto.
 enum CustomerStatus {
   PENDING
   APPROVED
@@ -186,58 +226,8 @@ enum OrderStatus {
   CANCELLED
 }
 
-// Stato del punto de vendita.
 enum StoreStatus {
   ACTIVE
   MAINTENANCE
   CLOSED
-}
-
-// Orari di apertura per giorno della settimana (0 = domenica ... 6 = sabato).
-model StoreHours {
-  id        Int      @id @default(autoincrement())
-  storeId   Int
-  dayOfWeek Int
-  openTime  String?  // Es. "09:00"
-  closeTime String?  // Es. "18:00"
-
-  store Store @relation(fields: [storeId], references: [id])
-}
-
-// Giornate di chiusura ordinaria (feste / eventi) con descrizione.
-model StoreClosingDate {
-  id          Int      @id @default(autoincrement())
-  storeId     Int
-  date        DateTime
-  description String?
-
-  store Store @relation(fields: [storeId], references: [id])
-}
-
-// Galleria immagini di un prodotto.
-model ProductImage {
-  id        Int    @id @default(autoincrement())
-  productId Int
-  url       String
-  isCover   Boolean @default(false)
-
-  product Product @relation(fields: [productId], references: [id])
-}
-
-// Tabella di join per prodotti correlati (many-to-many auto-riferimento).
-model ProductToProduct {
-  productId      Int
-  relatedProductId Int
-
-  product      Product @relation("ProductToProduct", fields: [productId], references: [id])
-  relatedProduct Product @relation("RelatedToProduct", fields: [relatedProductId], references: [id])
-
-  @@id([productId, relatedProductId])
-}
-
-// Impostazioni globali (record singolo, id = 1).
-model Settings {
-  id                   Int    @id @default(1)
-  orderMaxDurationHours Int   @default(24) // Durata massima ordine prima cancellazione automatica
-  notificationEmail    String?             // Email di notifica segnalazioni
 }
