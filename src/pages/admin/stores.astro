@@ -22,6 +22,13 @@ if (request.method === "POST") {
   const deleteId = String(fd.get("deleteId") ?? "").trim();
   const name = (fd.get("name") ?? "").toString().trim();
   const city = (fd.get("city") ?? "").toString().trim();
+  const phone = (fd.get("phone") ?? "").toString().trim() || null;
+  const email = (fd.get("email") ?? "").toString().trim() || null;
+  const address = (fd.get("address") ?? "").toString().trim() || null;
+  const cap = (fd.get("cap") ?? "").toString().trim() || null;
+  const ecigProvincia = (fd.get("ecigProvincia") ?? "").toString().trim() || null;
+  const ecigPartitaIva = (fd.get("ecigPartitaIva") ?? "").toString().trim() || null;
+  const ecigCodiceFiscale = (fd.get("ecigCodiceFiscale") ?? "").toString().trim() || null;
 
   if (deleteId) {
     // deleteId è Store.id (PK), ma Product.storeId e StoreInventory.ecigId
@@ -53,11 +60,11 @@ if (request.method === "POST") {
   }
 
   if (editId) {
-    await updateStore(Number(editId), { name, city: city || null });
+    await updateStore(Number(editId), { name, city: city || null, phone, email, address, cap, ecigProvincia, ecigPartitaIva, ecigCodiceFiscale });
     return new Response(null, { status: 303, headers: { Location: "/admin/stores?edit=" + editId } });
   }
 
-  await createStore({ name, city: city || null });
+  await createStore({ name, city: city || null, phone, email, address, cap, ecigProvincia, ecigPartitaIva, ecigCodiceFiscale });
   return new Response(null, { status: 303, headers: { Location: "/admin/stores" } });
 }
 
