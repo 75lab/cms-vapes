@@ -75,7 +75,7 @@ if (editIdRaw) editing = await prisma.store.findUnique({ where: { id: Number(edi
 
 <Layout title="Store" auth={auth} />
 
-<div class="mx-auto max-w-5xl px-3 py-6 sm:px-4 sm:py-[1.2rem]">
+<main class="mx-auto max-w-5xl px-3 py-6 sm:px-4 sm:py-[1.2rem]">
   <!-- Header -->
   <div class="mb-5 flex items-end justify-between sm:mb-6">
     <h1 class="text-xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-2xl">Store — Punti di vendita</h1>
@@ -143,7 +143,7 @@ if (editIdRaw) editing = await prisma.store.findUnique({ where: { id: Number(edi
       ))}
     </div>
   )}
-</div>
+</main>
 
   <!-- Toast di feedback -->
   <div id="sync-toast" class="fixed top-4 right-4 z-[100] rounded-lg px-4 py-3 text-xs font-medium shadow-lg transition-all duration-200" style="display:none;">

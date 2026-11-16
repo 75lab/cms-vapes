@@ -165,7 +165,6 @@ const greeting = auth ? [auth.nome, auth.cognome].filter(Boolean).join(" ") || a
   )}
 
   <main><slot /></main>
-  <footer>© cms-vape</footer>
 
   <script>
     // Helper tipizzata: getElementById restituisce HTMLElement | null; castiamo a any
@@ -311,5 +310,15 @@ const greeting = auth ? [auth.nome, auth.cognome].filter(Boolean).join(" ") || a
       });
     });
   </script>
+
+<script>
+  /* Footer iniettato client-side: non appare mai nell'HTML SSR (niente "© cms-vape" prima del contenuto). */
+  document.addEventListener('DOMContentLoaded', function() {
+    var f = document.createElement('footer');
+    f.className = 'text-center py-8 text-sm text-slate-500';
+    f.textContent = '© cms-vape';
+    document.body.appendChild(f);
+  });
+</script>
 </body>
 </html>
