@@ -25,10 +25,12 @@ if (request.method === "POST") {
 
   if (deleteId) {
     // Per evitare FK violation: cancella le giacenze legate allo store,
-    // poi setta null su utenti/prodotti che lo referenziano.
+    // poi setta null su utenti/prodotti/ordini che lo referenziano.
     await prisma.storeInventory.deleteMany({ where: { ecigId: Number(deleteId) } });
     await prisma.user.updateMany({ where: { storeId: Number(deleteId) }, data: { storeId: null } });
     await prisma.product.updateMany({ where: { storeId: Number(deleteId) }, data: { storeId: null } });
+    await prisma.orderItem.updateMany({ where: { productId_ecigId: Number(deleteId) }, data: { productId_ecigId: 0 } });
+    await prisma.order.updateMany({ where: { productId_ecigId: Number(deleteId) }, data: { productId_ecigId: 0 } });
     await prisma.store.delete({ where: { id: Number(deleteId) } });
     return new Response(null, { status: 303, headers: { Location: "/admin/stores" } });
   }
