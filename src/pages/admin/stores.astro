@@ -24,41 +24,31 @@ if (request.method === "POST") {
   const city = (fd.get("city") ?? "").toString().trim();
 
   if (deleteId) {
-    // Per evitare FK violation: cancella le giacenze legate allo store,
-    // poi setta null su utenti/prodotti che lo referenziano.
-    await prisma.storeInventory.deleteMany({ where: { ecigId: Number(deleteId) } });
-    await prisma.user.updateMany({ where: { storeId: Number(deleteId) }, data: { storeId: null } });
-    await prisma.product.updateMany({ where: { storeId: Number(deleteId) }, data: { storeId: null } });
-
-    // Cerca FK manuali su ecigId non modellate da Prisma (solo lettura, per loggare il nome).
-    const fkRefs = await prisma.$queryRaw<[{ TABLE_NAME: string; COLUMN_NAME: string }]>`
-      SELECT kcu.TABLE_NAME, kcu.COLUMN_NAME
-      FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu
-      WHERE kcu.REFERENCED_TABLE_SCHEMA = DATABASE()
-        AND kcu.REFERENCED_TABLE_NAME = 'Store'
-    `;
-
-    const unhandled: string[] = [];
-    for (const fk of fkRefs) {
-      if (fk.TABLE_NAME === 'StoreInventory' || fk.TABLE_NAME === 'User' || fk.TABLE_NAME === 'Product') continue;
-      unhandled.push(`${fk.TABLE_NAME}.${fk.COLUMN_NAME}`);
+    // deleteId è Store.id (PK), ma Product.storeId e StoreInventory.ecigId
+    // contengono Store.ecigId (ID ECIG360, diverso dalla PK): recupero lo
+    // store per usare la chiave corretta in ogni FK.
+    const store = await prisma.store.findUnique({ where: { id: Number(deleteId) } });
+    if (!store) {
+      return new Response(JSON.stringify({ error: "Store non trovato" }), { status: 404 });
     }
 
-    // Se ci sono FK non modellate, le bonifichiamo con UPDATE (tabella/colonna note da query).
-    if (unhandled.length > 0) {
-      console.log('FK manuali su Store.ecigId (non modellate):', unhandled);
-      for (const fk of unhandled) {
-        const tbl = fk.TABLE_NAME;  // es. "OrderItem" o "ProductToProduct"
-        const col = fk.COLUMN_NAME; // es. "productId_ecigId" o "ecigId"
-        const sql = `UPDATE \`${tbl}\` SET \`${col}\` = 0 WHERE \`${col}\` = ${deleteId}`;
-        await prisma.$executeRawUnsafe(sql);  // non valida interpolati, ma tabella/colonna sono note
-      }
-    }
+    // FK su Store.ecigId → usa store.ecigId
+    await prisma.storeInventory.deleteMany({ where: { ecigId: store.ecigId } });
+    await prisma.product.updateMany({ where: { storeId: store.ecigId }, data: { storeId: null } });
 
-    await prisma.store.delete({ where: { id: Number(deleteId) } });
-  }
+    // FK su Store.id → usa store.id
+    await prisma.user.updateMany({ where: { storeId: store.id }, data: { storeId: null } });
+    await prisma.storeHours.deleteMany({ where: { storeId: store.id } });
+    await prisma.storeClosingDate.deleteMany({ where: { storeId: store.id } });
+    await prisma.syncLog.deleteMany({ where: { storeId: store.id } });
 
-  if (!name) {
+    // Elimina lo store.
+    await prisma.store.delete({ where: { id: store.id } });
+
+    // redirect per ricaricare la lista (la fetch di prima è pre-POST).
+    return new Response(null, { status: 302, headers: { Location: "/admin/stores" } });
+
+  } else if (!name) {
     return new Response(JSON.stringify({ error: "Nome obbligatorio" }), { status: 400 });
   }
 
@@ -200,7 +190,7 @@ if (editIdRaw) editing = await prisma.store.findUnique({ where: { id: Number(edi
 
       if (btn) { btn.disabled = false; btn.innerHTML = 'Sincronizza negozi (ECIG360)'; }
 
-      if (data.success) syncToast(`Negozi sincronizzati: ${data.count}.`, 'success');
+      if (data.success) { syncToast(`Negozi sincronizzati: ${data.count}.`, 'success'); setTimeout(() => location.reload(), 2000); }
       else syncToast(data.error ?? "Errore sconosciuto", 'error');
     };
 

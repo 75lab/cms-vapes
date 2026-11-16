@@ -44,8 +44,8 @@ export interface StoreInput {
   address?: string | null;
   cap?: string | null;
   ecigProvincia?: string | null;
-  ecigPartitaIva?: string | null;
-  ecigCodiceFiscale?: string | null;
+  ecigPartitaIva: string | null;
+  ecigCodiceFiscode: string | null;
 }
 
 // --- Store (solo SUPERADMIN) ---
@@ -59,14 +59,20 @@ export async function listStores() {
 
 export async function createStore(input: StoreInput) {
   const name = input.name.trim();
+  const slug = slugify(name);
+
+  // ecigId è obbligatorio @unique: genera un valore >= 1 (0 = StoreInventory dummy).
+  const rows = await prisma.$queryRaw`SELECT COALESCE(MAX(\`ecigId\`), 0) AS \`maxId\` FROM \`Store\``;
+
   return prisma.store.create({
     data: {
-      name, slug: slugify(name), city: input.city?.trim() || null,
+      name, slug, city: input.city?.trim() || null,
       phone: input.phone?.trim() || null, email: input.email?.trim() || null,
       address: input.address?.trim() || null, cap: input.cap?.trim() || null,
+      ecigId: (Number(rows[0].maxId) ?? 0) + 1, // valore univoco >= 1
       ecigProvincia: input.ecigProvincia?.trim() || null,
       ecigPartitaIva: input.ecigPartitaIva?.trim() || null,
-      ecigCodiceFiscale: input.ecigCodiceFiscale?.trim() || null,
+      ecigCodiceFiscale: input.ecicCodiceFiscode?.trim() || null,
     },
   });
 }
