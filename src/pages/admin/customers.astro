@@ -121,7 +121,7 @@ const generatedPassword = url.searchParams.get("created")
 {isSuper && (
   <>
     <div class="mb-4">
-      <button type="button" id="openNewCliente" class="rounded-lg bg-blue-600 px-3 py-[7px] text-xs font-semibold text-white hover:bg-blue-700 active:scale-[.98] transition">
+      <button type="button" id="openNewClienteBtn" class="rounded-lg bg-blue-600 px-3 py-[7px] text-xs font-semibold text-white hover:bg-blue-700 active:scale-[.98] transition">
         Novo cliente
       </button>
     </div>
@@ -129,48 +129,50 @@ const generatedPassword = url.searchParams.get("created")
     <!-- dati clienti per la modale (letti dal client come testo) -->
     <div id="clientiRoot" hidden>{customersJson}</div>
 
-    <!-- Modale inserimento/modifica -->
-    <div class="fixed inset-0 z-50 items-center justify-center bg-slate-900/50 backdrop-blur-sm sm:px-4 hidden" id="clienteModal">
-      <div class="w-full max-w-md rounded-2xl border border-slate-200 p-4 shadow-2xl sm:m-4 max-h-[90vh] overflow-y-auto dark:border-slate-700/60 dark:bg-slate-900" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-        <form method="post" action="/admin/customers" id="clienteForm">
-          <h3 id="modalTitle" class="text-base font-semibold text-slate-800 dark:text-white">Novo cliente</h3>
-          <input type="hidden" name="editId" id="fieldEditId" />
+    {/* Form inline (stile store/products) */}
+    <details id="newCustomerForm" class="rounded-xl border border-slate-200 px-4 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900">
+      <summary class="cursor-pointer text-xs font-semibold text-slate-600 select-none dark:text-slate-300">
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="inline mr-1"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+        Novo cliente
+      </summary>
+      <form method="post" action="/admin/customers">
+        <input type="hidden" name="editId" id="fieldEditId" />
 
-          {/* Prima riga: 4 campi */}
-          <div class="grid grid-cols-2 gap-x-3 gap-y-2 mt-3">
-            <input type="text" name="nome" id="fieldNome" placeholder="Nome" class="mt-0 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
-            <input type="text" name="cognome" id="fieldCognome" placeholder="Cognome" class="mt-0 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
-            <input type="email" name="email" id="fieldEmail" required placeholder="Email *" class="mt-0 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
-            <input type="text" name="telefono" id="fieldTelefono" placeholder="Telefono" class="mt-0 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
-          </div>
+        {/* Prima riga: 4 campi */}
+        <div class="grid grid-cols-2 gap-x-3 gap-y-2 mt-3">
+          <input type="text" name="nome" id="fieldNome" placeholder="Nome" class="mt-0 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
+          <input type="text" name="cognome" id="fieldCognome" placeholder="Cognome" class="mt-0 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
+          <input type="email" name="email" id="fieldEmail" required placeholder="Email *" class="mt-0 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
+          <input type="text" name="telefono" id="fieldTelefono" placeholder="Telefono" class="mt-0 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
+        </div>
 
-          {/* Seconda riga: 3 campi */}
-          <div class="grid grid-cols-3 gap-x-3 gap-y-2 mt-3">
-            <input type="text" name="fidelityCard" id="fieldFidelityCard" placeholder="Cod. card fidelità" class="mt-0 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
-            <select name="status" id="fieldStatus" class="mt-0 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm font-medium text-slate-700 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white" style="box-sizing:border-box;">
-              <option value="PENDING">In attesa</option>
-              <option value="APPROVED">Approvato</option>
-              <option value="REJECTED">Respinto</option>
-            </select>
-          </div>
-
-          {/* Password (full-width, opzionale) */}
-          <input type="password" name="password" id="fieldPassword" placeholder="Lascia vuoto per generarne una" class="mt-3 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800" style="box-sizing:border-box;" />
-
-          {/* Store (full-width) */}
-          <select name="storeId" id="fieldStoreId" class="mt-3 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm font-medium text-slate-700 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white" style="box-sizing:border-box;">
-            <option value="">— nessuno —</option>
-            {stores.map((s) => <option value={String(s.id)}>{s.name}{s.city ? ` (${s.city})` : ""}</option>)}
+        {/* Seconda riga: 3 campi */}
+        <div class="grid grid-cols-3 gap-x-3 gap-y-2 mt-3">
+          <input type="text" name="fidelityCard" id="fieldFidelityCard" placeholder="Cod. card fidelità" class="mt-0 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
+          <select name="status" id="fieldStatus" class="mt-0 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm font-medium text-slate-700 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white" style="box-sizing:border-box;">
+            <option value="PENDING">In attesa</option>
+            <option value="APPROVED">Approvato</option>
+            <option value="REJECTED">Respinto</option>
           </select>
+        </div>
 
-          {/* Pulsanti: Salva + Chiudi */}
-          <div class="flex gap-2 justify-end mt-4">
-            <button type="submit" class="rounded-lg bg-blue-600 px-3 py-[7px] text-xs font-semibold text-white hover:bg-blue-700 active:scale-[.98] transition">Salva</button>
-            <button type="button" id="closeModal" class="rounded-lg bg-slate-300 px-3 py-[7px] text-xs font-semibold text-slate-800 hover:bg-slate-400 active:scale-[.98] transition">Chiudi</button>
-          </div>
-        </form>
-      </div>
-    </div>
+        {/* Password (full-width, opzionale) */}
+        <input type="password" name="password" id="fieldPassword" placeholder="Lascia vuoto per generarne una" class="mt-3 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800" style="box-sizing:border-box;" />
+
+        {/* Store (full-width) */}
+        <select name="storeId" id="fieldStoreId" class="mt-3 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm font-medium text-slate-700 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white" style="box-sizing:border-box;">
+          <option value="">— nessuno —</option>
+          {stores.map((s) => <option value={String(s.id)}>{s.name}{s.city ? ` (${s.city})` : ""}</option>)}
+        </select>
+
+        {/* Pulsanti: Salva/Aggiungi + Chiudi */}
+        <div class="flex flex-wrap gap-2 mt-3">
+          <button type="submit" class="rounded-lg bg-blue-600 px-3 py-[7px] text-xs font-semibold text-white hover:bg-blue-700 active:scale-[.98] transition">Aggiungi</button>
+          <button type="button" onclick="resetCustomerForm()" class="rounded-lg bg-slate-300 px-3 py-[7px] text-xs font-semibold text-slate-800 hover:bg-slate-400 active:scale-[.98] transition">Chiudi</button>
+        </div>
+      </form>
+    </details>
+
   </>
 )}
 
@@ -252,7 +254,58 @@ const generatedPassword = url.searchParams.get("created")
 )}
 </div>
 
-<script>
+<script is:inline>
+  function resetCustomerForm() {
+    const details = document.getElementById('newCustomerForm');
+    if (details) details.open = false;
+  }
+  window.resetCustomerForm = resetCustomerForm;
+
+  document.getElementById('openNewClienteBtn')?.addEventListener('click', () => {
+    const details = document.getElementById('newCustomerForm');
+    if (details) {
+      // reset fields: nome, cognome, email, telefono, fidelityCard, status, password
+      const f = (id: string) => document.getElementById(id);
+      (f('fieldEditId') as HTMLInputElement).value = '';
+      (f('fieldNome') as HTMLInputElement).value = '';
+      (f('fieldCognome') as HTMLInputElement).value = '';
+      (f('fieldEmail') as HTMLInputElement).value = '';
+      (f('fieldTelefono') as HTMLInputElement).value = '';
+      (f('fieldFidelityCard') as HTMLInputElement).value = '';
+      (f('fieldStatus') as HTMLSelectElement).value = 'PENDING';
+      (f('fieldPassword') as HTMLInputElement).value = '';
+      (f('fieldStoreId') as HTMLSelectElement).value = '';
+      details.open = true;
+      (f('fieldEmail') as HTMLInputElement).focus();
+    }
+  });
+
+  // pulsanti "Modifica" per riga (data-edit-id) → setta editId e apre form
+  document.querySelectorAll<HTMLButtonElement>('[data-edit-id]').forEach((btn) => {
+    btn.addEventListener('click', () => openEditRow(btn.getAttribute('data-edit-id') ?? ''));
+  });
+
+  function openEditRow(id: string) {
+    const clienti = JSON.parse(decodeEntities(document.getElementById('clientiRoot')!.textContent ?? '')) as Cliente[];
+    const c = clienti.find((x) => String(x.id) === String(id));
+    if (!c) return;
+    const f = (id: string) => document.getElementById(id);
+    (f('fieldEditId') as HTMLInputElement).value = String(c.id);
+    (f('fieldNome') as HTMLInputElement).value = c.nome ?? '';
+    (f('fieldCognome') as HTMLInputElement).value = c.cognome ?? '';
+    (f('fieldEmail') as HTMLInputElement).value = c.email;
+    (f('fieldTelefono') as HTMLInputElement).value = c.telefono ?? '';
+    (f('fieldFidelityCard') as HTMLInputElement).value = c.fidelityCard ?? '';
+    (f('fieldStatus') as HTMLSelectElement).value = c.status ?? 'PENDING';
+    (f('fieldPassword') as HTMLInputElement).value = '';
+    (f('fieldStoreId') as HTMLSelectElement).value = c.storeId ? String(c.storeId) : '';
+    const details = document.getElementById('newCustomerForm');
+    if (details) {
+      details.open = true;
+      (f('fieldEmail') as HTMLInputElement).focus();
+    }
+  }
+
   function decodeEntities(s: string): string {
     return s
       .replace(/&quot;/g, '"')
@@ -262,70 +315,6 @@ const generatedPassword = url.searchParams.get("created")
   }
   type Cliente = { id: number; email: string; nome?: string | null; cognome?: string | null; telefono?: string | null; storeId?: number | null; fidelityCard?: string | null; status?: string };
   const clienti: Cliente[] = JSON.parse(decodeEntities(document.getElementById('clientiRoot')!.textContent ?? ''));
-  const modal = document.getElementById('clienteModal');
-
-  // La modale "Novo cliente / Modifica" esiste solo per SUPERADMIN. Se l'utente non è super,
-  // gli elementi non sono nel DOM: ci si ferma senza errori.
-  if (modal) {
-    const m = modal as HTMLElement;
-    const title = document.getElementById('modalTitle') as HTMLElement;
-    const fEdit = document.getElementById('fieldEditId') as HTMLInputElement;
-    const fNome = document.getElementById('fieldNome') as HTMLInputElement;
-    const fCognome = document.getElementById('fieldCognome') as HTMLInputElement;
-    const fEmail = document.getElementById('fieldEmail') as HTMLInputElement;
-    const fTel = document.getElementById('fieldTelefono') as HTMLInputElement;
-    const fFidelity = document.getElementById('fieldFidelityCard') as HTMLInputElement;
-    const fStatus = document.getElementById('fieldStatus') as HTMLInputElement;
-    const fPwd = document.getElementById('fieldPassword') as HTMLInputElement;
-    const fStore = document.getElementById('fieldStoreId') as HTMLInputElement;
-
-    function reset() {
-      fEdit.value = ''; fNome.value = ''; fCognome.value = '';
-      fEmail.value = ''; fTel.value = ''; fFidelity.value = '';
-      fStatus.value = 'PENDING'; fPwd.value = ''; fStore.value = '';
-    }
-
-    function openNew() {
-      reset();
-      title.textContent = 'Novo cliente';
-      m.classList.remove('hidden');
-      m.classList.add('flex', 'flex-col', 'items-center', 'justify-center');
-      fEmail.focus();
-    }
-
-    function openEdit(id: string) {
-      const c = clienti.find((x) => String(x.id) === String(id));
-      if (!c) return;
-      reset();
-      fEdit.value = String(c.id);
-      fNome.value = c.nome ?? '';
-      fCognome.value = c.cognome ?? '';
-      fEmail.value = c.email;
-      fTel.value = c.telefono ?? '';
-      fFidelity.value = c.fidelityCard ?? '';
-      fStatus.value = c.status ?? 'PENDING';
-      fStore.value = c.storeId ? String(c.storeId) : '';
-      title.textContent = 'Modifica cliente (' + c.nome + ' ' + c.cognome + ')';
-      m.classList.remove('hidden');
-      m.classList.add('flex', 'flex-col', 'items-center', 'justify-center');
-      fEmail.focus();
-    }
-
-    function close() {
-      m.classList.add('hidden');
-      m.classList.remove('flex', 'flex-col', 'items-center', 'justify-center');
-    }
-
-    document.getElementById('openNewCliente')!.addEventListener('click', openNew);
-    document.getElementById('closeModal')!.addEventListener('click', close);
-    m.addEventListener('click', (e: MouseEvent) => { if (e.target === m) close(); });
-    document.addEventListener('keydown', (e: KeyboardEvent) => { if (e.key === 'Escape') close(); });
-
-    // pulsanti "Modifica" per riga (data-edit-id)
-    document.querySelectorAll<HTMLButtonElement>('[data-edit-id]').forEach((btn) => {
-      btn.addEventListener('click', () => openEdit(btn.getAttribute('data-edit-id') ?? ''));
-    });
-  }
 
   // Ricerca full text live su tutti i campi (nome, cognome, email, telefono, id, store)
   const searchInput = document.getElementById('ricercaClienti') as HTMLInputElement | null;
