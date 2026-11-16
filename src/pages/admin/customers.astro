@@ -120,11 +120,6 @@ const generatedPassword = url.searchParams.get("created")
 
 {isSuper && (
   <>
-    <div class="mb-4">
-      <button type="button" id="openNewClienteBtn" class="rounded-lg bg-blue-600 px-3 py-[7px] text-xs font-semibold text-white hover:bg-blue-700 active:scale-[.98] transition">
-        Novo cliente
-      </button>
-    </div>
 
     <!-- dati clienti per la modale (letti dal client come testo) -->
     <div id="clientiRoot" hidden>{customersJson}</div>
@@ -260,25 +255,6 @@ const generatedPassword = url.searchParams.get("created")
     if (details) details.open = false;
   }
   window.resetCustomerForm = resetCustomerForm;
-
-  document.getElementById('openNewClienteBtn')?.addEventListener('click', () => {
-    const details = document.getElementById('newCustomerForm');
-    if (details) {
-      // reset fields: nome, cognome, email, telefono, fidelityCard, status, password
-      const f = (id: string) => document.getElementById(id);
-      (f('fieldEditId') as HTMLInputElement).value = '';
-      (f('fieldNome') as HTMLInputElement).value = '';
-      (f('fieldCognome') as HTMLInputElement).value = '';
-      (f('fieldEmail') as HTMLInputElement).value = '';
-      (f('fieldTelefono') as HTMLInputElement).value = '';
-      (f('fieldFidelityCard') as HTMLInputElement).value = '';
-      (f('fieldStatus') as HTMLSelectElement).value = 'PENDING';
-      (f('fieldPassword') as HTMLInputElement).value = '';
-      (f('fieldStoreId') as HTMLSelectElement).value = '';
-      details.open = true;
-      (f('fieldEmail') as HTMLInputElement).focus();
-    }
-  });
 
   // pulsanti "Modifica" per riga (data-edit-id) → setta editId e apre form
   document.querySelectorAll<HTMLButtonElement>('[data-edit-id]').forEach((btn) => {
