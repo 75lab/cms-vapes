@@ -249,7 +249,7 @@ const generatedPassword = url.searchParams.get("created")
 )}
 </div>
 
-<script is:inline>
+<script>
   function resetCustomerForm() {
     const details = document.getElementById('newCustomerForm');
     if (details) details.open = false;
@@ -257,46 +257,44 @@ const generatedPassword = url.searchParams.get("created")
   window.resetCustomerForm = resetCustomerForm;
 
   // pulsanti "Modifica" per riga (data-edit-id) → setta editId e apre form
-  document.querySelectorAll<HTMLButtonElement>('[data-edit-id]').forEach((btn) => {
+  document.querySelectorAll('[data-edit-id]').forEach((btn) => {
     btn.addEventListener('click', () => openEditRow(btn.getAttribute('data-edit-id') ?? ''));
   });
 
-  function openEditRow(id: string) {
-    const clienti = JSON.parse(decodeEntities(document.getElementById('clientiRoot')!.textContent ?? '')) as Cliente[];
+  function openEditRow(id) {
+    const clienti = JSON.parse(decodeEntities(document.getElementById('clientiRoot').textContent ?? ''));
     const c = clienti.find((x) => String(x.id) === String(id));
     if (!c) return;
-    const f = (id: string) => document.getElementById(id);
-    (f('fieldEditId') as HTMLInputElement).value = String(c.id);
-    (f('fieldNome') as HTMLInputElement).value = c.nome ?? '';
-    (f('fieldCognome') as HTMLInputElement).value = c.cognome ?? '';
-    (f('fieldEmail') as HTMLInputElement).value = c.email;
-    (f('fieldTelefono') as HTMLInputElement).value = c.telefono ?? '';
-    (f('fieldFidelityCard') as HTMLInputElement).value = c.fidelityCard ?? '';
-    (f('fieldStatus') as HTMLSelectElement).value = c.status ?? 'PENDING';
-    (f('fieldPassword') as HTMLInputElement).value = '';
-    (f('fieldStoreId') as HTMLSelectElement).value = c.storeId ? String(c.storeId) : '';
+    const f = (id) => document.getElementById(id);
+    f('fieldEditId').value = String(c.id);
+    f('fieldNome').value = c.nome ?? '';
+    f('fieldCognome').value = c.cognome ?? '';
+    f('fieldEmail').value = c.email;
+    f('fieldTelefono').value = c.telefono ?? '';
+    f('fieldFidelityCard').value = c.fidelityCard ?? '';
+    f('fieldStatus').value = c.status ?? 'PENDING';
+    f('fieldPassword').value = '';
+    f('fieldStoreId').value = c.storeId ? String(c.storeId) : '';
     const details = document.getElementById('newCustomerForm');
     if (details) {
       details.open = true;
-      (f('fieldEmail') as HTMLInputElement).focus();
+      f('fieldEmail').focus();
     }
   }
 
-  function decodeEntities(s: string): string {
+  function decodeEntities(s) {
     return s
       .replace(/&quot;/g, '"')
       .replace(/&gt;/g, '>')
       .replace(/&lt;/g, '<')
       .replace(/&amp;/g, '&');
   }
-  type Cliente = { id: number; email: string; nome?: string | null; cognome?: string | null; telefono?: string | null; storeId?: number | null; fidelityCard?: string | null; status?: string };
-  const clienti: Cliente[] = JSON.parse(decodeEntities(document.getElementById('clientiRoot')!.textContent ?? ''));
 
   // Ricerca full text live su tutti i campi (nome, cognome, email, telefono, id, store)
-  const searchInput = document.getElementById('ricercaClienti') as HTMLInputElement | null;
-  const rows = Array.from(document.querySelectorAll<HTMLTableRowElement>('tbody tr'));
-  const noResults = document.getElementById('nessunRisultato') as HTMLElement | null;
+  const searchInput = document.getElementById('ricercaClienti');
   if (searchInput) {
+    const rows = Array.from(document.querySelectorAll('tbody tr'));
+    const noResults = document.getElementById('nessunRisultato');
     searchInput.addEventListener('input', () => {
       const q = searchInput.value.trim().toLowerCase();
       let visible = 0;
