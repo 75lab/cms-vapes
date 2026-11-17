@@ -37,8 +37,12 @@ interface EcigArticle {
 
 interface EcigResponse { articoli: EcigArticle[] }
 
+// ---------------------------------------------------------------------------
+// Upsert prodotti (full catalog) + update estoque per tutti gli store
+// ---------------------------------------------------------------------------
+
 /** Recupera il catalogo ECIG360 di un negozio (ecigId). Crea/aggiorna prodotti e giacenze.
- *  OPTIMIZATION: pre-load existing products by ecigReference (1 query → O(1) per articolo).
+ *  OPTIMIZATION: batch Prisma $transaction (riduce ~8k round-trip a poche transazioni).
  */
 export async function fetchProducts(ecigId: number): Promise<{ count: number; created: number; updated: number }> {
   const url = `${BASE}/collegamenti-esterni/snella/${ecigId}`;
@@ -54,7 +58,7 @@ export async function fetchProducts(ecigId: number): Promise<{ count: number; cr
   // Pre-carica gli store una sola volta
   const stores = await prisma.store.findMany({ where: { ecigId: { not: null } }, select: { id: true, ecigId: true } });
 
-  // BATAH LOOKUP: 1 query per tutti gli articoli invece di N findUnique()
+  // BATCH LOOKUP: 1 query per tutti gli articoli invece di N findUnique().
   const refs = (articoli as any[]).map((a: EcigArticle) => String(a.reference ?? "").trim()).filter(Boolean);
   const existingMap = new Map<string, { id: number; categoryId?: number | null; brandId?: number | null }>();
   if (refs.length) {
@@ -62,7 +66,14 @@ export async function fetchProducts(ecigId: number): Promise<{ count: number; cr
     for (const p of existing) existingMap.set(String(p.ecigReference ?? ""), { id: p.id, categoryId: p.categoryId ?? 0, brandId: p.brandId ?? 0 });
   }
 
-  for (const a of articoli) {
+  // Colleziona tutte le operazioni in memoria (nessuna query DB dentro il loop).
+  const productCreates: Array<{ ecigReference: string; name: string; price: number; categoryId: number; brandId?: number | null; supplierId?: number | null }> = [];
+  const productUpdates: Array<{ id: number; name: string; price: number; categoryId?: number | null; brandId?: number | null; supplierId?: number | null }> = [];
+  const invCreates: Array<{ refIndex: number; ecigId: number; stock: number }> = [];  // refIndex → crea new product inventory
+  const invUpdates: Array<{ productId: number; ecigId: number; stock: number }> = [];  // existing → update inventory
+
+  for (let i = 0; i < articoli.length; i++) {
+    const a = articoli[i] as EcigArticle;
     const ref = String(a.reference ?? "").trim();
     if (!ref) continue;
 
@@ -74,22 +85,60 @@ export async function fetchProducts(ecigId: number): Promise<{ count: number; cr
 
     const existing = existingMap.get(ref);
     if (existing) {
-      await prisma.product.update({ where: { id: existing.id }, data: { name: a.name ?? "", price, categoryId: catId, brandId, supplierId } as any });
+      productUpdates.push({ id: existing.id, name: a.name ?? "", price, categoryId: catId, brandId, supplierId });
       updated++;
 
-    } else {
-      await prisma.product.create({ data: { ecigReference: ref, name: a.name ?? "", price, categoryId: catId, brandId, supplierId } as any });
-      created++;
-    }
+      // Esistente: update estoque su tutti gli store.
+      for (const s of stores) {
+        invUpdates.push({ productId: existing.id, ecigId: (s.ecigId ?? 0), stock });
+      }
 
-    // Aggiorna estoque su tutti gli store (id del prodotto appena creato/aggiornato)
-    const prodId = existing?.id ?? (await prisma.product.findUnique({ where: { ecigReference: ref } }))!.id;
-    for (const s of stores) {
-      const eId = s.ecigId ?? 0;
-      const inv = await prisma.storeInventory.findFirst({ where: { productId: prodId, ecigId: eId } });
-      if (inv) await prisma.storeInventory.update({ where: { productId_ecigId: { productId: prodId, ecigId: eId } }, data: { stock } });
-      else await prisma.storeInventory.create({ data: { productId: prodId, ecigId: eId, stock } });
+    } else {
+      // Nuovo: salva il refIndex per mappare l'ID dopo la batch create.
+      productCreates.push({ ecigReference: ref, name: a.name ?? "", price, categoryId: catId, brandId, supplierId });
+      created++;
+
+      // Raccogliamo le operazioni estoque per i nuovi (placeholder refIndex).
+      for (const s of stores) {
+        invCreates.push({ refIndex: productCreates.length - 1, ecigId: (s.ecigId ?? 0), stock });
+      }
     }
+  }
+
+  // BATTUZIONE 1: crea tutti i prodotti con $transaction (id recuperati).
+  let newIds: number[] = [];
+  const mappedInvCreates: Array<{ productId: number; ecigId: number; stock: number }> = [];
+  if (productCreates.length) {
+    const createdProducts = await prisma.$transaction(
+      productCreates.map(pc => prisma.product.create({ data: pc as any }))
+    );
+    newIds = createdProducts.map(p => p.id);
+
+    // Mappiamo refIndex → productId per le operazioni estoque dei prodotti nuovi.
+    for (const c of invCreates) {
+      const prodId = newIds[c.refIndex];
+      if (prodId && prodId > 0) {
+        mappedInvCreates.push({ productId: prodId, ecigId: c.ecigId, stock: c.stock });
+      } else {
+        const p = await prisma.product.findFirst({ where: { ecigReference: productCreates[c.refIndex].ecigReference } });
+        if (p) mappedInvCreates.push({ productId: p.id, ecigId: c.ecigId, stock: c.stock });
+      }
+    }
+  }
+
+  // BATTUZIONE 2: aggiorna prodotti con $transaction.
+  if (productUpdates.length) {
+    await prisma.$transaction(
+      productUpdates.map(pu => prisma.product.update({ where: { id: pu.id }, data: pu as any }))
+    );
+  }
+
+  // BATTUZIONE 3: estoque batch (crea + aggiorna).
+  if (mappedInvCreates.length) {
+    await prisma.$transaction(mappedInvCreates.map(c => prisma.storeInventory.create({ data: c as any })));
+  }
+  if (invUpdates.length) {
+    await prisma.$transaction(invUpdates.map(u => prisma.storeInventory.update({ where: { productId_ecigId: { productId: u.productId, ecigId: u.ecigId } }, data: { stock: u.stock as number } })));
   }
 
   return { count: articoli.length, created, updated };
