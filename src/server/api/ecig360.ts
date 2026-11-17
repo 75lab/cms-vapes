@@ -50,9 +50,17 @@ export async function fetchProducts(ecigId: number): Promise<{ count: number; cr
 
   if (!res.ok) throw new Error(`ECIG360 ${res.status}: ${await res.text()}`);
   const json: EcigResponse = await res.json();
-  if (!json.articoli || !Array.isArray(json.articoli)) throw new Error("Formato risposta ECIG360 non valido (manca articoli)");
 
-  const articoli = json.articoli;
+  // Supporta entrambi gli formati ECIG360:
+  //   { articoli: [...] }          (top-level, senza wrapper)
+  //   { data: { articoli: [...] } } (con wrapper `data`)
+  const articles = Array.isArray((json as any).articoli) ? (json as any).articoli
+               : Array.isArray((json as any)?.data?.articoli) ? (json as any).data.articoli
+               : [];
+
+  if (!articles.length) throw new Error("Formato risposta ECIG360 non valido (manca articoli, response: " + JSON.stringify(json).slice(0, 512) + ")");
+
+  const articoli = articles as EcigArticle[];
   let created = 0, updated = 0;
 
   // Pre-carica gli store una sola volta
@@ -151,9 +159,15 @@ export async function fetchStock(ecigId: number): Promise<{ count: number }> {
 
   if (!res.ok) throw new Error(`ECIG360 ${res.status}: ${await res.text()}`);
   const json: EcigResponse = await res.json();
-  if (!json.articoli || !Array.isArray(json.articoli)) throw new Error("Formato risposta ECIG360 non valido");
 
-  const articoli = json.articoli;
+  // Supporta entrambi gli formati.
+  const articles = Array.isArray((json as any).articoli) ? (json as any).articoli
+               : Array.isArray((json as any)?.data?.articoli) ? (json as any).data.articoli
+               : [];
+
+  if (!articles.length) throw new Error("Formato risposta ECIG360 non valido (manca articoli, response: " + JSON.stringify(json).slice(0, 512) + ")");
+
+  const articoli = articles as EcigArticle[];
   let count = 0;
 
   const stores = await prisma.store.findMany({ where: { ecigId: { not: null } }, select: { id: true, ecigId: true } });
