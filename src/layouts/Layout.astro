@@ -111,8 +111,10 @@ const greeting = auth ? [auth.nome, auth.cognome].filter(Boolean).join(" ") || a
               <a href="/admin/customers">Clienti</a>
               <a href="/admin/stores">Store</a>
               <a href="/admin/products">Prodotti</a>
+              {auth.role === "SUPERADMIN" && <a href="/admin/sync">Sincronizzazione</a>}
             </>
           )}
+          {auth.role === "ADMIN" && <a href="/admin/sync">Sincronizzazione</a>}
           <a href="/profilo">Ciao, {greeting}</a>
           <a href="/logout" class="btn secondary">Esci</a>
         </>

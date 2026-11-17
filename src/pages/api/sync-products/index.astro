@@ -1,7 +1,7 @@
 ---
 import jwt from "jsonwebtoken";
 import { prisma } from "../../../server/db.ts";
-import { fetchProducts, fetchStock } from "../../../server/api/ecig360.ts";
+import { fetchProducts } from "../../../server/api/ecig360.ts";
 
 const { request } = Astro;
 if (request.method !== "POST") return new Response(JSON.stringify({ error: "Metodo non consentito" }), { status: 405 });

@@ -1,4 +1,4 @@
-import { prisma } from "./db.ts";
+import { prisma } from "../../server/db.ts";
 
 const BASE = (process.env.ECIG360_BASE_URL ?? "https://api.ecig360.net") as string;
 const KEY  = (process.env.ECIG360_API_KEY ?? "") as string;
@@ -41,7 +41,9 @@ interface EcigResponse { data: { articoli: EcigArticle[] } }
 // Upsert prodotti (full catalog) + update estoque per tutti gli store
 // ---------------------------------------------------------------------------
 
-/** Recupera il catalogo ECIG360 di un negozio (ecigId). Crea/aggiorna prodotti e giacenze. */
+/** Recupera il catalogo ECIG360 di un negozio (ecigId). Crea/aggiorna prodotti e giacenze.
+ *  OPTIMIZATION: pre-load existing products by ecigReference (1 query → O(1) per articolo).
+ */
 export async function fetchProducts(ecigId: number): Promise<{ count: number; created: number; updated: number }> {
   const url = `${BASE}/collegamenti-esterni/snella/${ecigId}`;
   const res = await fetch(url, { headers: { Authorization: `Bearer ${KEY}` } });
@@ -56,6 +58,14 @@ export async function fetchProducts(ecigId: number): Promise<{ count: number; cr
   // Pre-carica gli store una sola volta
   const stores = await prisma.store.findMany({ where: { ecigId: { not: null } }, select: { id: true, ecigId: true } });
 
+  // BATAH LOOKUP: 1 query per tutti gli articoli invece di N findUnique()
+  const refs = (articoli as any[]).map((a: EcigArticle) => String(a.reference ?? "").trim()).filter(Boolean);
+  const existingMap = new Map<string, { id: number; categoryId?: number | null; brandId?: number | null }>();
+  if (refs.length) {
+    const existing = await prisma.product.findMany({ where: { ecigReference: { in: refs } }, select: { id: true, ecigReference: true, categoryId: true, brandId: true } });
+    for (const p of existing) existingMap.set(String(p.ecigReference ?? ""), { id: p.id, categoryId: p.categoryId ?? 0, brandId: p.brandId ?? 0 });
+  }
+
   for (const a of articoli) {
     const ref = String(a.reference ?? "").trim();
     if (!ref) continue;
@@ -66,24 +76,18 @@ export async function fetchProducts(ecigId: number): Promise<{ count: number; cr
     const brandId = await upsertBrand(String(a.marca ?? ""));
     const supplierId = a.fornitore ? await upsertSupplier(String(a.fornitore)) : null;
 
-    const where = { ecigReference: ref };
-    const data  = { name: a.name ?? "", price, categoryId: catId, brandId, supplierId };
-
-    const existing = await prisma.product.findUnique({ where });
+    const existing = existingMap.get(ref);
     if (existing) {
-      const upd: Record<string, unknown> = { ...data };
-      upd["ecigImageUrl"] = String(a.img_url ?? "");
-      upd["ean"] = a.eans?.[0] ?? "";
-      await prisma.product.update({ where, data: upd as any });
+      await prisma.product.update({ where: { id: existing.id }, data: { name: a.name ?? "", price, categoryId: catId, brandId, supplierId } as any });
       updated++;
 
     } else {
-      await prisma.product.create({ data: { ...data, ecigReference: ref } as any });
+      await prisma.product.create({ data: { ecigReference: ref, name: a.name ?? "", price, categoryId: catId, brandId, supplierId } as any });
       created++;
     }
 
-    // Aggiorna estoque su tutti gli store (l'upsert ha già creato/recuperato il prodotto)
-    const prodId = existing?.id ?? (await prisma.product.findUnique({ where }))!.id;
+    // Aggiorna estoque su tutti gli store (id del prodotto appena creato/aggiornato)
+    const prodId = existing?.id ?? (await prisma.product.findUnique({ where: { ecigReference: ref } }))!.id;
     for (const s of stores) {
       const eId = s.ecigId ?? 0;
       const inv = await prisma.storeInventory.findFirst({ where: { productId: prodId, ecigId: eId } });
