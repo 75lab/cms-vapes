@@ -46,6 +46,7 @@ model Product {
   minStock         Int                @default(0)
   sku              String?
   brandId          Int?
+  supplierId       Int?
   ecigCategoria    String?
   ecigFornitore    String?
   ecigMarca        String?
@@ -60,13 +61,22 @@ model Product {
   relatedByProduct ProductToProduct[] @relation("RelatedToProduct")
   inventory        StoreInventory[]
   brand            Brand?           @relation(fields: [brandId], references: [id])
+  supplier         Supplier?        @relation(fields: [supplierId], references: [id])
 
   @@index([categoryId], map: "Product_categoryId_fkey")
   @@index([storeId], map: "Product_storeId_fkey")
   @@index([brandId], map: "Product_brandId_fkey")
+  @@index([supplierId], map: "Product_supplierId_fkey")
 }
 
 model Brand {
+  id       Int      @id @default(autoincrement())
+  name     String   @unique
+  slug     String   @unique
+  products Product[]
+}
+
+model Supplier {
   id       Int      @id @default(autoincrement())
   name     String   @unique
   slug     String   @unique
