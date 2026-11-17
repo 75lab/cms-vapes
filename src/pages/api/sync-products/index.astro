@@ -29,8 +29,7 @@ try {
       // Log di sincronizzazione
       await prisma.syncLog.create({ data: { storeId: store.id, action: "products", status: "success" as any, itemCount: result.count } });
     } catch (err) {
-      const debug = (result as any)?.debug;
-      details.push({ storeId: store.id, name: store.name, created: 0, updated: 0, debug: (result as any)?.debug ?? { error: String(err) } });
+      details.push({ storeId: store.id, name: store.name, created: 0, updated: 0, debug: { error: String(err) } });
       await prisma.syncLog.create({ data: { storeId: store.id, action: "products", status: "error" as any, error: String(err) } });
     }
   }
