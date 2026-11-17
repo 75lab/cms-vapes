@@ -34,7 +34,9 @@ const syncLogs = await prisma.syncLog.findMany({
       </button>
     </div>
 
-    <div id="syncResult" class="hidden rounded-lg bg-gray-100 p-4 text-sm mb-6"></div>
+    <div id="syncResult" class="hidden rounded-lg bg-gray-100 p-4 text-sm mb-6">
+      <div id="syncResultBody"></div>
+    </div>
 
     <h2 class="text-lg font-semibold mb-3">Log ultime sincronizzazioni</h2>
     <div class="overflow-x-auto rounded-lg border">
@@ -79,13 +81,18 @@ const syncLogs = await prisma.syncLog.findMany({
       const res = await fetch("/api/sync-products", { method: "POST" });
       const data = await res.json();
 
-      const el = document.getElementById("syncResult")!;
-        if (data.success && data.details) {
-          const rows = (data as any).details.map((d: any) => `${d.name}: +${d.created}, ${d.updated} agg.`).join(" | ");
-          el.textContent = "✅ " + rows;
-        } else {
-          el.textContent = "❌ " + (data.error ?? "Errore sconosciuto");
-        }
+      const el = document.getElementById("syncResultBody")!;
+      if (data.success && data.details) {
+        const rows = (data as any).details.map((d: any) => {
+          let line = `${d.name}: +${d.created}, ${d.updated} agg.`;
+          if (d.debug) line += "\n  → " + JSON.stringify(d.debug).slice(0, 256);
+          return line;
+        }).join("\n");
+        el.textContent = "✅ " + rows;
+      } else {
+        const errDetail = (data as any).details?.[0]?.debug;
+        el.textContent = "❌ " + (data.error ?? errDetail?.error ?? "Errore sconosciuto");
+      }
       el.classList.remove("hidden");
 
       location.reload();
@@ -101,7 +108,7 @@ const syncLogs = await prisma.syncLog.findMany({
       const res = await fetch("/api/sync-stock", { method: "POST" });
       const data = await res.json();
 
-      const el = document.getElementById("syncResult")!;
+      const el = document.getElementById("syncResultBody")!;
       el.textContent = "✅ Giacenze aggiornate: " + data.count + " prodotti.";
       el.classList.remove("hidden");
     } catch (e) { alert("Errore di rete: " + e); }
@@ -115,3 +122,5 @@ const syncLogs = await prisma.syncLog.findMany({
 <style is:global>
   main { font-family: system-ui, sans-serif; }
 </style>
+
+#syncResultBody pre { white-space: pre-wrap; word-break: break-word; }

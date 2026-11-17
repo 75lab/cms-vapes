@@ -43,12 +43,17 @@ interface EcigResponse { articoli: EcigArticle[] }
 
 /** Recupera il catalogo ECIG360 di un negozio (ecigId). Crea/aggiorna prodotti e giacenze.
  *  OPTIMIZATION: batch Prisma $transaction (riduce ~8k round-trip a poche transazioni).
+ *  DEBUG: restituisce un campo `debug` con URL, status e preview della risposta.
  */
-export async function fetchProducts(ecigId: number): Promise<{ count: number; created: number; updated: number }> {
+export async function fetchProducts(ecigId: number): Promise<{ count: number; created: number; updated: number; debug?: { url: string; status: number; bodyPreview: string } }> {
   const url = `${BASE}/collegamenti-esterni/snella/${ecigId}`;
   const res = await fetch(url, { headers: { Authorization: `Bearer ${KEY}` } });
 
-  if (!res.ok) throw new Error(`ECIG360 ${res.status}: ${await res.text()}`);
+  const status = res.status;
+  let bodyPreview = "";
+  try { bodyPreview = (await res.clone().text()).slice(0, 512); } catch { /* ignore */ }
+
+  if (!res.ok) throw new Error(`ECIG360 ${status}: ${bodyPreview}`);
   const json: EcigResponse = await res.json();
 
   // Supporta entrambi gli formati ECIG360:
@@ -58,7 +63,7 @@ export async function fetchProducts(ecigId: number): Promise<{ count: number; cr
                : Array.isArray((json as any)?.data?.articoli) ? (json as any).data.articoli
                : [];
 
-  if (!articles.length) throw new Error("Formato risposta ECIG360 non valido (manca articoli, response: " + JSON.stringify(json).slice(0, 512) + ")");
+  if (!articles.length) throw new Error("Formato risposta ECIG360 non valido (manca articoli, response: " + bodyPreview.slice(0, 512) + ")");
 
   const articoli = articles as EcigArticle[];
   let created = 0, updated = 0;
@@ -149,7 +154,7 @@ export async function fetchProducts(ecigId: number): Promise<{ count: number; cr
     await prisma.$transaction(invUpdates.map(u => prisma.storeInventory.update({ where: { productId_ecigId: { productId: u.productId, ecigId: u.ecigId } }, data: { stock: u.stock as number } })));
   }
 
-  return { count: articoli.length, created, updated };
+  return { count: articoli.length, created, updated, debug: { url, status, bodyPreview } };
 }
 
 /** Aggiorna solo le giacenze (non crea prodotti). */
