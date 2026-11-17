@@ -631,17 +631,35 @@ if (editCatRaw != null) {
   }
 
   async function syncProducts() {
-    const res = await fetch(`/api/sync-products/${SYNC_STORE_ID}`, { method: 'POST' });
-    const data = await res.json();
-    if (data.success) alert(`Cataloghi sincronizzati: ${data.count} prodotti.`);
-    else alert(data.error ?? "Errore sconosciuto");
+    const btn = document.querySelector('button[onclick="syncProducts()"]');
+    if (btn) { btn.disabled = true; btn.textContent = "Sincronizzazione in corso..."; }
+
+    try {
+      const res = await fetch('/api/sync-products', { method: 'POST' });
+      const data = await res.json();
+
+      if (data.success && data.details) {
+        const rows = data.details.map(d => `${d.name ?? "Store "+d.storeId}: +${d.created} creati, ${d.updated} aggiornati`).join('\n');
+        alert(`Cataloghi sincronizzati:\n\n${rows}\n\nTotale: ${data.created} nuovi, ${data.updated} aggiornati.`);
+      } else {
+        alert(data.error ?? "Errore sconosciuto");
+      }
+    } catch (e) { alert("Errore di rete: " + e); }
+    finally { if (btn) { btn.disabled = false; btn.textContent = "Sincronizza cataloghi"; } }
   }
 
   async function syncStock() {
-    const res = await fetch(`/api/sync-stock/${SYNC_STORE_ID}`, { method: 'POST' });
-    const data = await res.json();
-    if (data.success) alert(`Giacenze sincronizzate: ${data.count} prodotti.`);
-    else alert(data.error ?? "Errore sconosciuto");
+    const btn = document.querySelector('button[onclick="syncStock()"]');
+    if (btn) { btn.disabled = true; btn.textContent = "Sincronizzazione giacenze..."; }
+
+    try {
+      const res = await fetch('/api/sync-stock', { method: 'POST' });
+      const data = await res.json();
+
+      if (data.success) alert(`Giacenze sincronizzate: ${data.count} prodotti.`);
+      else alert(data.error ?? "Errore sconosciuto");
+    } catch (e) { alert("Errore di rete: " + e); }
+    finally { if (btn) { btn.disabled = false; btn.textContent = "Sincronizza giacenze"; } }
   }
 
   window.syncProducts = syncProducts;
