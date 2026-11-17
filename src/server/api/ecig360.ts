@@ -35,11 +35,7 @@ interface EcigArticle {
   categoria?: string; fornitore?: string; img_url?: string | null; unity?: string;
 }
 
-interface EcigResponse { data: { articoli: EcigArticle[] } }
-
-// ---------------------------------------------------------------------------
-// Upsert prodotti (full catalog) + update estoque per tutti gli store
-// ---------------------------------------------------------------------------
+interface EcigResponse { articoli: EcigArticle[] }
 
 /** Recupera il catalogo ECIG360 di un negozio (ecigId). Crea/aggiorna prodotti e giacenze.
  *  OPTIMIZATION: pre-load existing products by ecigReference (1 query → O(1) per articolo).
@@ -50,9 +46,9 @@ export async function fetchProducts(ecigId: number): Promise<{ count: number; cr
 
   if (!res.ok) throw new Error(`ECIG360 ${res.status}: ${await res.text()}`);
   const json: EcigResponse = await res.json();
-  if (!json.data?.articoli) throw new Error("Formato risposta ECIG360 non valido (manca data.articoli)");
+  if (!json.articoli || !Array.isArray(json.articoli)) throw new Error("Formato risposta ECIG360 non valido (manca articoli)");
 
-  const articoli = json.data.articoli as EcigArticle[];
+  const articoli = json.articoli;
   let created = 0, updated = 0;
 
   // Pre-carica gli store una sola volta
@@ -106,9 +102,9 @@ export async function fetchStock(ecigId: number): Promise<{ count: number }> {
 
   if (!res.ok) throw new Error(`ECIG360 ${res.status}: ${await res.text()}`);
   const json: EcigResponse = await res.json();
-  if (!json.data?.articoli) throw new Error("Formato risposta ECIG360 non valido");
+  if (!json.articoli || !Array.isArray(json.articoli)) throw new Error("Formato risposta ECIG360 non valido");
 
-  const articoli = json.data.articoli as EcigArticle[];
+  const articoli = json.articoli;
   let count = 0;
 
   const stores = await prisma.store.findMany({ where: { ecigId: { not: null } }, select: { id: true, ecigId: true } });
