@@ -68,8 +68,8 @@ export async function fetchProducts(ecigId: number): Promise<{ count: number; cr
   const articoli = articles as EcigArticle[];
   let created = 0, updated = 0;
 
-  // Pre-carica gli store una sola volta
-  const stores = await prisma.store.findMany({ where: { ecigId: { not: null } }, select: { id: true, ecigId: true } });
+  // Pre-carica gli store (solo quelli con ecigId > 0, valore 0 = nessun negozio ECIG360)
+  const stores = await prisma.store.findMany({ where: { ecigId: { gt: 0 } }, select: { id: true, ecigId: true } });
 
   // BATCH LOOKUP: 1 query per tutti gli articoli invece di N findUnique().
   const refs = (articoli as any[]).map((a: EcigArticle) => String(a.reference ?? "").trim()).filter(Boolean);
@@ -175,7 +175,7 @@ export async function fetchStock(ecigId: number): Promise<{ count: number }> {
   const articoli = articles as EcigArticle[];
   let count = 0;
 
-  const stores = await prisma.store.findMany({ where: { ecigId: { not: null } }, select: { id: true, ecigId: true } });
+  const stores = await prisma.store.findMany({ where: { ecigId: { gt: 0 } }, select: { id: true, ecigId: true } });
 
   for (const a of articoli) {
     const ref = String(a.reference ?? "").trim();

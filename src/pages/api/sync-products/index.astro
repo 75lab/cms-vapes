@@ -14,8 +14,8 @@ try { jwt.verify((cookieHeader.match(/(?:^|;\s*)token=([^;]+)/)![1]), process.en
 }
 
 try {
-  // Recupera tutti gli store con ecigId configurato
-  const stores = await prisma.store.findMany({ where: { ecigId: { not: null } }, select: { id: true, name: true, ecigId: true } });
+  // Recupera tutti gli store con ecigId > 0 (valore 0 = nessun negozio ECIG360 configurato).
+  const stores = await prisma.store.findMany({ where: { ecigId: { gt: 0 } }, select: { id: true, name: true, ecigId: true } });
 
   if (!stores.length) return new Response(JSON.stringify({ success: false, error: "Nessuno store con ecigId configurato" }), { status: 400 });
 

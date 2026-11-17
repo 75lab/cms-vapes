@@ -14,7 +14,7 @@ try { jwt.verify((cookieHeader.match(/(?:^|;\s*)token=([^;]+)/)![1]), process.en
 }
 
 try {
-  const stores = await prisma.store.findMany({ where: { ecigId: { not: null } }, select: { id: true, name: true, ecigId: true } });
+  const stores = await prisma.store.findMany({ where: { ecigId: { gt: 0 } }, select: { id: true, name: true, ecigId: true } });
 
   if (!stores.length) return new Response(JSON.stringify({ success: false, error: "Nessuno store con ecigId configurato" }), { status: 400 });
 
