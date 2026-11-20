@@ -1,29 +1,22 @@
-import { prisma } from "../../server/db.ts";
+import { Prisma } from "@prisma/client";
+import { prisma, getOrCreateCategoryId, getOrCreateBrandId, getOrCreateSupplierId } from "../db.ts";
+
+export { getOrCreateCategoryId, getOrCreateBrandId, getOrCreateSupplierId };
 
 const BASE = (process.env.ECIG360_BASE_URL ?? "https://api.ecig360.net") as string;
 const KEY  = (process.env.ECIG360_API_KEY ?? "") as string;
 
+// Dimensione massima dei batch di update/create entro un singolo transaction.
+// Al di sopra, MariaDB adapter abortisce il transaction dopo 5s ("transaction expired").
+const CHUNK = 100;
+
 // ---------------------------------------------------------------------------
-// Helpers upsert (congelano l'ID a partire da name → slug)
+// Helpers upsert — delegati a db.ts (che ha il client inizializzato con adapter).
 // ---------------------------------------------------------------------------
 
-async function upsertCategory(name: string): Promise<number> {
-  const slug = name.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-/]/g, "");
-  const cat = await prisma.category.upsert({ where: { slug }, update: { name }, create: { name, slug } });
-  return cat.id;
-}
-
-async function upsertBrand(name: string): Promise<number> {
-  const slug = name.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-/]/g, "");
-  const brand = await prisma.brand.upsert({ where: { slug }, update: { name }, create: { name, slug } });
-  return brand.id;
-}
-
-async function upsertSupplier(name: string): Promise<number> {
-  const slug = name.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-/]/g, "");
-  const supplier = await prisma.supplier.upsert({ where: { slug }, update: { name }, create: { name, slug } });
-  return supplier.id;
-}
+async function upsertCategory(name: string): Promise<number> { return getOrCreateCategoryId(name); }
+async function upsertBrand(name: string): Promise<number> { return getOrCreateBrandId(name); }
+async function upsertSupplier(name: string): Promise<number> { return getOrCreateSupplierId(name); }
 
 // ---------------------------------------------------------------------------
 // Interfacce risposta ECIG360
@@ -45,7 +38,8 @@ interface EcigResponse { articoli: EcigArticle[] }
  *  OPTIMIZATION: batch Prisma $transaction (riduce ~8k round-trip a poche transazioni).
  *  DEBUG: restituisce un campo `debug` con URL, status e preview della risposta.
  */
-export async function fetchProducts(ecigId: number): Promise<{ count: number; created: number; updated: number; debug?: { url: string; status: number; bodyPreview: string } }> {
+export async function fetchProducts(ecigId: number): Promise<{ count: number; created: number; updated: number; debug?: { url: string; status: number; bodyPreview: string; articles: Array<{ ref: string; name?: string; ean?: string | null; ecigImageUrl?: string; stock: number }> } }> {
+  if (!KEY) throw new Error("ECIG360_API_KEY non configurata (aggiungere ECIG360_API_KEY nel file .env e riavviare il server).");
   const url = `${BASE}/collegamenti-esterni/snella/${ecigId}`;
   const res = await fetch(url, { headers: { Authorization: `Bearer ${KEY}` } });
 
@@ -80,25 +74,31 @@ export async function fetchProducts(ecigId: number): Promise<{ count: number; cr
   }
 
   // Colleziona tutte le operazioni in memoria (nessuna query DB dentro il loop).
-  const productCreates: Array<{ ecigReference: string; name: string; price: number; categoryId: number; brandId?: number | null; supplierId?: number | null }> = [];
-  const productUpdates: Array<{ id: number; name: string; price: number; categoryId?: number | null; brandId?: number | null; supplierId?: number | null }> = [];
+  const productCreates: Array<{ ecigReference: string; name: string; price: number; categoryId: number; brandId?: number | null; supplierId?: number | null; ean?: string | null; ecigImageUrl?: string }> = [];
+  const productUpdates: Array<{ id: number; name: string; price: number; categoryId?: number | null; brandId?: number | null; supplierId?: number | null; ean?: string | null; ecigImageUrl?: string }> = [];
   const invCreates: Array<{ refIndex: number; ecigId: number; stock: number }> = [];  // refIndex → crea new product inventory
   const invUpdates: Array<{ productId: number; ecigId: number; stock: number }> = [];  // existing → update inventory
+  const debugArticles: Array<{ ref: string; name?: string; ean?: string | null; ecigImageUrl?: string; stock: number }> = [];
 
   for (let i = 0; i < articoli.length; i++) {
-    const a = articoli[i] as EcigArticle;
+    const a = articles[i] as EcigArticle;
     const ref = String(a.reference ?? "").trim();
     if (!ref) continue;
 
     const price  = typeof a.price === "number" ? a.price : parseFloat(String(a.price)) ?? 0;
-    const stock  = typeof a.giacenza === "number" ? a.giacenza : 0;
+    const stock  = (a.giacenza != null && a.giacenza !== "") ? (Number(a.giacenza) || 0) : 0;
     const catId  = await upsertCategory(String(a.categoria ?? ""));
     const brandId = await upsertBrand(String(a.marca ?? ""));
     const supplierId = a.fornitore ? await upsertSupplier(String(a.fornitore)) : null;
+    const ean = (a.eans?.[0] ?? null) as string | null;
+    const ecigImageUrl = a.img_url ?? "";
+
+    // Log debug per-articolo (per la modale Sync).
+    debugArticles.push({ ref, name: a.name ?? "", ean, ecigImageUrl, stock });
 
     const existing = existingMap.get(ref);
     if (existing) {
-      productUpdates.push({ id: existing.id, name: a.name ?? "", price, categoryId: catId, brandId, supplierId });
+      productUpdates.push({ id: existing.id, name: a.name ?? "", price, categoryId: catId, brandId, supplierId, ean, ecigImageUrl });
       updated++;
 
       // Esistente: update estoque su tutti gli store.
@@ -108,7 +108,7 @@ export async function fetchProducts(ecigId: number): Promise<{ count: number; cr
 
     } else {
       // Nuovo: salva il refIndex per mappare l'ID dopo la batch create.
-      productCreates.push({ ecigReference: ref, name: a.name ?? "", price, categoryId: catId, brandId, supplierId });
+      productCreates.push({ ecigReference: ref, name: a.name ?? "", price, categoryId: catId, brandId, supplierId, ean, ecigImageUrl });
       created++;
 
       // Raccogliamo le operazioni estoque per i nuovi (placeholder refIndex).
@@ -122,10 +122,10 @@ export async function fetchProducts(ecigId: number): Promise<{ count: number; cr
   let newIds: number[] = [];
   const mappedInvCreates: Array<{ productId: number; ecigId: number; stock: number }> = [];
   if (productCreates.length) {
-    const createdProducts = await prisma.$transaction(
-      productCreates.map(pc => prisma.product.create({ data: pc as any }))
-    );
-    newIds = createdProducts.map(p => p.id);
+    for (let i = 0; i < productCreates.length; i += CHUNK) {
+      const chunkCreated = await prisma.$transaction(productCreates.slice(i, i + CHUNK).map(pc => prisma.product.create({ data: { ecigReference: pc.ecigReference, name: pc.name, price: Prisma.Decimal(`${pc.price.toFixed(2)}`), categoryId: pc.categoryId ?? undefined, brandId: pc.brandId ?? undefined, supplierId: pc.supplierId ?? undefined, ean: pc.ean ?? undefined, ecigImageUrl: (pc.ecigImageUrl || "") } })));
+      newIds.push(...chunkCreated.map(p => p.id));
+    }
 
     // Mappiamo refIndex → productId per le operazioni estoque dei prodotti nuovi.
     for (const c of invCreates) {
@@ -139,22 +139,37 @@ export async function fetchProducts(ecigId: number): Promise<{ count: number; cr
     }
   }
 
-  // BATTUZIONE 2: aggiorna prodotti con $transaction.
+  // BATTUZIONE 2: aggiorna prodotti, a blocchi di N (evita il timeout di 5s del transaction su MariaDB adapter).
   if (productUpdates.length) {
-    await prisma.$transaction(
-      productUpdates.map(pu => prisma.product.update({ where: { id: pu.id }, data: pu as any }))
-    );
+    for (let i = 0; i < productUpdates.length; i += CHUNK) {
+      await prisma.$transaction(productUpdates.slice(i, i + CHUNK).map(pu => prisma.product.update({ where: { id: pu.id }, data: { name: pu.name, price: Prisma.Decimal(`${pu.price.toFixed(2)}`), categoryId: pu.categoryId ?? undefined, brandId: pu.brandId ?? undefined, supplierId: pu.supplierId ?? undefined, ean: pu.ean ?? undefined, ecigImageUrl: (pu.ecigImageUrl || "") } })));
+    }
   }
 
-  // BATTUZIONE 3: estoque batch (crea + aggiorna).
+  // BATTUZIONE 3: estoque batch (crea nuovi + aggiorna/esistenti con upsert), a blocchi di N.
   if (mappedInvCreates.length) {
-    await prisma.$transaction(mappedInvCreates.map(c => prisma.storeInventory.create({ data: c as any })));
+    for (let i = 0; i < mappedInvCreates.length; i += CHUNK) {
+      await prisma.$transaction(mappedInvCreates.slice(i, i + CHUNK).map(c => prisma.storeInventory.create({ data: c as any })));
+    }
   }
   if (invUpdates.length) {
-    await prisma.$transaction(invUpdates.map(u => prisma.storeInventory.update({ where: { productId_ecigId: { productId: u.productId, ecigId: u.ecigId } }, data: { stock: u.stock as number } })));
+    // StoreInventory non ha auto-increment: usa findFirst + update (solo nome chiave composita, nessun id scalare).
+    for (let i = 0; i < invUpdates.length; i += CHUNK) {
+      const chunk = invUpdates.slice(i, i + CHUNK);
+      await prisma.$transaction(async (tx) => {
+        for (const u of chunk) {
+          const existing = await tx.storeInventory.findFirst({ where: { productId: u.productId, ecigId: u.ecigId } });
+          if (existing) {
+            await tx.storeInventory.update({ where: { productId_ecigId: { productId: u.productId, ecigId: u.ecigId } }, data: { stock: u.stock } });
+          } else {
+            await tx.storeInventory.create({ data: { productId: u.productId, ecigId: u.ecigId, stock: u.stock } });
+          }
+        }
+      });
+    }
   }
 
-  return { count: articoli.length, created, updated, debug: { url, status, bodyPreview } };
+  return { count: articles.length, created, updated, debug: { url, status, bodyPreview, articles: debugArticles } };
 }
 
 /** Aggiorna solo le giacenze (non crea prodotti). */

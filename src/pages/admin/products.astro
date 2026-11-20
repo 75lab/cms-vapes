@@ -103,6 +103,26 @@ if (request.method === "POST") {
     return new Response(null, { status: 303, headers: { Location: "/admin/products" } });
   }
 
+  const supplierDeleteId = String(fd.get("supplierDeleteId") ?? "").trim();
+  if (supplierDeleteId) {
+    try { await prisma.supplier.delete({ where: { id: Number(supplierDeleteId) } }); } catch {}
+    return new Response(null, { status: 303, headers: { Location: "/admin/products" } });
+  }
+
+  const supplierEditId = String(fd.get("supplierEditId") ?? "").trim();
+  const supplierNameVal = (fd.get("supplierName") ?? "").toString().trim();
+  if (supplierEditId || supplierNameVal) {
+    if (!supplierNameVal) {
+      return new Response(JSON.stringify({ error: "Nome fornitore obbligatorio" }), { status: 400 });
+    }
+    if (supplierEditId) {
+      await prisma.supplier.update({ where: { id: Number(supplierEditId) }, data: { name: supplierNameVal, slug: slugify(supplierNameVal) } });
+    } else {
+      await prisma.supplier.create({ data: { name: supplierNameVal, slug: slugify(supplierNameVal) } });
+    }
+    return new Response(null, { status: 303, headers: { Location: '/admin/products' } });
+  }
+
   const editId = String(fd.get("editId") ?? "").trim();
   const deleteId = String(fd.get("deleteId") ?? "").trim();
   const name = (fd.get("name") ?? "").toString().trim();
@@ -116,6 +136,8 @@ if (request.method === "POST") {
   const minStock = Number(fd.get("minStock")) || 0;
   const eanVal = (fd.get("ean") ?? "").toString().trim();
   const ecigImageUrlVal = (fd.get("ecigImageUrl") ?? "").toString().trim();
+  const supplierIdRaw = String(fd.get("supplierId") ?? "").trim();
+  const supplierId = supplierIdRaw ? Number(supplierIdRaw) : null;
 
   // Super admin: può scegliere lo store. Admin single: il proprio store (non modificabile).
   const isSuper = auth.role === "SUPERADMIN";
@@ -152,7 +174,7 @@ if (request.method === "POST") {
     const where = isSuper ? { id } : { id, storeId: myStoreId };
     await prisma.product.update({
       where,
-      data: { name, description, price, imageUrl: imageUrl || null, category: categoryId ? { connect: { id: categoryId } } : {}, brand: brandId ? { connect: { id: brandId } } : {}, store: myStoreId ? { connect: { id: myStoreId } } : {}, minStock, ean: eanVal || null, ecigImageUrl: ecigImageUrlVal || null },
+      data: { name, description, price, imageUrl: imageUrl || null, category: categoryId ? { connect: { id: categoryId } } : {}, brand: brandId ? { connect: { id: brandId } } : {}, store: myStoreId ? { connect: { id: myStoreId } } : {}, supplier: supplierId ? { connect: { id: supplierId } } : {}, minStock, ean: eanVal || null, ecigImageUrl: ecigImageUrlVal || null },
     });
 
     // Salva la giacenza per-store.
@@ -167,7 +189,7 @@ if (request.method === "POST") {
   }
 
   const newProduct = await prisma.product.create({
-    data: { name, description, price, imageUrl: imageUrl || null, category: categoryId ? { connect: { id: categoryId } } : {}, brand: brandId ? { connect: { id: brandId } } : {}, store: myStoreId ? { connect: { id: myStoreId } } : {}, minStock, ean: eanVal || null, ecigImageUrl: ecigImageUrlVal || null },
+    data: { name, description, price, imageUrl: imageUrl || null, category: categoryId ? { connect: { id: categoryId } } : {}, brand: brandId ? { connect: { id: brandId } } : {}, store: myStoreId ? { connect: { id: myStoreId } } : {}, supplier: supplierId ? { connect: { id: supplierId } } : {}, minStock, ean: eanVal || null, ecigImageUrl: ecigImageUrlVal || null },
   });
 
   // Salva la giacenza per-store: tutti i campi "stock-<ecigId>" dal form.
@@ -185,11 +207,12 @@ if (request.method === "POST") {
 const isSuper = auth.role === "SUPERADMIN";
 // Prodotti/ordini di un admin single limitati al proprio store.
 const ordersProductWhere = isSuper ? {} : { product: { storeId: auth.storeId } };
-const [products, categories, brands, stores, userCount, orders] = await Promise.all([
+const [products, categories, brands, stores, suppliers, userCount, orders] = await Promise.all([
   prisma.product.findMany({ where: productWhere(auth), include: { category: true, store: true, inventory: true } }),
   prisma.category.findMany(),
   prisma.brand.findMany({ orderBy: { name: "asc" } }),
   prisma.store.findMany({ orderBy: { name: "asc" } }),
+  prisma.supplier.findMany({ orderBy: { name: "asc" } }),
   prisma.user.count({ where: customerWhere(auth) }),
   prisma.order.findMany({
     where: { items: { some: ordersProductWhere } },
@@ -204,6 +227,16 @@ const lowStock = products.filter((p) => {
   return (inv?.stock ?? 0) <= 5;
 });
 const recentOrders = orders.slice(0, 6);
+
+// Paginazione prodotti: 20 per pagina.
+const PAGE_SIZE = 20;
+const pageRaw = url.searchParams.get("page");
+const pageNum = Math.max(1, Number(pageRaw) || 1);
+
+// Solo i prodotti per la pagina corrente (usati nel render della tabella).
+const totalProducts = products.length;
+const totalPages = Math.max(1, Math.ceil(totalProducts / PAGE_SIZE));
+const pagedProducts = products.slice((pageNum - 1) * PAGE_SIZE, pageNum * PAGE_SIZE);
 
 // Vendite per categoria (valore = prezzo * quantità per ogni articolo).
 const categorySales = new Map<string, number>();
@@ -265,12 +298,23 @@ let categoryModalOpen = false;
 // --- Marchi: stato della modale (?brandEdit= apre la modale).
 let editingBrand = null;
 let brandModalOpen = false;
+// --- Fornitori: stato della modale (?supplierEdit= apre la modale).
+let editingSupplier = null;
+let supplierModalOpen = false;
 const STORE_ID = Number(process.env.STORE_ID ?? "166");
 
 if (editCatRaw != null) {
   categoryModalOpen = true;
   if (editCatRaw) {
     editingCategory = await prisma.category.findUnique({ where: { id: Number(editCatRaw) } });
+  }
+}
+
+const editSupRaw = url.searchParams.get("editSup");
+if (editSupRaw != null) {
+  supplierModalOpen = true;
+  if (editSupRaw) {
+    editingSupplier = await prisma.supplier.findUnique({ where: { id: Number(editSupRaw) } });
   }
 }
 ---
@@ -379,7 +423,6 @@ if (editCatRaw != null) {
     {/* Form rapido crea/modifica prodotto: toggle per nascondere/mostrare */}
     <details id="newProductForm" class="rounded-xl border border-slate-200 px-4 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900" open={!!editing}>
       <summary class="cursor-pointer text-xs font-semibold text-slate-600 select-none dark:text-slate-300">
-        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="inline mr-1"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
         {editing ? `Modifica prodotto #${editing.id}` : "Nuovo prodotto"}
       </summary>
       <form method="post" action="/admin/products">
@@ -390,7 +433,7 @@ if (editCatRaw != null) {
           <input type="number" name="minStock" required value={editing ? String(editing.minStock ?? 0) : "0"} placeholder="Min. stock *" class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
         </div>
 
-        <div class="grid grid-cols-4 gap-2 mt-3">
+        <div class="grid grid-cols-5 gap-2 mt-3">
           <select name="categoryId" class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm font-medium text-slate-700 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white" style="box-sizing:border-box;">
             <option value="">— categoria —</option>
             {categories.map((c) => <option value={String(c.id)} selected={editing && editing.categoryId === c.id}>{c.name}</option>)}
@@ -398,6 +441,10 @@ if (editCatRaw != null) {
           <select name="brandId" class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm font-medium text-slate-700 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white" style="box-sizing:border-box;">
             <option value="">— marca —</option>
             {brands.map((b) => <option value={String(b.id)} selected={editing && editing.brandId === b.id}>{b.name}</option>)}
+          </select>
+          <select name="supplierId" class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm font-medium text-slate-700 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white" style="box-sizing:border-box;">
+            <option value="">— fornitore —</option>
+            {suppliers.map((s) => <option value={String(s.id)} selected={editing && editing.supplierId === s.id}>{s.name}</option>)}
           </select>
           <input type="text" name="ean" value={editing ? (editing.ean ?? "") : ""} placeholder="EAN (es. 6958947142991)" class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
           <input type="text" name="ecigImageUrl" value={editing ? (editing.ecigImageUrl ?? "") : ""} placeholder="URL immagine ECIG360" class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
@@ -433,6 +480,7 @@ if (editCatRaw != null) {
         <input id="ricercaProdotti" type="search" placeholder="Cerca per nome, id o categoria…" class="w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
       </div>
 
+    <div id="normalTable" class="overflow-x-auto rounded-xl border border-slate-200 px-4 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900">
       <table class="w-full text-left text-xs">
         <thead>
           <tr class="border-b border-slate-200 font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
@@ -451,12 +499,12 @@ if (editCatRaw != null) {
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
-          {products.map((p) => {
+          {pagedProducts.map((p) => {
             const inv = invPerProduct.get(p.id);
             if (!inv) return null;
             const currentStock = inv.byStore[String(currentStoreEcigId)] ?? -1;  // -1 = nessun entry
             return (
-              <tr class={(currentStock >= 0 && currentStock <= (p.minStock ?? 0)) ? "bg-red-50/60 dark:bg-red-900/20" : ""} data-search={`${p.id} ${(p.name).toLowerCase()} ${((p.category?.name) ?? '').toLowerCase()}`}>
+              <tr class={(currentStock >= 0 && currentStock <= (p.minStock ?? 0)) ? "bg-red-50/60 dark:bg-red-900/20" : ""} data-search={`${p.id} ${(p.name).toLowerCase()} ${((p.category?.name) ?? '').toLowerCase()} ${(p.ecigReference || '').toLowerCase()} ${(p.ean || '').toLowerCase()}`}>
                 <td class="px-3 py-1.5 text-[.65rem] font-mono text-slate-400 dark:text-slate-500">{p.id}</td>
                 <td class="px-3 py-1.5 font-medium text-slate-800 max-w-[240px] truncate dark:text-slate-300">{p.name}</td>
                 <td class="px-3 py-1.5 text-slate-500 dark:text-slate-400">{p.category?.name ?? "—"}</td>
@@ -498,15 +546,56 @@ if (editCatRaw != null) {
             );
           })}
         </tbody>
+
       </table>
     </div>
+    </div>
 
+    {/* Paginazione (dopo tabella prodotti) */}
+    <div class="mt-3 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+      <span>{totalProducts} prodotti · pagina {pageNum} di {totalPages}</span>
+      <div class="flex gap-2">
+        {pageNum > 1 && (
+          <a href={`?page=${pageNum - 1}`} class="rounded border px-3 py-1 text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700">Prec</a>
+        )}
+        {pageNum < totalPages && (
+          <a href={`?page=${pageNum + 1}`} class="rounded border px-3 py-1 text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700">Succ</a>
+        )}
+      </div>
+    </div>
+
+    {/* Risultati ricerca (nascosti di default) */}
+    <div id="searchResults" style="display:none;" class="mt-4 overflow-x-auto rounded-xl border border-blue-300 px-4 py-[1.15rem] transition dark:border-blue-600/40">
+      <table class="w-full text-left text-xs" id="searchTable">
+        <thead>
+          <tr class="border-b border-slate-200 font-semibold uppercase tracking-wide text-blue-600 dark:text-blue-400">
+            <th class="px-3 py-2 w-12">#</th>
+            <th class="px-3 py-2">Prodotto</th>
+            <th class="px-3 py-2">Categoria</th>
+            <th class="px-3 py-2 text-right">Prezzo</th>
+            {isSuper ? null : (
+              <th class="px-3 py-2 text-right">Giacenza</th>
+            )}
+            {stores.map((s) => (
+              <th class="px-3 py-2 text-right" title={s.name}>{s.name.slice(0, 6)}…</th>
+            ))}
+            <th class="px-3 py-2 text-right">Totale</th>
+            <th class="px-3 py-2 w-24">Azioni</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 dark:divide-slate-700" id="searchBody"></tbody>
+      </table>
+
+      <div class="mt-3 flex items-center justify-between text-xs text-blue-600 dark:text-blue-400">
+        <span id="searchPageInfo" class="font-medium">—</span>
+        <div id="searchPagination" class="flex gap-2"></div>
+      </div>
+    </div>
     {/* Categorie (invariato) */}
     <div class="mt-4 rounded-xl border border-slate-200 px-4 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900">
       <div class="mb-3 flex items-center justify-between">
         <h2 class="text-xs font-semibold text-slate-600 dark:text-slate-300">Categorie</h2>
         <button type="button" class="rounded-md bg-violet-600 px-2.5 py-[5px] text-xs font-semibold text-white transition hover:bg-violet-700" onclick="openCategoryModal()" aria-label="Nuova categoria">
-          <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
           Nuova
         </button>
       </div>
@@ -564,6 +653,54 @@ if (editCatRaw != null) {
 </div>
 
 
+
+{/* Fornitori — fuori da isSuper, visibile a tutti */}
+<div class="mt-4 rounded-xl border border-slate-200 px-4 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900">
+  <div class="mb-3 flex items-center justify-between">
+    <h2 class="text-xs font-semibold text-slate-600 dark:text-slate-300">Fornitori</h2>
+    <button type="button" class="rounded-md bg-violet-600 px-2.5 py-[5px] text-xs font-semibold text-white transition hover:bg-violet-700" onclick="openSupplierModal()" aria-label="Nuovo fornitore">
+      Nuova
+    </button>
+  </div>
+{suppliers.length === 0 ? (
+<p class="text-xs text-slate-500 dark:text-slate-400">Nessun fornitore.</p>
+) : (
+<div class="flex flex-wrap gap-2">
+  {suppliers.map((s) => (
+    <span class="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-[4px] text-xs font-medium text-slate-600 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300">
+      <span>{s.name}</span>
+      <span class="rounded-full bg-slate-200 dark:bg-slate-600 px-1.5 py-[1px] text-[.6rem] font-semibold text-slate-500 dark:text-slate-400">{products.filter(p => p.supplierId === s.id).length}</span>
+      <button type="button" data-action="editSupplier" data-id={String(s.id)} data-name={s.name} class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200" aria-label="Modifica fornitore">
+        <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+      </button>
+      <form method="post" action="/admin/products">
+        <input type="hidden" name="supplierDeleteId" value={String(s.id)} />
+        <button class="text-slate-400 hover:text-red-600 dark:hover:text-red-400" type="submit" aria-label="Elimina fornitore">
+          <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        </button>
+      </form>
+    </span>
+  ))}
+</div>
+)}
+</div>
+
+{/* Modale fornitore (inserimento / modifica) */}
+<div id="supplierModal" class={"fixed inset-0 z-50 items-center justify-center bg-slate-900/50 backdrop-blur-sm" + (supplierModalOpen ? " flex" : " hidden")}>
+  <div class="relative w-full max-w-md rounded-2xl p-4 shadow-2xl sm:m-4">
+    <button type="button" class="absolute right-3 top-2 text-lg text-slate-400 hover:text-slate-600" onclick="closeSupplierModal()">×</button>
+    <h3 class="mb-3 text-base font-semibold text-slate-800 dark:text-white">{editingSupplier ? "Modifica fornitore" : "Nuovo fornitore"}</h3>
+    <form method="post" action="/admin/products">
+      <input type="hidden" id="supplierEditIdInput" name="supplierEditId" value={editingSupplier ? String(editingSupplier.id) : ""} />
+      <label class="block text-xs font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Nome</label>
+      <input type="text" id="supplierNameInput" name="supplierName" value={editingSupplier ? editingSupplier.name : ""} required class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
+      <button type="submit" class="mt-3 w-full rounded-lg bg-violet-600 px-3 py-[7px] text-xs font-semibold text-white transition hover:bg-violet-700" aria-label="Salva fornitore">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>
+      </button>
+    </form>
+  </div>
+</div>
+
 {/* Modale categoria (inserimento / modifica) */}
 <div id="categoryModal" class={"fixed inset-0 z-50 items-center justify-center bg-slate-900/50 backdrop-blur-sm" + (categoryModalOpen ? " flex" : " hidden")}>
   <div class="relative w-full max-w-md rounded-2xl p-4 shadow-2xl sm:m-4">
@@ -586,7 +723,7 @@ if (editCatRaw != null) {
     <button type="button" class="absolute right-3 top-2 text-lg text-slate-400 hover:text-slate-600" onclick="closeBrandModal()">×</button>
     <h3 class="mb-3 text-base font-semibold text-slate-800 dark:text-white">{editingBrand ? "Modifica marca" : "Nuova marca"}</h3>
     <form method="post" action="/admin/products">
-      <input type="hidden" id="brandEditIdInput" name="brandEditId" value={""} />
+      <input type="hidden" id="brandEditIdInput" name="brandEditId" value={editingBrand ? String(editingBrand.id) : ""} />
       <label class="block text-xs font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Nome</label>
       <input type="text" id="brandNameInput" name="brandName" required class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
       <button type="submit" class="mt-3 w-full rounded-lg bg-violet-600 px-3 py-[7px] text-xs font-semibold text-white transition hover:bg-violet-700" aria-label="Salva marca">
@@ -602,6 +739,11 @@ if (editCatRaw != null) {
   <input type="hidden" name="deleteBrandId" value="" />
 </form>
 
+<!-- Form nascosto per eliminare fornitore (usato da JS event delegation) -->
+<form id="deleteSupplierForm" method="post" action="/admin/products" style="display:none;">
+  <input type="hidden" name="supplierDeleteId" value="" />
+</form>
+
 <style>
   /* Modale: display gestito via class flex/hidden + toggle JS (open/close). */
   details > summary::-webkit-details-marker { display: none; }
@@ -609,7 +751,11 @@ if (editCatRaw != null) {
 
 <div id="store-id" data-store-id={String(STORE_ID)}></div>
 
-<script is:inline>
+
+  {/* Dati nascosti per il JS di rendering ricerca (stores + isSuper flag) */}
+  <div id="searchStoresData" style="display:none">${JSON.stringify(stores.map(s => ({ ecigId: s.ecigId, id: s.id })))}</div>
+  <div id="searchIsSuperData" style="display:none">${String(isSuper)}</div>
+  <script is:inline>
   const SYNC_STORE_ID = Number(document.getElementById('store-id')?.dataset.storeId ?? 166);
 
   /* --- Event delegation (edit / delete per marche e categorie) --- */
@@ -621,6 +767,9 @@ if (editCatRaw != null) {
     if (action === 'editCategory') { window.editCategory(id, btn.dataset.name); }
     else if (action === 'editBrand') { window.editBrand(id, btn.dataset.name); }
     else if (action === 'deleteBrand') { deleteBrand(id); }
+    else if (action === 'editSupplier') { window.editSupplier(id, btn.dataset.name); }
+    else if (action === 'deleteSupplier') { deleteSupplier(id); }
+    else if (action === 'deleteCategory') { /* già gestito dal <form> inline */ }
   });
 
   function deleteBrand(id) {
@@ -665,17 +814,161 @@ if (editCatRaw != null) {
   window.syncProducts = syncProducts;
   window.syncStock = syncStock;
 
-  /* --- Ricerca full text su prodotti (nome, id, categoria) --- */
+  /* --- Ricerca AJAX: chiama /api/search-products e sostituisce il tbody.
+     Quando la ricerca è vuota, si ritorna alla tabella server-rendered normale. --- */
+  let _searchTimer = null;
+  const PAGE_SIZE = 20;
+
+  let _searchPage = 1;
+  const isSuper = window._searchIsSuper !== undefined ? window._searchIsSuper : false;
+
   const searchInput = document.getElementById('ricercaProdotti');
   if (searchInput) {
-    const rows = Array.from(document.querySelectorAll('tbody tr'));
     searchInput.addEventListener('input', () => {
-      const q = searchInput.value.trim().toLowerCase();
-      rows.forEach((tr) => {
-        tr.style.display = (q && !(tr.dataset.search ?? '').includes(q)) ? 'none' : '';
-      });
+      clearTimeout(_searchTimer);
+      const q = searchInput.value.trim();
+
+      if (!q) {
+        const normalTable = document.getElementById('normalTable');
+        const sr = document.getElementById('searchResults');
+        if (sr) sr.style.display = 'none';
+        _doShowNormal();
+        return;
+      }
+
+      _searchPage = 1;
+
+      _searchTimer = setTimeout(async () => {
+        try {
+          const res = await fetch(`/api/search-products?q=${encodeURIComponent(q)}&page=1`);
+          const data = await res.json();
+
+          if (data.success) {
+            renderSearchResults(data.products, data.pagination, data.stores || [], data.currentEcigId ?? null);
+            const sr = document.getElementById('searchResults');
+            if (sr) sr.style.display = '';
+            const normalTable = document.getElementById('normalTable');
+            if (normalTable) normalTable.style.display = 'none';
+          } else {
+            alert(data.error ?? 'Errore di ricerca');
+            if (searchInput) searchInput.value = '';
+          }
+        } catch (e) {
+          const text = await e?.response?.text?.() || String(e);
+          alert(`Errore di rete:\n\n${text.slice(0, 300)}`);
+          if (searchInput) searchInput.value = '';
+        }
+      }, 300);
     });
+
+    const savedQ = sessionStorage.getItem('_searchQ');
+    if (savedQ) {
+      searchInput.value = savedQ;
+      const savedPage = Number(sessionStorage.getItem('_searchPage')) || 1;
+      loadSearchPage(savedPage, savedQ);
+    }
   }
+
+  function _doShowNormal() {
+    const normalTable = document.getElementById('normalTable');
+    if (normalTable) normalTable.style.display = '';
+  }
+
+  async function loadSearchPage(page, q) {
+    try {
+      const res = await fetch(`/api/search-products?q=${encodeURIComponent(q)}&page=${page}`);
+      const data = await res.json();
+      if (data.success) {
+        renderSearchResults(data.products, data.pagination, data.stores || [], data.currentEcigId ?? null);
+        const sr = document.getElementById('searchResults');
+        if (sr) sr.style.display = '';
+      } else {
+        alert(data.error ?? 'Errore di ricerca');
+      }
+    } catch (e) { alert('Errore di rete: ' + e); }
+  }
+
+  function renderSearchResults(products, pagination, stores, currentEcigId) {
+    const tbody = document.getElementById('searchBody');
+    if (!tbody) return;
+
+    const fmt = (p) => { const n = Number(p); return Number.isFinite(n) ? n.toFixed(2) : String(p); };
+    const storedValues = (stores && stores.length > 0) ? stores : window._searchStores;
+
+    let html = '';
+    if (products.length === 0) {
+      const colspan = (isSuper || currentEcigId == null) ? (4 + storedValues.length + 2) : (5 + storedValues.length + 2);
+      html = `<tr><td colspan="${colspan}" class="py-6 text-center text-slate-500 dark:text-slate-400">Nessun prodotto trovato.</td></tr>`;
+    } else {
+      for (const p of products) {
+        const invMap = Object.fromEntries((p.inventory || []).map(i => [String(i.ecigId), i.stock]));
+        let total = 0, curStock = -1;
+        for (const s of storedValues) { const v = invMap[String(s.ecigId)] ?? 0; total += v; }
+
+        const id = p.id || 0;
+        const curEcigId = !isSuper ? (currentEcigId ?? -1) : -1;
+        curStock = invMap[String(curEcigId)] ?? -1;
+
+        const rowClass = !isSuper && curStock >= 0 && curStock <= (p.minStock ?? 0)
+          ? 'bg-red-50/60 dark:bg-red-900/20' : '';
+
+        html += `<tr class="${rowClass}">
+          <td class="px-3 py-1.5 text-[.65rem] font-mono text-slate-400 dark:text-slate-500">${id}</td>
+          <td class="px-3 py-1.5 font-medium text-slate-800 max-w-[240px] truncate dark:text-slate-300">${p.name}</td>
+          <td class="px-3 py-1.5 text-slate-500 dark:text-slate-400">${p.category?.name ?? '—'}</td>
+          <td class="px-3 py-1.5 text-right font-medium text-slate-900 dark:text-white">${fmt(p.price)} €</td>
+          ${!isSuper ? (curStock >= 0 && curStock <= (p.minStock ?? 0)
+            ? `<td class="px-3 py-1.5 text-right"><span class="rounded-full bg-red-100 px-2 py-0.5 text-[.6rem] font-semibold text-red-700 dark:bg-red-900/40 dark:text-red-300">${curStock}</span></td>`
+            : (curStock >= 0 ? `<td class="px-3 py-1.5 text-right"><span class="text-slate-500 dark:text-slate-400">${curStock}</span></td>` : '')
+          ) : ''}
+          ${storedValues.map(s => { const stock = invMap[String(s.ecigId)] ?? 0; return (stock <= (p.minStock ?? 0))
+            ? `<td class="px-3 py-1.5 text-right"><span class="rounded-full bg-red-100 px-2 py-0.5 text-[.6rem] font-semibold text-red-700 dark:bg-red-900/40 dark:text-red-300">${stock}</span></td>`
+            : `<td class="px-3 py-1.5 text-right"><span class="text-slate-500 dark:text-slate-400">${stock}</span></td>`;
+          }).join('')}
+          <td class="px-3 py-1.5 text-right font-semibold">${total}</td>
+          <td class="px-3 py-1.5 whitespace-nowrap">
+            <a href="/admin/products?edit=${id}" class="inline-flex items-center rounded-md bg-slate-100 px-2 py-[3px] text-[.6rem] font-semibold text-slate-600 transition hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-300 dark:hover:bg-slate-600" aria-label="Modifica">
+              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            </a>
+            <form method="post" action="/admin/products" class="inline ml-1">
+              <input type="hidden" name="deleteId" value="${id}" />
+              <button type="submit" class="inline-flex items-center rounded-md bg-red-50 px-[3px] py-[2px] text-xs font-semibold text-red-500 transition hover:bg-red-100 dark:bg-red-900/30 dark:text-red-400" aria-label="Elimina">
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+              </button>
+            </form>
+          </td>
+        </tr>`;
+      }
+    }
+
+    tbody.innerHTML = html;
+
+    const srInfo = document.getElementById('searchPageInfo');
+    if (srInfo) {
+      srInfo.textContent = `${pagination.total} risultati · pagina ${_searchPage}/${pagination.totalPages}`;
+    }
+
+    const paginationEl = document.getElementById('searchPagination');
+    if (paginationEl) {
+      let buttons = '';
+      const totalPages = pagination.totalPages || 1;
+      if (pagination.page > 1) {
+        buttons += `<button onclick="window.__searchGo(${pagination.page - 1})" class="rounded border px-3 py-1 text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700">Prec</button>`;
+      }
+      if (pagination.page < totalPages) {
+        buttons += `<button onclick="window.__searchGo(${pagination.page + 1})" class="rounded border px-3 py-1 text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700">Succ</button>`;
+      }
+      paginationEl.innerHTML = buttons;
+    }
+  }
+
+  window.__searchGo = function(page) {
+    const q = sessionStorage.getItem('_searchQ') || '';
+    _searchPage = page;
+    loadSearchPage(page, q);
+  };
+
+  window.renderSearchResults = renderSearchResults;
 
   function resetProductForm() {
     const details = document.getElementById('newProductForm');
@@ -734,7 +1027,38 @@ if (editCatRaw != null) {
     if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
   }
 
-  window.editCategory = editCategory;
+  /* --- Modale Fornitore (apri/chiudi/modifica) --- */
+  window.editSupplier = function(id, name) {
+    const supIdInput = document.getElementById('supplierEditIdInput');
+    if (supIdInput) { supIdInput.value = String(id); }
+    const nameInput = document.getElementById('supplierNameInput');
+    if (nameInput) { nameInput.value = name ?? ''; }
+    const modal = document.getElementById('supplierModal');
+    if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+  };
+
+  function openSupplierModal() {
+    const supIdInput = document.getElementById('supplierEditIdInput');
+    if (supIdInput) { supIdInput.value = ''; }
+    const nameInput = document.getElementById('supplierNameInput');
+    if (nameInput) { nameInput.value = ''; }
+    const modal = document.getElementById('supplierModal');
+    if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+  }
+
+  function closeSupplierModal() {
+    const modal = document.getElementById('supplierModal');
+    if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+  }
+
+  function deleteSupplier(id) {
+    const f = document.getElementById('deleteSupplierForm');
+    if (!f) return;
+    f.querySelector('[name="supplierDeleteId"]').value = String(id);
+    f.submit();
+  }
+
+  window.editSupplier = editSupplier;
   window.editBrand = editBrand;
 </script>
 

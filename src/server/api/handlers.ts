@@ -198,7 +198,10 @@ export const POST: APIRoute = async (ctx) => {
     if (!apiKey) return Response.json({ success: false, error: "ECIG360_API_KEY non configurata" });
 
     try {
-      const url = `${baseUrl}/collegamenti-esterni/snella/${storeId}`;
+      // Usa il campo ecigId (riferimento esterno ECIG360) dello store, non l'ID interno.
+      const ecigId = (await prisma.store.findUnique({ where: { id: storeId }, select: { ecigId: true } }))?.ecigId ?? 0;
+      if (!ecigId) return Response.json({ success: false, error: `Store ${storeId} non integrato ECIG360 (ecigId 0)` }, { status: 400 });
+      const url = `${baseUrl}/collegamenti-esterni/snella/${ecigId}`;
       const res = await fetch(url, { headers: { Authorization: `Bearer ${apiKey}` } });
       const data = await res.json();
 
@@ -253,7 +256,10 @@ export const POST: APIRoute = async (ctx) => {
     if (!apiKey) return Response.json({ success: false, error: "ECIG360_API_KEY non configurata" });
 
     try {
-      const url = `${baseUrl}/collegamenti-esterni/giacenze/${storeId}`;
+      // Usa il campo ecigId (riferimento esterno ECIG360) dello store, non l'ID interno.
+      const ecigId = (await prisma.store.findUnique({ where: { id: storeId }, select: { ecigId: true } }))?.ecigId ?? 0;
+      if (!ecigId) return Response.json({ success: false, error: `Store ${storeId} non integrato ECIG360 (ecigId 0)` }, { status: 400 });
+      const url = `${baseUrl}/collegamenti-esterni/giacenze/${ecigId}`;
       const res = await fetch(url, { headers: { Authorization: `Bearer ${apiKey}` } });
       const data = await res.json();
 

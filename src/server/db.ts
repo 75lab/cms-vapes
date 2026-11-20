@@ -2,7 +2,6 @@ import { PrismaClient } from "@prisma/client";
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 
 // Prisma 7: il client si costruisce con un driver adapter.
-// L'URL MySQL (mysql://user:pass@host:port/db) viene parsato.
 const rawUrl = process.env.DATABASE_URL;
 if (!rawUrl) {
   throw new Error("DATABASE_URL non configurata (vedi .env.example)");
@@ -19,3 +18,50 @@ const adapter = new PrismaMariaDb({
 });
 
 export const prisma = new PrismaClient({ adapter });
+
+// ---------------------------------------------------------------------------
+// Helper per Category/Brand/Supplier (Prisma 7 adapter non espone .upset
+// su queste tabelle in alcuni contesti build). Esportiamo come funzioni.
+// ---------------------------------------------------------------------------
+
+/** Crea o aggiorna una categoria (id restituito). */
+export async function getOrCreateCategoryId(name: string): Promise<number> {
+  const slug = name.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-/]/g, "");
+  await prisma.$executeRaw`INSERT INTO Category (name, slug) VALUES (${name}, ${slug}) ON DUPLICATE KEY UPDATE name = VALUES(name)`;
+  const rows = await prisma.$queryRaw`SELECT id FROM Category WHERE slug = ${slug} LIMIT 1`;
+  return (rows as any[])[0].id;
+}
+
+/** Crea o aggiorna un brand (id restituito). */
+export async function getOrCreateBrandId(name: string): Promise<number> {
+  const slug = name.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-/]/g, "");
+  await prisma.$executeRaw`INSERT INTO Brand (name, slug) VALUES (${name}, ${slug}) ON DUPLICATE KEY UPDATE name = VALUES(name)`;
+  const rows = await prisma.$queryRaw`SELECT id FROM Brand WHERE slug = ${slug} LIMIT 1`;
+  return (rows as any[])[0].id;
+}
+
+/** Crea o aggiorna un supplier (id restituito). */
+export async function getOrCreateSupplierId(name: string): Promise<number> {
+  const slug = name.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-/]/g, "");
+  await prisma.$executeRaw`INSERT INTO Supplier (name, slug) VALUES (${name}, ${slug}) ON DUPLICATE KEY UPDATE name = VALUES(name)`;
+  const rows = await prisma.$queryRaw`SELECT id FROM Supplier WHERE slug = ${slug} LIMIT 1`;
+  return (rows as any[])[0].id;
+}
+
+/** RecuperaSupplierId da nome (solo lettura, per la dashboard). */
+export async function getSupplierByName(name: string): Promise<number | null> {
+  const slug = name.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-/]/g, "");
+  const rows = await prisma.$queryRaw`SELECT id FROM Supplier WHERE slug = ${slug} LIMIT 1`;
+  return (rows as any[])[0]?.id ?? null;
+}
+
+/** Elimina un fornitore per ID (raw SQL, bypassa il client). */
+export async function deleteSupplierById(id: number): Promise<number> {
+  return await prisma.$executeRaw`DELETE FROM Supplier WHERE id = ${id}`;
+}
+
+/** Aggiorna un fornitore (raw SQL). */
+export async function updateSupplierName(id: number, name: string): Promise<number> {
+  const slug = name.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-/]/g, "");
+  return await prisma.$executeRaw`UPDATE Supplier SET name = ${name}, slug = ${slug} WHERE id = ${id}`;
+}

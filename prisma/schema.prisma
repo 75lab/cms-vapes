@@ -163,7 +163,7 @@ model SyncLog {
   action    String
   status    String   @default("success")
   itemCount Int?
-  error     String?
+  error     String?    @db.Text
   createdAt DateTime @default(now())
   store     Store?   @relation(fields: [storeId], references: [id])
 

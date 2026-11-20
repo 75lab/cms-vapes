@@ -19,18 +19,19 @@ try {
 
   if (!stores.length) return new Response(JSON.stringify({ success: false, error: "Nessuno store con ecigId configurato" }), { status: 400 });
 
-  const details: { storeId: number; name: string; created: number; updated: number; debug?: any }[] = [];
+  const details: { storeId: number; ecigId: number; name: string; created: number; updated: number; debug?: any }[] = [];
 
   for (const store of stores) {
     try {
       const result = await fetchProducts(store.ecigId!);
-      details.push({ storeId: store.id, name: store.name, created: result.created, updated: result.updated, debug: (result as any).debug });
+      details.push({ storeId: store.ecigId ?? 0, ecigId: store.ecigId ?? 0, name: store.name, created: result.created, updated: result.updated, debug: (result as any).debug });
 
       // Log di sincronizzazione
       await prisma.syncLog.create({ data: { storeId: store.id, action: "products", status: "success" as any, itemCount: result.count } });
     } catch (err) {
-      details.push({ storeId: store.id, name: store.name, created: 0, updated: 0, debug: { error: String(err) } });
-      await prisma.syncLog.create({ data: { storeId: store.id, action: "products", status: "error" as any, error: String(err) } });
+      const safeErr = String(err).length > 188 ? String(err).slice(0, 185) + "..." : String(err);
+      details.push({ storeId: store.ecigId ?? 0, ecigId: store.ecigId ?? 0, name: store.name, created: 0, updated: 0, debug: { error: safeErr } });
+      await prisma.syncLog.create({ data: { storeId: store.id, action: "products", status: "error" as any, error: safeErr } });
     }
   }
 

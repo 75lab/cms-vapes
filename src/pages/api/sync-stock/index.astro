@@ -26,7 +26,8 @@ try {
       total += result.count;
       await prisma.syncLog.create({ data: { storeId: store.id, action: "stock", status: "success" as any, itemCount: result.count } });
     } catch (err) {
-      await prisma.syncLog.create({ data: { storeId: store.id, action: "stock", status: "error" as any, error: String(err) } });
+      const safeErr = String(err).length > 188 ? String(err).slice(0, 185) + "..." : String(err);
+      await prisma.syncLog.create({ data: { storeId: store.id, action: "stock", status: "error" as any, error: safeErr } });
     }
   }
 

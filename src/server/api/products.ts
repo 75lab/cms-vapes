@@ -87,11 +87,12 @@ export async function deleteProduct(id: number) {
 // --- Giacenza per-store (StoreInventory) ---
 
 export async function setStock(productId: number, ecigId: number, stock: number) {
-  await prisma.storeInventory.upsert({
-    where: { productId_ecigId: { productId, ecigId } },
-    update: { stock },
-    create: { productId, ecigId, stock },
-  });
+  const existing = await prisma.storeInventory.findFirst({ where: { productId, ecigId } });
+  if (existing) {
+    await prisma.storeInventory.update({ where: { productId, ecigId }, data: { stock } });
+  } else {
+    await prisma.storeInventory.create({ data: { productId, ecigId, stock } });
+  }
 }
 
 export async function getStoreStock(productId: number, ecigId: number): Promise<number> {
