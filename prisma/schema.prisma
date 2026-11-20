@@ -120,14 +120,16 @@ model OrderItem {
 }
 
 model Content {
-  id        Int      @id @default(autoincrement())
+  id        Int         @id @default(autoincrement())
   authorId  Int
+  type      ContentType @default(ARTICLE)
   title     String
-  slug      String   @unique
+  slug      String      @unique
   body      String?
-  published Boolean  @default(false)
-  createdAt DateTime @default(now())
-  author    User     @relation(fields: [authorId], references: [id])
+  published Boolean   @default(false)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  author    User      @relation(fields: [authorId], references: [id])
 
   @@index([authorId], map: "Content_authorId_fkey")
 }
@@ -240,4 +242,9 @@ enum StoreStatus {
   ACTIVE
   MAINTENANCE
   CLOSED
+}
+
+enum ContentType {
+  PAGE
+  ARTICLE
 }

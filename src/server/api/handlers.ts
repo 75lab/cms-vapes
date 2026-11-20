@@ -18,6 +18,7 @@ import {
 } from "./stores.ts";
 import { getTokenFromCookie, isAdmin } from "../auth.ts";
 import { getProfile, updateProfile, getStatus, updatePassword } from "./profilo.ts";
+import { listContent, getContent, createContent, updateContent, deleteContent } from "./content.ts";
 
 // Handler catch-all per /api/*.
 // Un catch-all Astro riconosce solo handler con nome di metodo HTTP (GET/POST/...).
@@ -61,10 +62,33 @@ export const GET: APIRoute = async (ctx) => {
     return Response.json({ customers: await listCustomers(auth) });
   }
 
+  if (path === "/api/content") {
+    const auth = getTokenFromCookie(readCookie(ctx.request));
+    if (!auth || !isAdmin(auth.role)) {
+      return Response.json({ error: "Admin richiesto" }, { status: 403 });
+    }
+    const { searchParams } = ctx.url;
+    return Response.json(
+      await listContent({
+        type: (searchParams.get("type") ?? undefined) as "PAGE" | "ARTICLE" | undefined,
+        published: searchParams.get("published") !== null ? (searchParams.get("published") === "true") : undefined,
+      }),
+    );
+  }
+
   if (path === "/api/profilo") {
     const auth = getTokenFromCookie(readCookie(ctx.request));
     if (!auth) return Response.json({ error: "Non autenticato" }, { status: 401 });
     return Response.json(await getProfile(auth.sub));
+  }
+
+  if (path.startsWith("/api/content/")) {
+    const id = parseId(path, /^\/api\/content\/(\d+)$/);
+    if (id) {
+      const content = await getContent(id);
+      if (!content) return Response.json({ error: "Non trovato" }, { status: 404 });
+      return Response.json(content);
+    }
   }
 
   const id = parseId(path, /^\/api\/products\/(\d+)$/, /^\/api\/stores\/(\d+)$/, /^\/api\/customers\/(\d+)$/);
@@ -120,6 +144,15 @@ export const POST: APIRoute = async (ctx) => {
     }
     const body = await ctx.request.json();
     return Response.json(await createUser(body), { status: 201 });
+  }
+
+  if (path === "/api/content") {
+    const auth = getTokenFromCookie(readCookie(ctx.request));
+    if (!auth || !isAdmin(auth.role)) {
+      return Response.json({ error: "Admin richiesto" }, { status: 403 });
+    }
+    const body = await ctx.request.json();
+    return Response.json(await createContent(auth.sub, body), { status: 201 });
   }
 
   if (path === "/api/sync-negozi") {
@@ -359,6 +392,13 @@ export const PUT: APIRoute = async (ctx) => {
     return Response.json(await updateAdmin(id, body));
   }
 
+  if (path.startsWith("/api/content/")) {
+    const id = parseId(path, /^\/api\/content\/(\d+)$/);
+    if (!id) return Response.json({ error: "Path non valido" }, { status: 400 });
+    const body = await ctx.request.json();
+    return Response.json(await updateContent(id, body));
+  }
+
   const id = parseId(path, /^\/api\/products\/(\d+)$/);
   if (!id) return Response.json({ error: "Path non valido" }, { status: 400 });
   const body = await ctx.request.json();
@@ -400,6 +440,13 @@ export const DELETE: APIRoute = async (ctx) => {
     const id = parseId(path, /^\/api\/users\/(\d+)$/);
     if (!id) return Response.json({ error: "Path non valido" }, { status: 400 });
     await deleteAdmin(id);
+    return Response.json({ ok: true });
+  }
+
+  if (path.startsWith("/api/content/")) {
+    const id = parseId(path, /^\/api\/content\/(\d+)$/);
+    if (!id) return Response.json({ error: "Path non valido" }, { status: 400 });
+    await deleteContent(id);
     return Response.json({ ok: true });
   }
 
