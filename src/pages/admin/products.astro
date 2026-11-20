@@ -551,19 +551,6 @@ if (editSupRaw != null) {
     </div>
     </div>
 
-    {/* Paginazione (dopo tabella prodotti) */}
-    <div class="mt-3 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-      <span>{totalProducts} prodotti · pagina {pageNum} di {totalPages}</span>
-      <div class="flex gap-2">
-        {pageNum > 1 && (
-          <a href={`?page=${pageNum - 1}`} class="rounded border px-3 py-1 text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700">Prec</a>
-        )}
-        {pageNum < totalPages && (
-          <a href={`?page=${pageNum + 1}`} class="rounded border px-3 py-1 text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700">Succ</a>
-        )}
-      </div>
-    </div>
-
     {/* Risultati ricerca (nascosti di default) */}
     <div id="searchResults" style="display:none;" class="mt-4 overflow-x-auto rounded-xl border border-blue-300 px-4 py-[1.15rem] transition dark:border-blue-600/40">
       <table class="w-full text-left text-xs" id="searchTable">
@@ -589,6 +576,19 @@ if (editSupRaw != null) {
       <div class="mt-3 flex items-center justify-between text-xs text-blue-600 dark:text-blue-400">
         <span id="searchPageInfo" class="font-medium">—</span>
         <div id="searchPagination" class="flex gap-2"></div>
+      </div>
+    </div>
+
+    {/* Paginazione (dopo tabella prodotti) */}
+    <div class="mt-3 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+      <span>{totalProducts} prodotti · pagina {pageNum} di {totalPages}</span>
+      <div class="flex gap-2">
+        {pageNum > 1 && (
+          <a href={`?page=${pageNum - 1}`} class="rounded border px-3 py-1 text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700">Prec</a>
+        )}
+        {pageNum < totalPages && (
+          <a href={`?page=${pageNum + 1}`} class="rounded border px-3 py-1 text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700">Succ</a>
+        )}
       </div>
     </div>
     {/* Categorie (invariato) */}
