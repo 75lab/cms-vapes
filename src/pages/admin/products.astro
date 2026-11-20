@@ -851,6 +851,7 @@ if (editSupRaw != null) {
             if (normalTable) normalTable.style.display = 'none';
             const pager = document.getElementById('originalPagination');
             if (pager) pager.style.display = 'none';
+            sessionStorage.setItem('_searchQ', q);
           } else {
             alert(data.error ?? 'Errore di ricerca');
             if (searchInput) searchInput.value = '';
