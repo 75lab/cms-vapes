@@ -833,6 +833,7 @@ if (editSupRaw != null) {
         const sr = document.getElementById('searchResults');
         if (sr) sr.style.display = 'none';
         _doShowNormal();
+        sessionStorage.removeItem('_searchQ');
         return;
       }
 
