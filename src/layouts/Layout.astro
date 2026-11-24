@@ -6,7 +6,7 @@ import type { AuthPayload } from "../server/auth.ts";
 const auth = (Astro.props.auth as AuthPayload | undefined) ?? undefined;
 
 // Saluto con "Ciao, Nome Cognome" (fallback: email).
-const greeting = auth ? [auth.nome, auth.cognome].filter(Boolean).join(" ") || auth.email : "";
+const greeting = auth ? ((auth.nome || "") + " " + (auth.cognome || "").trim() || auth.email) + " (" + (auth.role || "") + ")" : "";
 ---
 
 <!doctype html>
@@ -14,7 +14,7 @@ const greeting = auth ? [auth.nome, auth.cognome].filter(Boolean).join(" ") || a
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>{Astro.props.title ?? "cms-vape"}</title>
+  <title>{Astro.props.title ?? "1.9.VAPES"}</title>
   <style>
     * { box-sizing: border-box; }
     body { font-family: system-ui, sans-serif; margin: 0; color: #1a1a1a; background: #f7f7f8; }
@@ -23,7 +23,7 @@ const greeting = auth ? [auth.nome, auth.cognome].filter(Boolean).join(" ") || a
       header { background: #020617; }
     }
     header { background: #111; color: #fff; padding: 1rem 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .5rem; }
-    header a { color: #fff; text-decoration: none; margin-left: 1rem; }
+    header a { color: #fff; text-decoration: none; }
     main { max-width: 960px; margin: 2rem auto; padding: 0 1.5rem; }
     .card { background: #fff; border-radius: 8px; padding: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,.08); margin-bottom: 1rem; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; }
@@ -94,30 +94,56 @@ const greeting = auth ? [auth.nome, auth.cognome].filter(Boolean).join(" ") || a
       width: 100% !important;
     }
   </style>
+
+  <!-- Lucide icons (backend) -->
+  <script src="https://unpkg.com/lucide@latest" defer></script>
+  <script is:inline>
+    (function () { document.addEventListener('DOMContentLoaded', function () { if (typeof lucide !== 'undefined') lucide.createIcons(); }); })();
+  </script>
+
 </head>
 <body>
   <header>
-    <strong style="font-size:1.2rem">cms-vape</strong>
-    <nav>
-      {auth?.role !== "SUPERADMIN" && <a href="/">Catalogo</a>}
-      {auth && auth.role !== "SUPERADMIN" && <a href="/carrello">Carrello</a>}
+    <img src="/assets/frontend/imgs/logo_web.png" alt="1.9.VAPES" class="w-auto shrink-0 mr-2" style="max-width: 90px;" />
+    <nav class="flex items-center gap-2 text-sm">
+      {auth?.role !== 'SUPERADMIN' && <a href="/" class="flex items-center gap-1"><i data-lucide="store" class="w-4 h-4"></i> Catalogo</a>}
+      {auth && auth.role !== 'SUPERADMIN' && <a href="/carrello" class="flex items-center gap-1"><i data-lucide="shopping-cart" class="w-4 h-4"></i> Carrello</a>}
       {auth ? (
         <>
-          {auth.role === "ADMIN" && <a href="/admin/products">Gestione prodotti</a>}
-          {auth.role === "SUPERADMIN" && (
+          {auth.role === 'ADMIN' && <a href="/admin/products" class="flex items-center gap-1"><i data-lucide="package" class="w-4 h-4"></i> Prodotti</a>}
+          {auth.role === 'SUPERADMIN' && (
             <>
-              <a href="/admin">Dashboard</a>
-              <a href="/admin/users">Amministratori</a>
-              <a href="/admin/customers">Clienti</a>
-              <a href="/admin/stores">Store</a>
-              <a href="/admin/products">Prodotti</a>
-              <a href="/admin/articles">Articoli</a>
-              <a href="/admin/pages">Pagine</a>
-              {auth.role === "SUPERADMIN" && <a href="/admin/sync">Sincronizzazione</a>}
+              <a href="/admin" class="flex items-center gap-1 font-semibold"><i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard</a>
+              <!-- Anagrafiche dropdown -->
+              <details class="dropdown relative">
+                <summary class="flex items-center gap-1 px-2 text-sm font-medium transition cursor-pointer"><i data-lucide="users" class="w-4 h-4"></i> Anagrafiche</summary>
+                <ul class="absolute top-full left-0 bg-white rounded-lg shadow-lg mt-2 py-1 min-w-[180px] z-[9999]">
+                  <li><a href="/admin/users" class="block px-4 py-2 text-sm !text-slate-800 flex items-center gap-1"><i data-lucide="shield-check" class="w-4 h-4"></i> Amministratori</a></li>
+                  <li><a href="/admin/customers" class="block px-4 py-2 text-sm !text-slate-800 flex items-center gap-1"><i data-lucide="user-round" class="w-4 h-4"></i> Clienti</a></li>
+                  <li><a href="/admin/stores" class="block px-4 py-2 text-sm !text-slate-800 flex items-center gap-1"><i data-lucide="building" class="w-4 h-4"></i> Store</a></li>
+                </ul>
+              </details>
+              <a href="/admin/products" class="flex items-center gap-1 font-semibold"><i data-lucide="package" class="w-4 h-4"></i> Prodotti</a>
+              <!-- CMS dropdown -->
+              <details class="dropdown relative">
+                <summary class="flex items-center gap-1 px-2 text-sm font-medium transition cursor-pointer"><i data-lucide="file-text" class="w-4 h-4"></i> CMS</summary>
+                <ul class="absolute top-full left-0 bg-white rounded-lg shadow-lg mt-2 py-1 min-w-[180px] z-[9999]">
+                  <li><a href="/admin/pages" class="block px-4 py-2 text-sm !text-slate-800 flex items-center gap-1"><i data-lucide="file-text" class="w-4 h-4"></i> Pagine</a></li>
+                  <li><a href="/admin/articles" class="block px-4 py-2 text-sm !text-slate-800 flex items-center gap-1"><i data-lucide="newspaper" class="w-4 h-4"></i> Articoli</a></li>
+                </ul>
+              </details>
+              <!-- Settings dropdown -->
+              <details class="dropdown relative">
+                <summary class="flex items-center gap-1 px-2 text-sm font-medium transition cursor-pointer"><i data-lucide="settings" class="w-4 h-4"></i> Settings</summary>
+                <ul class="absolute top-full left-0 bg-white rounded-lg shadow-lg mt-2 py-1 min-w-[180px] z-[9999]">
+                  <li><a href="/admin/sync" class="block px-4 py-2 text-sm !text-slate-800 flex items-center gap-1"><i data-lucide="refresh-cw" class="w-4 h-4"></i> Sincronizzazione</a></li>
+                  <li><a href="/admin/settings" class="block px-4 py-2 text-sm !text-slate-800 flex items-center gap-1"><i data-lucide="settings" class="w-4 h-4"></i> Settings</a></li>
+                </ul>
+              </details>
             </>
           )}
-          {auth.role === "ADMIN" && <a href="/admin/sync">Sincronizzazione</a>}
-          <a href="/profilo">Ciao, {greeting}</a>
+          {auth.role === 'ADMIN' && <a href="/admin/sync" class="flex items-center gap-1"><i data-lucide="refresh-cw" class="w-4 h-4"></i> Sincronizzazione</a>}
+          <a href="/profilo" class="flex items-center gap-1"><i data-lucide="user-round" class="w-4 h-4"></i> Ciao, {greeting}</a>
           <a href="/logout" class="btn secondary">Esci</a>
         </>
       ) : (
@@ -127,13 +153,37 @@ const greeting = auth ? [auth.nome, auth.cognome].filter(Boolean).join(" ") || a
         </>
       )}
     </nav>
+
+    <script is:inline>
+      (function () {
+        const nav = document.querySelector('nav.flex.items-center');
+        if (!nav) return;
+
+        // Chiudi tutte le altre quando ne apro una (già gestito da toggle sui <details>).
+        // Click outside: chiudi tutti i dropdown.
+        document.addEventListener('click', function (e) {
+          if (!nav.contains(e.target)) {
+            nav.querySelectorAll('details').forEach(function (d) { d.removeAttribute('open'); });
+          }
+        }, true);
+
+        // Click su un <details>: chiudi le altre (gestisce anche click su testo del summary).
+        nav.addEventListener('click', function (e) {
+          const target = e.target instanceof Element ? e.target.closest('details') : null;
+          if (!target) return;
+          nav.querySelectorAll('details').forEach(function (d) {
+            if (d !== target) d.removeAttribute('open');
+          });
+        }, true);
+      })();
+    </script>
   </header>
 
   {!auth && (
     <div class="modal-backdrop" id="loginModalBackdrop">
       <div class="modal" id="loginModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
         <button class="modal-close" type="button" aria-label="Chiudi" onclick="window.closeLoginModal()">&times;</button>
-        <div class="modal-brand">cms-vape</div>
+        <div class="modal-brand">1.9.VAPES</div>
         <h2 id="modalTitle">Accedi</h2>
         <p class="modal-sub">Accedi per continuare</p>
         <form id="loginModalForm" class="modal-form">
@@ -150,7 +200,7 @@ const greeting = auth ? [auth.nome, auth.cognome].filter(Boolean).join(" ") || a
     <div class="modal-backdrop" id="registerModalBackdrop">
       <div class="modal" id="registerModal" role="dialog" aria-modal="true" aria-labelledby="registerModalTitle">
         <button class="modal-close" type="button" aria-label="Chiudi" onclick="window.closeRegisterModal()">&times;</button>
-        <div class="modal-brand">cms-vape</div>
+        <div class="modal-brand">1.9.VAPES</div>
         <h2 id="registerModalTitle">Crea account</h2>
         <p class="modal-sub">Registrati per continuare</p>
         <form id="registerModalForm" class="modal-form">
@@ -316,11 +366,11 @@ const greeting = auth ? [auth.nome, auth.cognome].filter(Boolean).join(" ") || a
   </script>
 
 <script>
-  /* Footer iniettato client-side: non appare mai nell'HTML SSR (niente "© cms-vape" prima del contenuto). */
+  /* Footer iniettato client-side: non appare mai nell'HTML SSR (niente "© 1.9.VAPES" prima del contenuto). */
   document.addEventListener('DOMContentLoaded', function() {
     var f = document.createElement('footer');
     f.className = 'text-center py-8 text-sm text-slate-500';
-    f.textContent = '© cms-vape';
+    f.textContent = '© 1.9.VAPES';
     document.body.appendChild(f);
   });
 </script>

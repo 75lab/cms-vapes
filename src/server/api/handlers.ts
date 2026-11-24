@@ -54,6 +54,11 @@ export const GET: APIRoute = async (ctx) => {
     return Response.json({ stores: await listStores() });
   }
 
+  // Endpoint pubblico per la registrazione (nessuna autenticazione richiesta).
+  if (path === "/api/public-stores") {
+    return Response.json(await listStores());
+  }
+
   if (path === "/api/customers") {
     const auth = getTokenFromCookie(readCookie(ctx.request));
     if (!auth || !isAdmin(auth.role)) {

@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vapor Pro X1 — Box Mod | 1.9.VAPES</title>
+  <meta name="description" content="Vapor Pro X1 — box mod regolabile fino a 80W, batteria ricaricabile da 2300mAh e compatibilità con coils ripiegabili. Acquista presso i punti vendita 1.9.VAPES in Sicilia: Cinisi, Castelvetrano e Mazara del Vallo." />
+  <meta name="robots" content="index,follow">
+  <link rel="canonical" href="./product.html" />
+
+  <!-- Open Graph / Social -->
+  <meta property="og:site_name" content="1.9.VAPES">
+  <meta property="og:title" content="Vapor Pro X1 — Box Mod | 1.9.VAPES">
+  <meta property="og:description" content="Box mod regolabile fino a 80W, batteria rechargeable. Acquista presso i nostri punti vendita in Sicilia." />
+  <meta property="og:type" content="product">
+  <meta property="og:url" content="./product.html">
+  <meta property="og:image" content="./imgs/horwin-e-cigarette-668452_1920.jpg">
+  <meta property="product:price:amount" content="89,90">
+  <meta property="product:price:currency" content="EUR">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              yellow: '#FACC15',
+              gold: '#EAB308',
+              dark: '#0A0A0A',
+              black: '#050505',
+            },
+          },
+          fontFamily: {
+            display: ['"Bebas Neue"', 'sans-serif'],
+            body: ['Inter', 'sans-serif'],
+          },
+          keyframes: {
+            fade: { '0%': { opacity: 0 }, '100%': { opacity: 1 } },
+            rise: { '0%': { opacity: 0, transform: 'translateY(18px)' }, '100%': { opacity: 1, transform: 'translateY(0)' } },
+            float: { '0%,100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-12px)' } },
+          },
+          animation: {
+            fade: 'fade .6s ease both',
+            rise: 'rise .7s cubic-bezier(.2,.8,.2,1) both',
+            float: 'float 6s ease-in-out infinite',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    html { font-family: 'Inter', sans-serif; }
+    .font-display { font-family: 'Bebas Neue', sans-serif; letter-spacing: 0.02em; }
+    .glass { background: rgba(10,10,10,0.6); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+    .text-gradient { background: linear-gradient(90deg,#FACC15,#FDE68A); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .swatch-active { box-shadow: 0 0 0 2px #FACC15, 0 0 0 4px #0A0A0A; }
+    .tab-panel[hidden] { display: none; }
+
+    @keyframes slideInRight {
+      from { transform: translateX(64px); }
+      to   { transform: translateX(0); }
+    }
+  </style>
+</head>
+
+<body class="bg-brand-dark text-white font-body antialiased">
+
+  <!-- Salta al contenuto — accessibilità tastiera: nascosto, visibile solo in focus -->
+  <a href="#main-content" class="fixed top-0 left-4 z-[70] m-0 flex items-center gap-2 rounded-b-lg bg-brand-yellow text-brand-black font-semibold text-sm px-4 py-3 shadow-lg -translate-y-full opacity-0 pointer-events-none transition-all duration-200 focus:translate-y-0 focus:opacity-100 focus:pointer-events-auto">
+    <i data-lucide="arrow-down" class="w-4 h-4"></i> Salta al contenuto
+  </a>
+
+  <!-- ===================== TOP BAR ===================== -->
+  <div class="bg-brand-yellow text-brand-black">
+    <div class="max-w-7xl mx-auto px-4 py-2 flex items-center justify-between text-xs sm:text-sm font-medium">
+      <span class="flex items-center gap-2"><i data-lucide="phone" class="w-4 h-4"></i> +39 02 1234 5678</span>
+      <span class="hidden sm:flex items-center gap-2"><i data-lucide="store" class="w-4 h-4"></i> Prenotazione online e ritiro in negozio</span>
+      <span class="flex items-center gap-2"><i data-lucide="map-pin" class="w-4 h-4"></i> 3 punti vendita</span>
+    </div>
+  </div>
+
+  <!-- ===================== NAVBAR ===================== -->
+  <header id="navbar" class="sticky top-0 z-50 transition-all duration-300 glass border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 h-16 sm:h-20 flex items-center justify-between">
+      <a href="./index.html" class="flex items-center gap-2" aria-label="1.9.VAPES — Home">
+        <img src="./imgs/logo_web.png" alt="1.9.VAPES" class="h-10 sm:h-12 w-auto" />
+      </a>
+
+      <nav class="hidden lg:flex items-center gap-8 text-sm font-medium" aria-label="Navigazione principale">
+        <a href="./index.html#offerte" class="hover:text-brand-yellow transition-colors">Offerte</a>
+        <a href="./prodotti.html" class="hover:text-brand-yellow transition-colors">Prodotti</a>
+        <a href="#punti-vendita" class="hover:text-brand-yellow transition-colors">Punti de Vendita</a>
+        <a href="./index.html#chi-siamo" class="hover:text-brand-yellow transition-colors">Chi Siamo</a>
+      </nav>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button aria-label="Cerca" class="h-10 w-10 inline-flex items-center justify-center hover:bg-white/10 rounded-full transition-colors">
+          <i data-lucide="search" class="w-5 h-5"></i>
+        </button>
+        <a href="./carrello.html" aria-label="Prenotazioni, 2 prodotti" class="inline-flex h-10 items-center gap-2 bg-brand-yellow text-brand-black font-semibold rounded-full hover:bg-brand-gold transition-colors px-3 sm:px-4 text-sm">
+          <i data-lucide="store" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Prenotazioni</span>
+          <span class="bg-brand-black text-white text-xs rounded-full px-2 py-0.5">2</span>
+        </a>
+        <button id="menuBtn" aria-label="Menu" class="lg:hidden h-10 w-10 inline-flex items-center justify-center hover:bg-white/10 rounded-full transition-colors">
+          <i data-lucide="menu" class="w-6 h-6"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Menu -->
+    <div id="mobileMenu" class="lg:hidden hidden border-t border-white/10 bg-brand-black/95">
+      <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col gap-1">
+        <a href="./index.html#offerte" class="py-3 border-b border-white/10 hover:text-brand-yellow">Offerte</a>
+        <a href="./prodotti.html" class="py-3 border-b border-white/10 hover:text-brand-yellow">Prodotti</a>
+        <a href="#punti-vendita" class="py-3 border-b border-white/10 hover:text-brand-yellow">Punti de Vendita</a>
+        <a href="./index.html#chi-siamo" class="py-3 hover:text-brand-yellow">Chi Siamo</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================== MAIN ===== -->
+  <main id="main-content" tabindex="-1">
+    <!-- Pulsante "Torna in cima": dopo 300px di scroll appare, fisso in basso a destra -->
+    <button id="scrollTopBtn" type="button" aria-label="Torna in cima" tabindex="-1"
+      class="fixed bottom-6 right-6 z-[70] h-14 w-14 items-center justify-center rounded-full bg-brand-yellow text-brand-black shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 focus:opacity-100">
+      <span class="inline-flex"><i data-lucide="chevron-up" class="w-7 h-7"></i></span>
+    </button>
+
+  <!-- Pulsante WhatsApp fisso: a destra, centrato verticalmente (appare dopo 300px di scroll) -->
+  <a href="https://wa.me/393332534530" target="_blank" rel="noopener noreferrer"
+     id="whatsappBtn" tabindex="-1"
+     aria-label="Contattaci su WhatsApp" class="fixed top-[50%] -translate-y-1/2 right-[26px] z-[65] pointer-events-none" style="transform: translateX(100vw); transition: transform 800ms cubic-bezier(.25,.1,.25,1);">
+    <img src="./imgs/whatsapp-svgrepo-com.svg" alt="WhatsApp" class="w-12 h-12 drop-shadow-lg hover:scale-110 transition-transform" />
+  </a>
+
+    <!-- Breadcrumb -->
+    <nav class="max-w-7xl mx-auto px-4 pt-6 text-sm flex items-center gap-2" aria-label="Breadcrumb">
+      <a href="./index.html" class="hover:text-brand-yellow transition-colors">Home</a>
+      <span aria-hidden="true" class="text-white/40">/</span>
+      <a href="./prodotti.html" class="hover:text-brand-yellow transition-colors">Box Mod</a>
+      <span aria-hidden="true" class="text-white/40">/</span>
+      <span class="text-white/60" aria-current="page">Vapor Pro X1</span>
+    </nav>
+
+    <!-- ===================== DETTAGLO PRODOTTO ===== -->
+    <section id="home" class="max-w-7xl mx-auto px-4 py-6 sm:py-10">
+      <div class="grid lg:grid-cols-2 gap-8 xl:gap-14">
+
+        <!-- GALLERIA -->
+        <div class="flex flex-col gap-4">
+          <figure class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-white/5 to-transparent border border-white/10 aspect-[4/3] group">
+            <img id="galleryMain" src="./imgs/horwin-e-cigarette-668452_1920.jpg"
+                 alt="Vapor Pro X1 — box mod nero vista frontale"
+                 loading="lazy" decoding="async"
+                 class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+            <figcaption class="sr-only">Vapor Pro X1</figcaption>
+          </figure>
+          <div class="grid grid-cols-4 gap-3" role="tablist" aria-label="Varianti immagine Vapor Pro X1">
+            <button class="galleryThumb relative overflow-hidden rounded-2xl aspect-[4/3] border-2 transition-colors focus:outline-2 focus:outline-offset-2 focus:outline-brand-yellow" data-src="./imgs/horwin-e-cigarette-668452_1920.jpg" data-alt="Vapor Pro X1 — box mod nero vista frontale" role="tab" aria-selected="true"><img src="./imgs/horwin-e-cigarette-668452_1920.jpg" alt="Vapor Pro X1 nero" loading="lazy" decoding="async" class="w-full h-full object-cover" /></button>
+            <button class="galleryThumb relative overflow-hidden rounded-2xl aspect-[4/3] border-2 border-white/15 hover:border-brand-yellow transition-colors focus:outline-2 focus:outline-offset-2 focus:outline-brand-yellow" data-src="./imgs/boxmod.jpg" data-alt="Vapor Pro X1 — box mod dettaglio pulsanti" role="tab" aria-selected="false"><img src="./imgs/boxmod.jpg" alt="Vapor Pro X1 dettaglio" loading="lazy" decoding="async" class="w-full h-full object-cover" /></button>
+            <button class="galleryThumb relative overflow-hidden rounded-2xl aspect-[4/3] border-2 border-white/15 hover:border-brand-yellow transition-colors focus:outline-2 focus:outline-offset-2 focus:outline-brand-yellow" data-src="./imgs/podmod.jpg" data-alt="Vapor Pro X1 — sistema pod vista laterale" role="tab" aria-selected="false"><img src="./imgs/podmod.jpg" alt="Vapor Pro X1 sistema pod" loading="lazy" decoding="async" class="w-full h-full object-cover" /></button>
+            <button class="galleryThumb relative overflow-hidden rounded-2xl aspect-[4/3] border-2 border-white/15 hover:border-brand-yellow transition-colors focus:outline-2 focus:outline-offset-2 focus:outline-brand-yellow" data-src="./imgs/coil.jpg" data-alt="Vapor Pro X1 — compatibile coils ripiegabili" role="tab" aria-selected="false"><img src="./imgs/coil.jpg" alt="Coils compatibili Vapor Pro X1" loading="lazy" decoding="async" class="w-full h-full object-cover" /></button>
+          </div>
+        </div>
+
+        <!-- INFO PRODOTTO -->
+        <div id="productInfo" class="flex flex-col animate-rise bg-brand-dark/95 backdrop-blur-md border-white/10 rounded-2xl z-[35]">
+          <div class="sticky top-[104px] bg-brand-dark/95 backdrop-blur-md rounded-2xl z-[35] py-6 px-7">
+          <div class="flex items-center gap-3 text-xs font-semibold uppercase tracking-wider">
+            <span class="inline-flex items-center gap-1.5 bg-brand-yellow/15 text-brand-yellow border border-brand-yellow/30 rounded-full px-3 py-1"><i data-lucide="cpu" class="w-3.5 h-3.5"></i> Box Mod</span>
+            <span class="inline-flex items-center gap-1.5 bg-brand-gold/20 text-yellow-200 rounded-full px-3 py-1"><i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Novità</span>
+          </div>
+
+          <h1 class="mt-4 font-display text-4xl sm:text-5xl text-brand-yellow tracking-wide">Vapor Pro X1</h1>
+
+          <!-- Prezzo -->
+          <div class="mt-5 flex items-baseline gap-3">
+            <span class="font-display text-4xl text-white">89,90 €</span>
+            <span class="text-lg line-through text-white/40">119,00 €</span>
+            <span class="bg-[#DC2626] text-white text-xs font-semibold rounded-full px-2.5 py-1">−25%</span>
+          </div>
+          <p class="mt-1 text-white/50 text-xs">IVA inclusa · Ritiro in negozio gratuito</p>
+
+          <!-- QUANTITÀ + CTA -->
+          <div class="mt-7 flex items-stretch gap-3">
+            <!-- Quantità -->
+            <style>
+              input[type="number"]::-webkit-outer-spin-button,
+              input[type="number"]::-webkit-inner-spin-button {
+                -webkit-appearance: none;
+                margin: 0;
+              }
+              input[type="number"] {
+                -moz-appearance: textfield;
+              }
+            </style>
+            <div class="inline-flex items-center overflow-hidden rounded-full border border-white/20 w-max" role="group" aria-label="Quantità">
+              <button id="qtyMinus" type="button" class="h-12 w-12 flex items-center justify-center hover:bg-brand-yellow/15 text-white transition-colors" aria-label="Diminuisce quantità"><i data-lucide="minus" class="w-4 h-4"></i></button>
+              <input id="qtyInput" type="number" value="1" min="1" max="10" inputmode="numeric"
+                     class="h-12 w-14 text-center align-middle bg-brand-dark/40 text-white font-semibold text-sm focus:outline-none [appearance:none] [-moz-appearance:none]" aria-label="Quantità" />
+              <button id="qtyPlus" type="button" class="h-12 w-12 flex items-center justify-center hover:bg-brand-yellow/15 text-white transition-colors" aria-label="Aumenta quantità"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg></button>
+            </div>
+
+            <a href="./index.html#contatti" class="flex-1 min-w-0 h-11 px-6 inline-flex items-center justify-center gap-2 rounded-full bg-brand-yellow text-brand-black font-semibold py-2.5 hover:bg-brand-gold transition-colors">
+              <i data-lucide="store" class="w-5 h-5"></i> Prenota
+            </a>
+            <button type="button" aria-label="Aggiungi ai preferiti" class="h-12 w-12 inline-flex items-center justify-center rounded-full border border-white/20 hover:border-brand-yellow hover:text-brand-yellow transition-colors">
+              <i data-lucide="heart" class="w-5 h-5"></i>
+            </button>
+          </div>
+
+          <!-- Perwhy -->
+          <dl class="mt-7 grid sm:grid-cols-2 gap-3 text-sm">
+            <div class="flex items-start gap-2"><dt class="text-brand-yellow font-semibold whitespace-nowrap">🔋 Batteria 2300mAh</dt><dd class="text-white/60">ricaricabile, fino a 1 giorno</dd></div>
+            <div class="flex items-start gap-2"><dt class="text-brand-yellow font-semibold whitespace-nowrap">⚡ Fino a 80W</dt><dd class="text-white/60">regolabile, mod touch</dd></div>
+            <div class="flex items-start gap-2"><dt class="text-brand-yellow font-semibold whitespace-nowrap">💧 Serbatoio 5ml</dt><dd class="text-white/60">riempimento rapido</dd></div>
+            <div class="flex items-start gap-2"><dt class="text-brand-yellow font-semibold whitespace-nowrap">🛡️ 18 mesi</dt><dd class="text-white/60">garanzia ufficiale</dd></div>
+          </dl>
+
+          <!-- Stock / ritiro -->
+          <p class="mt-4 flex items-center gap-2 text-sm"><i data-lucide="check-circle" class="w-4 h-4 text-green-400"></i><span class="text-white/80">Disponibile — pronta per il ritiro in 3 negozi</span></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== SCHEDA / TAB ===== -->
+    <section id="scheda" class="max-w-7xl mx-auto px-4 py-10">
+      <div class="rounded-3xl bg-brand-black/60 border border-white/10 p-5 sm:p-8">
+        <!-- Tab triggers -->
+        <div class="flex flex-wrap gap-2 border-b border-white/10 pb-4" role="tablist" aria-label="Informazioni prodotto">
+          <button class="productTab flex-1 text-center rounded-full px-4 py-2 text-sm font-semibold border border-brand-yellow bg-brand-yellow text-brand-black" role="tab" aria-selected="true" id="tabDesc" data-panel="panelDesc">Descrizione</button>
+          <button class="productTab flex-1 text-center rounded-full px-4 py-2 text-sm font-semibold border border-white/20" role="tab" aria-selected="false" id="tabSpec" data-panel="panelSpec">Scheda tecnica</button>
+        </div>
+
+        <div class="py-6">
+          <!-- Descrizione -->
+          <article id="panelDesc" role="tabpanel" aria-labelledby="tabDesc" class="productPanel space-y-4 text-white/70">
+            <h2 class="font-display text-2xl text-brand-yellow">Vapor Pro X1 — il piacere senza cenere</h2>
+            <p>L'<strong>Vapor Pro X1</strong> è un box mod compatto ma potente, pensato per chi non vuole rinunciare alla praticità. Corpo in lega di alluminio, schermo OLED touch e regolazione della potenza da 5 a 80W per adattare fumo, sapore e calore di ogni liquidi.</p>
+            <p>Sistema pod integrato da 5ml con sostituzione rapida della resistenza ripiegabile: carica il liquidi, inserisci la coil e vai. La batteria ricaricabile da 2300mAh garantisce autonomia per l'intera giornata.</p>
+            <ul class="space-y-2">
+              <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-brand-yellow"></i> Schermo OLED touch con memoria dei watt</li>
+              <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-brand-yellow"></i> Ricarica USB-C rapida</li>
+              <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-brand-yellow"></i> Protezione da surriscaldamento e corto circuito</li>
+              <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-brand-yellow"></i> Compatibile con tutte le coils ripiegabili del catalogo</li>
+            </ul>
+          </article>
+
+          <!-- Scheda tecnica -->
+          <article id="panelSpec" role="tabpanel" aria-labelledby="tabSpec" hidden class="productPanel">
+            <h2 class="font-display text-2xl text-brand-yellow pb-4">Scheda tecnica</h2>
+            <table class="w-full text-sm" aria-label="Scheda tecnica Vapor Pro X1">
+              <tbody class="divide-y divide-white/10">
+                <tr><th scope="row" class="block w-full py-3 text-left text-white/60 sm:text-right sm:table-cell">Potenza</th><td class="block w-full py-3 text-left text-white sm:text-right sm:table-cell">5 – 80 W</td></tr>
+                <tr><th scope="row" class="block w-full py-3 text-left text-white/60 sm:text-right sm:table-cell">Resistenza compatibile</th><td class="block w-full py-3 text-left text-white sm:text-right sm:table-cell">Coils ripiegabili 0,2 – 1,0 Ω</td></tr>
+                <tr><th scope="row" class="block w-full py-3 text-left text-white/60 sm:text-right sm:table-cell">Batteria</th><td class="block w-full py-3 text-left text-white sm:text-right sm:table-cell">2300 mAh ricaricabile (USB-C)</td></tr>
+                <tr><th scope="row" class="block w-full py-3 text-left text-white/60 sm:text-right sm:table-cell">Serbatoio</th><td class="block w-full py-3 text-left text-white sm:text-right sm:table-cell">5 ml, sostituzione rapida</td></tr>
+                <tr><th scope="row" class="block w-full py-3 text-left text-white/60 sm:text-right sm:table-cell">Schermo</th><td class="block w-full py-3 text-left text-white sm:text-right sm:table-cell">OLED touch</td></tr>
+                <tr><th scope="row" class="block w-full py-3 text-left text-white/60 sm:text-right sm:table-cell">Materiali</th><td class="block w-full py-3 text-left text-white sm:text-right sm:table-cell">Lega di alluminio + policarbonato</td></tr>
+                <tr><th scope="row" class="block w-full py-3 text-left text-white/60 sm:text-right sm:table-cell">Garanzia</th><td class="block w-full py-3 text-left text-white sm:text-right sm:table-cell">18 mesi (ufficiale)</td></tr>
+              </tbody>
+            </table>
+          </article>
+        </div>
+      </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== PUNTI DE VENDITA / RITIRO ===== -->
+    <section id="punti-vendita" class="max-w-7xl mx-auto px-4 py-10">
+      <div class="text-center mb-8">
+        <h2 class="font-display text-3xl sm:text-4xl text-brand-yellow tracking-wide">Ritiro in negozio</h2>
+        <p class="mt-2 text-white/60">3 punti vendita in Sicilia — prenota online, ritira subito.</p>
+      </div>
+      <div class="grid sm:grid-cols-3 gap-5">
+        <article class="rounded-2xl bg-brand-black/60 border border-white/10 p-5">
+          <h3 class="font-semibold text-brand-yellow flex items-center gap-2"><i data-lucide="map-pin" class="w-4 h-4"></i> Cinisi</h3>
+          <p class="mt-2 text-white/60 text-sm">Via Roma, 45 — Cinisi (PA)</p>
+          <p class="text-white/60 text-sm">Lun–Sab 9:00–20:00</p>
+          <a href="https://www.google.com/maps/search/?query=Cinisi" target="_blank" rel="noopener" class="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-brand-yellow hover:underline"><i data-lucide="external-link" class="w-4 h-4"></i> Apri Mappa</a>
+        </article>
+        <article class="rounded-2xl bg-brand-black/60 border border-white/10 p-5">
+          <h3 class="font-semibold text-brand-yellow flex items-center gap-2"><i data-lucide="map-pin" class="w-4 h-4"></i> Castelvetrano</h3>
+          <p class="mt-2 text-white/60 text-sm">Corso Vittorio Emanuele, 12</p>
+          <p class="text-white/60 text-sm">Lun–Sab 9:00–20:00</p>
+          <a href="https://www.google.com/maps/search/?query=Castelvetrano" target="_blank" rel="noopener" class="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-brand-yellow hover:underline"><i data-lucide="external-link" class="w-4 h-4"></i> Apri Mappa</a>
+        </article>
+        <article class="rounded-2xl bg-brand-black/60 border border-white/10 p-5">
+          <h3 class="font-semibold text-brand-yellow flex items-center gap-2"><i data-lucide="map-pin" class="w-4 h-4"></i> Mazara del Vallo</h3>
+          <p class="mt-2 text-white/60 text-sm">Via Garibaldi, 88</p>
+          <p class="text-white/60 text-sm">Lun–Sab 9:00–20:00</p>
+          <a href="https://www.google.com/maps/search/?query=Mazara+del+Vallo" target="_blank" rel="noopener" class="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-brand-yellow hover:underline"><i data-lucide="external-link" class="w-4 h-4"></i> Apri Mappa</a>
+        </article>
+      </div>
+    </section>
+
+    <!-- ===================== PRODOTTI CORRELATI ===== -->
+    <section id="prodotti" class="max-w-7xl mx-auto px-4 py-10">
+      <div class="flex items-end justify-between mb-6">
+        <h2 class="font-display text-3xl sm:text-4xl text-brand-yellow tracking-wide">Prodotti correlati</h2>
+        <a href="./prodotti.html" class="hidden sm:inline-flex text-sm font-semibold text-brand-yellow hover:underline">Tutti i prodotti →</a>
+      </div>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+        <a href="./product.html" class="group relative overflow-hidden rounded-2xl aspect-[4/5] bg-cover bg-center bg-[url('./imgs/podmod.jpg')]">
+          <div class="absolute inset-0 bg-brand-yellow/0 group-hover:bg-brand-yellow/10 transition-colors duration-500"></div>
+          <div class="absolute bottom-0 inset-x-0 bg-brand-black/60 backdrop-blur-xs p-5">
+            <span class="text-brand-yellow text-xs font-semibold uppercase tracking-wider">Pod System</span>
+            <h3 class="mt-1 font-display text-xl text-brand-yellow">Pod Mini</h3>
+            <p class="mt-1 font-semibold text-white">49,00 €</p>
+          </div>
+        </a>
+        <a href="./product.html" class="group relative overflow-hidden rounded-2xl aspect-[4/5] bg-cover bg-center bg-[url('./imgs/boxmod.jpg')]">
+          <div class="absolute inset-0 bg-brand-yellow/0 group-hover:bg-brand-yellow/10 transition-colors duration-500"></div>
+          <div class="absolute bottom-0 inset-x-0 bg-brand-black/60 backdrop-blur-xs p-5">
+            <span class="text-brand-yellow text-xs font-semibold uppercase tracking-wider">Box Mod</span>
+            <h3 class="mt-1 font-display text-xl text-brand-yellow">Black Max 80W</h3>
+            <p class="mt-1 font-semibold text-white">99,00 €</p>
+          </div>
+        </a>
+        <a href="./product.html" class="group relative overflow-hidden rounded-2xl aspect-[4/5] bg-cover bg-center bg-[url('./imgs/coil.jpg')]">
+          <div class="absolute inset-0 bg-brand-yellow/0 group-hover:bg-brand-yellow/10 transition-colors duration-500"></div>
+          <div class="absolute bottom-0 inset-x-0 bg-brand-black/60 backdrop-blur-xs p-5">
+            <span class="text-brand-yellow text-xs font-semibold uppercase tracking-wider">Coils</span>
+            <h3 class="mt-1 font-display text-xl text-brand-yellow">Coil Rigel ×3</h3>
+            <p class="mt-1 font-semibold text-white">18,00 €</p>
+          </div>
+        </a>
+        <a href="./product.html" class="group relative overflow-hidden rounded-2xl aspect-[4/5] bg-cover bg-center bg-[url('./imgs/liquido_svapo.jpg')]">
+          <div class="absolute inset-0 bg-brand-yellow/0 group-hover:bg-brand-yellow/10 transition-colors duration-500"></div>
+          <div class="absolute bottom-0 inset-x-0 bg-brand-black/60 backdrop-blur-xs p-5">
+            <span class="text-brand-yellow text-xs font-semibold uppercase tracking-wider">Liquidi</span>
+            <h3 class="mt-1 font-display text-xl text-brand-yellow">Liquid Mix 30ml</h3>
+            <p class="mt-1 font-semibold text-white">14,50 €</p>
+          </div>
+        </a>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================== FOOTER ===== -->
+  <footer class="bg-brand-black border-t border-white/10">
+    <div class="max-w-7xl mx-auto px-4 py-12">
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-8">
+        <div>
+          <a href="./index.html" class="flex items-center gap-2" aria-label="1.9.VAPES — Home">
+            <img src="./imgs/logo_web.png" alt="1.9.VAPES" class="h-9 sm:h-11 w-auto" />
+          </a>
+          <p class="mt-4 text-white/60 text-sm">Il tuo e-commerce di fiducia per sigarette elettroniche, liquidi e accessori.</p>
+          <div class="mt-4 flex gap-3">
+            <a href="#home" aria-label="Facebook" class="h-9 w-9 inline-flex items-center justify-center rounded-full border border-white/15 hover:bg-brand-yellow hover:text-brand-black text-white transition-colors"><svg viewBox="0 0 24 24" class="w-4 h-4" fill="currentColor" aria-hidden="true"><path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.84 3.44 8.87 8 9.8V15H8v-3h2V9.5C10 7.57 11.57 6 13.5 6H17v3h-2c-.55 0-1 .45-1 1v2h3l-.5 3H12v6.95c4.56-.93 8-4.96 8-9.95z"/></svg></a>
+            <a href="#home" aria-label="Instagram" class="h-9 w-9 inline-flex items-center justify-center rounded-full border border-white/15 hover:bg-brand-yellow hover:text-brand-black text-white transition-colors"><svg viewBox="0 0 24 24" class="w-4 h-4" fill="currentColor" aria-hidden="true"><path d="M12 2c-2.7 0-3.05.01-4.1.06-1.03.05-1.73.21-2.34.45-.63.25-1.16.6-1.6 1.04-.45.44-.79.97-1.04 1.6-.24.61-.4 1.31-.45 2.34C2.01 8.95 2 9.3 2 12s.01 3.05.06 4.1c.05 1.03.21 1.73.45 2.34.25.63.6 1.16 1.04 1.6.44.45.97.79 1.6 1.04.61.24 1.31.4 2.34.45C8.95 21.99 9.3 22 12 22s3.05-.01 4.1-.06c1.03-.05 1.73-.21 2.34-.45.63-.25 1.16-.6 1.6-1.04.45-.45.79-.97 1.04-1.6.24-.61.4-1.31.45-2.34.05-1.05.06-1.4.06-4.1s-.01-3.05-.06-4.1c-.05-1.03-.21-1.73-.45-2.34-.25-.63-.6-1.16-1.04-1.6-.45-.45-.97-.79-1.6-1.04-.61-.24-1.31-.4-2.34-.45C14.95 2.01 14.6 2 12 2zm0 3.06a4.14 4.14 0 1 0 0 8.28 4.14 4.14 0 0 0 0-8.28zm0 1.8a2.34 2.34 0 1 1 0 4.68 2.34 2.34 0 0 1 0-4.68zm5.1-1.2a.96.96 0 1 0 0 1.92.96.96 0 0 0 0-1.92z"/></svg></a>
+            <a href="#home" aria-label="X" class="h-9 w-9 inline-flex items-center justify-center rounded-full border border-white/15 hover:bg-brand-yellow hover:text-brand-black text-white transition-colors"><svg viewBox="0 0 24 24" class="w-4 h-4" fill="currentColor" aria-hidden="true"><path d="M18.5 3H21L13.6 14.2L21.8 21H17.2L11.2 15.2L4.8 21H1.3L8.9 12.6L1.3 3H5.9L11.4 8.6L18.5 3Z"/></svg></a>
+          </div>
+        </div>
+        <div>
+          <h3 class="font-semibold">Shop</h3>
+          <ul class="mt-4 space-y-2.5 text-sm text-white/60">
+            <li><a href="./prodotti.html" class="hover:text-brand-yellow">Box Mod</a></li>
+            <li><a href="./prodotti.html" class="hover:text-brand-yellow">Liquidi</a></li>
+            <li><a href="./prodotti.html" class="hover:text-brand-yellow">Pod System</a></li>
+            <li><a href="./prodotti.html" class="hover:text-brand-yellow">Coils &amp; Ricambi</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="font-semibold">Assistenza</h3>
+          <ul class="mt-4 space-y-2.5 text-sm text-white/60">
+            <li><a href="./index.html#contatti" class="hover:text-brand-yellow">Contatti</a></li>
+            <li><a href="./index.html#contatti" class="hover:text-brand-yellow">Ritiro in negozio</a></li>
+            <li><a href="./index.html#contatti" class="hover:text-brand-yellow">Resi e Rimborsi</a></li>
+            <li><a href="./index.html#contatti" class="hover:text-brand-yellow">FAQ</a></li>
+            <li><a href="https://wa.me/393332534530" class="hover:text-brand-yellow flex items-center gap-1.5" id="footerWhatsApp"><i data-lucide="message-circle" class="w-4 h-4 text-green-500"></i> WhatsApp</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="font-semibold">Azienda</h3>
+          <ul class="mt-4 space-y-2.5 text-sm text-white/60">
+            <li><a href="./index.html#chi-siamo" class="hover:text-brand-yellow">Chi Siamo</a></li>
+            <li><a href="#punti-vendita" class="hover:text-brand-yellow">Punti de Vendita</a></li>
+            <li><button type="button" class="hover:text-brand-yellow">Privacy &amp; Cookie</button></li>
+            <li><button type="button" class="hover:text-brand-yellow">Termini e Condizioni</button></li>
+          </ul>
+        </div>
+      </div>
+      <div class="mt-10 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-white/50">
+        <p>© 2026 1.9.VAPES Tutti i diritti riservati. Prodotto con <span class="text-brand-yellow">♥</span>.</p>
+        <div class="flex items-center gap-4">
+          <span class="inline-flex items-center gap-2"><i data-lucide="shield" class="w-4 h-4 text-white/40"></i>Riservato ai Nostri Clienti</span>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ===================== SCRIPTS ===== -->
+  <script>
+    lucide.createIcons();
+
+    // ---- Mobile menu ----
+    const menuBtn = document.getElementById('menuBtn');
+    const mobileMenu = document.getElementById('mobileMenu');
+    if (menuBtn) menuBtn.addEventListener('click', () => mobileMenu.classList.toggle('hidden'));
+    mobileMenu?.querySelectorAll('a').forEach(a => a.addEventListener('click', () => mobileMenu.classList.add('hidden')));
+
+    // ---- Salta al contenuto (Skip to content): VISIBLE solo in focus (2.4.7 Focus Visible). ----
+    // Non spostiamo il focus: il link resta attivo e visibile. Su Enter/click scorriamo
+    // automaticamente su #main-content, con offset dello sticky header (se presente).
+    (function () {
+      const skip = document.querySelector('a[href="#main-content"]');
+      if (!skip) return;
+      const main = document.getElementById('main-content');
+      // #main-content focusable per l'ordine di tabulazione (2.4.3).
+      if (main && !main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
+
+      function onActivate(e) {
+        if (e && e.preventDefault) e.preventDefault();
+        const header = document.getElementById('navbar') || document.querySelector('header.sticky');
+        const headerH = header ? header.getBoundingClientRect().height : 0;
+        const top = main.getBoundingClientRect().top + window.scrollY - headerH;
+        window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+      }
+
+      skip.addEventListener('click', onActivate);
+      skip.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') onActivate(e);
+      });
+    })();
+
+    // ---- GALLERIA: miniature → immagine principale ----
+    const main = document.getElementById('galleryMain');
+    let galleryAlt = 'Vapor Pro X1 — box mod nero vista frontale';
+    document.querySelectorAll('.galleryThumb').forEach(thumb => {
+      thumb.addEventListener('click', () => selectGalleryThumb(thumb));
+    });
+
+    function selectGalleryThumb(thumb) {
+      document.querySelectorAll('.galleryThumb').forEach(t => {
+        t.classList.remove('swatch-active');
+        t.classList.add('border-white/15');
+        t.setAttribute('aria-selected', 'false');
+        t.tabIndex = -1;
+      });
+      thumb.classList.add('swatch-active');
+      thumb.classList.remove('border-white/15');
+      thumb.setAttribute('aria-selected', 'true');
+      thumb.tabIndex = 0;
+      if (main) { main.src = thumb.dataset.src; galleryAlt = thumb.dataset.alt || main.alt; main.alt = galleryAlt; }
+    }
+
+    // Navigazione tastiera tra le miniature (frecce sinistra/destra).
+    const thumbs = Array.from(document.querySelectorAll('.galleryThumb'));
+    thumbs.forEach((thumb, i) => {
+      thumb.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight') { e.preventDefault(); selectGalleryThumb(thumbs[(i + 1) % thumbs.length]); }
+        else if (e.key === 'ArrowLeft') { e.preventDefault(); selectGalleryThumb(thumbs[(i - 1 + thumbs.length) % thumbs.length]); }
+      });
+    });
+
+    // ---- Quantità +/- ------
+    const qtyInput = document.getElementById('qtyInput');
+    function clamp(v) { v = parseInt(v, 10); if (isNaN(v)) v = 1; return Math.min(10, Math.max(1, v)); }
+    document.getElementById('qtyPlus')?.addEventListener('click', () => { qtyInput.value = clamp(parseInt(qtyInput.value,10)+1); });
+    document.getElementById('qtyMinus')?.addEventListener('click', () => { qtyInput.value = clamp(parseInt(qtyInput.value,10)-1); });
+
+    // ---- Tabs scheda tecnica/descrizione ----
+    document.querySelectorAll('.productTab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        const panelId = tab.dataset.panel;
+        document.querySelectorAll('.productTab').forEach(t => {
+          t.setAttribute('aria-selected', 'false');
+          t.classList.remove('bg-brand-yellow','bg-brand-black','text-brand-black','border-brand-yellow');
+          t.classList.add('text-white','border-white/20');
+        });
+        tab.setAttribute('aria-selected', 'true');
+        tab.classList.remove('text-white','border-white/20');
+        tab.classList.add('bg-brand-yellow','text-brand-black','border-brand-yellow');
+        document.querySelectorAll('.productPanel').forEach(p => p.setAttribute('hidden', ''));
+        const panel = document.getElementById(panelId);
+        if (panel) panel.removeAttribute('hidden');
+      });
+    });
+
+    // ---- Wishlist toggle ----
+    document.querySelectorAll('[data-lucide="heart"]').forEach(b => b.setAttribute('aria-label', 'Aggiungi ai preferiti'));
+
+    // ---- Torna in cima: appare dopo 300px di scroll =====
+    (function () {
+      const topBtn = document.getElementById('scrollTopBtn');
+      if (!topBtn) return;
+      const THRESHOLD = 300;
+
+      function onScroll() {
+        const scrolled = window.scrollY || document.documentElement.scrollTop;
+        if (scrolled > THRESHOLD) {
+          topBtn.style.opacity = '1';
+          topBtn.style.pointerEvents = 'auto';
+          // Entrata nell'ordine di tabulazione solo quando visibile e cliccabile (2.4.3).
+          topBtn.setAttribute('tabindex', '0');
+        } else {
+          topBtn.style.opacity = '0';
+          topBtn.style.pointerEvents = 'none';
+          // Fuori dall'ordine di tabulazione quando nascosto (evita il "click a vuoto").
+          topBtn.setAttribute('tabindex', '-1');
+        }
+      }
+
+      topBtn.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', onScroll);
+      onScroll();
+    })();
+
+    // ---- WhatsApp: slide-in da destra + nascondi quando il link footer è in viewport =====
+    (function () {
+      const wb = document.getElementById('whatsappBtn');
+      if (!wb) return;
+      const footerW = document.getElementById('footerWhatsApp');
+      const TH = 300;
+
+      function onScroll() {
+        const scrolled = window.scrollY || document.documentElement.scrollTop;
+        const vw = window.innerHeight;
+
+        // Controlla se il link WhatsApp del footer è (parzialmente) nella viewport
+        const isFooterVisible = footerW ? (
+          footerW.getBoundingClientRect().bottom > 0 &&
+          footerW.getBoundingClientRect().top < vw
+        ) : false;
+
+        if (isFooterVisible) {
+          wb.style.transform = 'translateX(100vw)';
+          wb.style.pointerEvents = 'none';
+          wb.setAttribute('tabindex', '-1');
+        } else if (scrolled > TH) {
+          wb.style.transform = 'translateX(0)';
+          wb.style.pointerEvents = 'auto';
+          wb.setAttribute('tabindex', '0');
+        } else {
+          wb.style.transform = 'translateX(100vw)';
+          wb.style.pointerEvents = 'none';
+          wb.setAttribute('tabindex', '-1');
+        }
+      }
+
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', onScroll);
+      onScroll();
+    })();
+  </script>
+</body>
+</html>

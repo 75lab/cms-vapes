@@ -16,23 +16,27 @@ if (request.method === "POST") {
   const isJsonRequest = contentType.includes("application/json");
 
   let email: string;
+  let fidelityCard: string | null = null;
   let password: string;
 
   if (isJsonRequest) {
     const body = await request.json();
     email = String(body?.email ?? "").trim();
+    fidelityCard = (body?.fidelityCard ?? null) as string | null;
     password = String(body?.password ?? "");
   } else {
     const fd = await request.formData();
     email = (fd.get("email") ?? "").toString().trim();
+    fidelityCard = (fd.get("fidelityCard") ?? null) as string | null;
     password = (fd.get("password") ?? "").toString();
   }
 
-  if (!email || !password) {
-    return new Response(JSON.stringify({ error: "Email e password obbligatori" }), { status: 401 });
+  if (!fidelityCard || !password) {
+    return new Response(JSON.stringify({ error: "Codice fidelità e password obbligatori" }), { status: 401 });
   }
 
-  const user = await prisma.user.findUnique({ where: { email } });
+  // AUTENTICAZIONE basata su codice fidelità + password (non sull'email).
+  const user = await prisma.user.findFirst({ where: { fidelityCard } });
   if (!user) {
     return new Response(JSON.stringify({ error: "Credenziali non valide" }), { status: 401 });
   }
@@ -53,7 +57,7 @@ if (request.method === "POST") {
     return new Response(JSON.stringify({ error: msg }), { status: 403 });
   }
 
-  const token = jwt.sign({ sub: user.id, email: user.email, role: user.role, storeId: user.storeId }, process.env.JWT_SECRET!, { expiresIn: "7d" });
+  const token = jwt.sign({ sub: user.id, email: user.email, role: user.role, storeId: user.storeId, nome: user.nome || "", cognome: user.cognome || "" }, process.env.JWT_SECRET!, { expiresIn: "7d" });
   const headers = new Headers();
   headers.set("Set-Cookie", `token=${token}; HttpOnly; SameSite=Lax`);
 
@@ -77,7 +81,7 @@ if (request.method === "POST") {
   <h1>Accedi</h1>
   <form method="post" action="/login">
     <input type="hidden" name="returnTo" value={returnTo} />
-    <label>Email<input type="email" name="email" required /></label>
+    <label>Codice fidelità<input type="text" name="fidelityCard" required /></label>
     <label>Password<input type="password" name="password" required /></label>
     <button class="btn" type="submit">Accedi</button>
   </form>

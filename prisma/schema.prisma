@@ -19,7 +19,7 @@ model User {
   cognome           String?
   nome              String?
   telefono          String?
-  fidelityCard      String?
+  fidelityCard      String?       @unique
   status            CustomerStatus @default(PENDING)
   content           Content[]
   orders            Order[]

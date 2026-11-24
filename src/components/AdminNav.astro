@@ -1,29 +1,91 @@
 ---
-// Navigazione interna alle pagine admin. `current` evidenzia la pagina attiva.
+// Navigazione interna alle pagine admin con menu a discesa. `current` evidenzia la pagina attiva.
 const current: string = Astro.props.current ?? "";
-const links = [
-  { href: "/admin/index", label: "Dashboard" },
-  { href: "/admin/products", label: "Prodotti" },
-  { href: "/admin/customers", label: "Clienti" },
-  { href: "/admin/stores", label: "Store" },
-  { href: "/admin/users", label: "Utenti" },
-  { href: "/admin/articles", label: "Articoli" },
-  { href: "/admin/pages", label: "Pagine" },
-];
+
+function activeClass(href: string): string {
+  return current === href ? "bg-gradient-to-br from-blue-600 to-violet-600 text-white shadow-sm" : "";
+}
+
+function dropdownActiveClass(href: string): boolean {
+  return current === href;
+}
 ---
 
 <nav class="my-6 flex flex-wrap gap-2" aria-label="Navigazione admin">
-  {links.map((l) => (
-    <a
-      href={l.href}
-      class={[
-        "rounded-lg px-3 py-2 text-sm font-medium transition",
-        current === l.href
-          ? "bg-gradient-to-br from-blue-600 to-violet-600 text-white shadow-sm"
-          : "text-slate-600 hover:bg-slate-100",
-      ].join(" ")}
-    >
-      {l.label}
-    </a>
-  ))}
+  <!-- Logo -->
+  <img src="/assets/frontend/imgs/logo_web.png" alt="1.9.VAPES" class="w-auto shrink-0 mr-1" style="max-width: 90px;" />
+
+  <!-- Dashboard -->
+  <a href="/admin/index" class={["rounded-lg px-3 py-2 text-sm font-medium transition flex items-center gap-1", activeClass("/admin/index")].join(" ")}>
+    <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard
+  </a>
+
+  <!-- Anagrafiche -->
+  <details class="dropdown relative">
+    <summary class={["px-2 py-2 text-sm font-medium transition cursor-pointer list-none flex items-center gap-1", dropdownActiveClass("/admin/users") ? "bg-gradient-to-br from-blue-600 to-violet-600 text-white shadow-sm" : "text-slate-600"].join(" ")}>
+      <i data-lucide="users" class="w-4 h-4"></i> Anagrafiche
+    </summary>
+    <ul class="absolute top-full left-0 bg-white rounded-lg shadow-lg mt-2 py-1 min-w-[180px] z-[9999]">
+      <li><a href="/admin/users" class={["block px-4 py-2 text-sm !text-slate-800 flex items-center gap-1", activeClass("/admin/users")].join(" ")}>
+        <i data-lucide="shield-check" class="w-4 h-4"></i> Amministratori</a></li>
+      <li><a href="/admin/customers" class={["block px-4 py-2 text-sm !text-slate-800 flex items-center gap-1", activeClass("/admin/customers")].join(" ")}>
+        <i data-lucide="user-round" class="w-4 h-4"></i> Clientí</a></li>
+      <li><a href="/admin/stores" class={["block px-4 py-2 text-sm !text-slate-800 flex items-center gap-1", activeClass("/admin/stores")].join(" ")}>
+        <i data-lucide="building" class="w-4 h-4"></i> Store</a></li>
+    </ul>
+  </details>
+
+  <!-- Prodotti -->
+  <a href="/admin/products" class={["rounded-lg px-3 py-2 text-sm font-medium transition flex items-center gap-1", activeClass("/admin/products")].join(" ")}>
+    <i data-lucide="package" class="w-4 h-4"></i> Prodotti
+  </a>
+
+  <!-- CMS -->
+  <details class="dropdown relative">
+    <summary class={["px-2 py-2 text-sm font-medium transition cursor-pointer list-none flex items-center gap-1", dropdownActiveClass("/admin/pages") ? "bg-gradient-to-br from-blue-600 to-violet-600 text-white shadow-sm" : "text-slate-600"].join(" ")}>
+      <i data-lucide="file-text" class="w-4 h-4"></i> CMS
+    </summary>
+    <ul class="absolute top-full left-0 bg-white rounded-lg shadow-lg mt-2 py-1 min-w-[180px] z-[9999]">
+      <li><a href="/admin/pages" class={["block px-4 py-2 text-sm !text-slate-800 flex items-center gap-1", activeClass("/admin/pages")].join(" ")}>
+        <i data-lucide="file-text" class="w-4 h-4"></i> Pagine</a></li>
+      <li><a href="/admin/articles" class={["block px-4 py-2 text-sm !text-slate-800 flex items-center gap-1", activeClass("/admin/articles")].join(" ")}>
+        <i data-lucide="newspaper" class="w-4 h-4"></i> Articoli</a></li>
+    </ul>
+  </details>
+
+  <!-- Settings -->
+  <details class="dropdown relative">
+    <summary class={["px-2 py-2 text-sm font-medium transition cursor-pointer list-none flex items-center gap-1", dropdownActiveClass("/admin/sync") ? "bg-gradient-to-br from-blue-600 to-violet-600 text-white shadow-sm" : "text-slate-600"].join(" ")}>
+      <i data-lucide="settings" class="w-4 h-4"></i> Settings
+    </summary>
+    <ul class="absolute top-full left-0 bg-white rounded-lg shadow-lg mt-2 py-1 min-w-[180px] z-[9999]">
+      <li><a href="/admin/sync" class={["block px-4 py-2 text-sm !text-slate-800 flex items-center gap-1", activeClass("/admin/sync")].join(" ")}>
+        <i data-lucide="refresh-cw" class="w-4 h-4"></i> Sincronizzazione</a></li>
+      <li><a href="/admin/settings" class={["block px-4 py-2 text-sm !text-slate-800 flex items-center gap-1", activeClass("/admin/settings")].join(" ")}>
+        <i data-lucide="settings" class="w-4 h-4"></i> Settings</a></li>
+    </ul>
+  </details>
 </nav>
+
+<script is:inline>
+  (function () {
+    const nav = document.querySelector('nav[aria-label="Navigazione admin"]');
+    if (!nav) return;
+
+    // Click outside: chiudi tutti.
+    document.addEventListener('click', function (e) {
+      if (!nav.contains(e.target)) {
+        nav.querySelectorAll('details').forEach(function (d) { d.removeAttribute('open'); });
+      }
+    }, true);
+
+    // Click su un <details>: chiudi le altre (gestisce anche click sul testo del summary).
+    nav.addEventListener('click', function (e) {
+      const target = e.target instanceof Element ? e.target.closest('details') : null;
+      if (!target) return;
+      nav.querySelectorAll('details').forEach(function (d) {
+        if (d !== target) d.removeAttribute('open');
+      });
+    }, true);
+  })();
+</script>

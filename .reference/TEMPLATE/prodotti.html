@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prodotti — Catalogo | 1.9.VAPES</title>
+  <meta name="description" content="Catalogo completo 1.9.VAPES: box mod, pod system, liquidi e coils/ricambi. Filtra per categoria e prezzo e prenota per ritiro in negozio in Sicilia (Cinisi, Castelvetrano, Mazara del Vallo)." />
+  <meta name="robots" content="index,follow">
+  <link rel="canonical" href="./prodotti.html" />
+
+  <!-- Open Graph / Social -->
+  <meta property="og:site_name" content="1.9.VAPES">
+  <meta property="og:title" content="Prodotti — Catalogo | 1.9.VAPES">
+  <meta property="og:description" content="Box mod, pod system, liquidi e coils. Filtra per categoria e prezzo." />
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="./prodotti.html">
+  <meta property="og:image" content="./imgs/logo_web.png">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              yellow: '#FACC15',
+              gold: '#EAB308',
+              dark: '#0A0A0A',
+              black: '#050505',
+            },
+          },
+          fontFamily: {
+            display: ['"Bebas Neue"', 'sans-serif'],
+            body: ['Inter', 'sans-serif'],
+          },
+          keyframes: {
+            fade: { '0%': { opacity: 0 }, '100%': { opacity: 1 } },
+            rise: { '0%': { opacity: 0, transform: 'translateY(18px)' }, '100%': { opacity: 1, transform: 'translateY(0)' } },
+            float: { '0%,100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-12px)' } },
+          },
+          animation: {
+            fade: 'fade .6s ease both',
+            rise: 'rise .7s cubic-bezier(.2,.8,.2,1) both',
+            float: 'float 6s ease-in-out infinite',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    html { font-family: 'Inter', sans-serif; }
+    .font-display { font-family: 'Bebas Neue', sans-serif; letter-spacing: 0.02em; }
+    .glass { background: rgba(10,10,10,0.6); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+    .text-gradient { background: linear-gradient(90deg,#FACC15,#FDE68A); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    /* Filtro attivo (pill di categoria) */
+    .cat-plain  { color:#ffffff; border-color:rgba(255,255,255,0.2); }
+    .cat-active { background:#FACC15; color:#0A0A0A; border-color:#FACC15; }
+    /* Griglia prodotti animata */
+    .prod-card { animation: rise .6s cubic-bezier(.2,.8,.2,1) both; }
+    @keyframes rise { from { opacity:0; transform: translateY(18px);} to {opacity:1; transform:none;} }
+    /* Select “Ordina”: il caret nativo ::picker-icon non è spostabile via CSS
+       (supporta solo color/visibility) → lo nascondiamo con appearance:none e
+       usiamo un'icona chevron-down posizionata a destra (right-3). */
+    #sortBy { cursor: pointer; }
+  </style>
+</head>
+
+<body class="bg-brand-dark text-white font-body antialiased">
+
+  <!-- Salta al contenuto — accessibilità tastiera: nascosto, visibile solo in focus -->
+  <a href="#main-content" class="fixed top-0 left-4 z-[70] m-0 flex items-center gap-2 rounded-b-lg bg-brand-yellow text-brand-black font-semibold text-sm px-4 py-3 shadow-lg -translate-y-full opacity-0 pointer-events-none transition-all duration-200 focus:translate-y-0 focus:opacity-100 focus:pointer-events-auto">
+    <i data-lucide="arrow-down" class="w-4 h-4"></i> Salta al contenuto
+  </a>
+
+  <!-- ===================== TOP BAR ===================== -->
+  <div class="bg-brand-yellow text-brand-black">
+    <div class="max-w-7xl mx-auto px-4 py-2 flex items-center justify-between text-xs sm:text-sm font-medium">
+      <span class="flex items-center gap-2"><i data-lucide="phone" class="w-4 h-4"></i> +39 02 1234 5678</span>
+      <span class="hidden sm:flex items-center gap-2"><i data-lucide="store" class="w-4 h-4"></i> Prenotazione online e ritiro in negozio</span>
+      <span class="flex items-center gap-2"><i data-lucide="map-pin" class="w-4 h-4"></i> 3 punti vendita</span>
+    </div>
+  </div>
+
+  <!-- ===================== NAVBAR ===================== -->
+  <header id="navbar" class="sticky top-0 z-50 transition-all duration-300 glass border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 h-16 sm:h-20 flex items-center justify-between">
+      <a href="./index.html" class="flex items-center gap-2" aria-label="1.9.VAPES — Home">
+        <img src="./imgs/logo_web.png" alt="1.9.VAPES" class="h-10 sm:h-12 w-auto" />
+      </a>
+
+      <nav class="hidden lg:flex items-center gap-8 text-sm font-medium" aria-label="Navigazione principale">
+        <a href="./index.html#offerte" class="hover:text-brand-yellow transition-colors">Offerte</a>
+        <a href="./prodotti.html" class="text-brand-yellow">Prodotti</a>
+        <a href="#punti-vendita" class="hover:text-brand-yellow transition-colors">Punti di Vendita</a>
+        <a href="./index.html#chi-siamo" class="hover:text-brand-yellow transition-colors">Chi Siamo</a>
+      </nav>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button aria-label="Cerca" class="h-10 w-10 inline-flex items-center justify-center hover:bg-white/10 rounded-full transition-colors">
+          <i data-lucide="search" class="w-5 h-5"></i>
+        </button>
+        <a href="./carrello.html" aria-label="Prenotazioni, 2 prodotti" class="inline-flex h-10 items-center gap-2 bg-brand-yellow text-brand-black font-semibold rounded-full hover:bg-brand-gold transition-colors px-3 sm:px-4 text-sm">
+          <i data-lucide="store" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Prenotazioni</span>
+          <span class="bg-brand-black text-white text-xs rounded-full px-2 py-0.5">2</span>
+        </a>
+        <button id="menuBtn" aria-label="Menu" class="lg:hidden h-10 w-10 inline-flex items-center justify-center hover:bg-white/10 rounded-full transition-colors">
+          <i data-lucide="menu" class="w-6 h-6"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Menu -->
+    <div id="mobileMenu" class="lg:hidden hidden border-t border-white/10 bg-brand-black/95">
+      <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col gap-1">
+        <a href="./index.html#offerte" class="py-3 border-b border-white/10 hover:text-brand-yellow">Offerte</a>
+        <a href="./prodotti.html" class="py-3 border-b border-white/10 text-brand-yellow">Prodotti</a>
+        <a href="#punti-vendita" class="py-3 border-b border-white/10 hover:text-brand-yellow">Punti di Vendita</a>
+        <a href="./index.html#chi-siamo" class="py-3 hover:text-brand-yellow">Chi Siamo</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================== MAIN ===== -->
+  <main id="main-content" tabindex="-1">
+
+    <!-- Breadcrumb -->
+    <nav class="max-w-7xl mx-auto px-4 pt-6 text-sm flex items-center gap-2" aria-label="Breadcrumb">
+      <a href="./index.html" class="hover:text-brand-yellow transition-colors">Home</a>
+      <span aria-hidden="true" class="text-white/40">/</span>
+      <span class="text-brand-yellow" aria-current="page">Prodotti</span>
+    </nav>
+
+    <!-- ===== Header catalogo ===== -->
+    <section class="max-w-7xl mx-auto px-4 py-6 sm:py-10">
+      <div class="max-w-2xl">
+        <span class="text-brand-yellow text-xs font-semibold uppercase tracking-wider">Catalogo</span>
+        <h1 class="mt-2 font-display text-4xl sm:text-5xl lg:text-6xl tracking-wide">Tutti i <span class="text-gradient">Prodotti</span></h1>
+        <p class="mt-3 text-white/60 max-w-xl">Filtra per categoria e prezzo, poi prenota online e ritira in uno dei nostri 3 negozi in Sicilia.</p>
+      </div>
+    </section>
+
+    <!-- ===== Filtri + Griglia ===== -->
+    <section id="catalogo" class="max-w-7xl mx-auto px-4 pb-16">
+      <div class="grid lg:grid-cols-[240px_1fr] gap-8">
+
+        <!-- FILTRI (sidebar) -->
+        <aside class="lg:sticky lg:top-20 self-start" aria-label="Filtrai prodotti">
+          <!-- Pulsante filtri (solo mobile): mostra/nasconde il blocco filtri -->
+          <button id="filterToggle" type="button" class="w-full mb-4 flex items-center justify-center gap-2 text-sm font-semibold rounded-full border border-white/20 bg-brand-black/60 text-white hover:border-brand-yellow hover:text-brand-yellow py-2.5 transition-colors lg:hidden" aria-expanded="false" aria-controls="filterPanel">
+            <i data-lucide="filter" class="w-4 h-4"></i> <span id="filterToggleLabel">Filtri</span>
+          </button>
+          <div id="filterPanel" class="rounded-2xl bg-brand-black/60 border border-white/10 p-5 space-y-6">
+
+            <!-- Categorie -->
+            <div>
+              <h2 class="font-display text-xl text-brand-yellow tracking-wide flex items-center gap-2">
+                <i data-lucide="tags" class="w-4 h-4"></i> Categorie
+              </h2>
+              <div class="mt-3 flex flex-col gap-2" id="categoryFilters" role="group" aria-label="Filtro per categoria">
+                <!-- pills generate via JS -->
+              </div>
+            </div>
+
+            <div class="h-px bg-white/10"></div>
+
+            <!-- Range di prezzo -->
+            <div>
+              <h2 class="font-display text-xl text-brand-yellow tracking-wide flex items-center gap-2">
+                <i data-lucide="wallet" class="w-4 h-4"></i> Prezzo
+              </h2>
+              <div class="mt-3">
+                <label for="priceFilter" class="sr-only">Filtra per fascia di prezzo</label>
+                <select id="priceFilter" class="w-full rounded-full bg-brand-dark/60 border border-white/20 text-sm px-4 py-2.5 focus:outline-none focus:border-brand-yellow transition-colors">
+                  <option value="all">Tutti i prezzi</option>
+                  <option value="low">Fino a 20 €</option>
+                  <option value="mid">20 € – 50 €</option>
+                  <option value="high">Oltre 50 €</option>
+                </select>
+              </div>
+              <!-- Slider visuale del range massimo -->
+              <div class="mt-4">
+                <input id="priceMax" type="range" min="0" max="150" step="5" value="150"
+                       aria-label="Prezzo massimo" aria-valuemin="0" aria-valuemax="150" aria-valuenow="150"
+                       aria-labelledby="priceMaxLabel" class="w-full accent-brand-yellow" />
+                <div class="mt-1 flex items-center justify-between text-xs text-white/50">
+                  <span>0 €</span>
+                  <span id="priceMaxLabel" class="text-brand-yellow font-semibold">150 € max</span>
+                  <span>150 €</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="h-px bg-white/10"></div>
+
+            <!-- Azioni filtro -->
+            <button id="resetFilters" type="button" class="w-full inline-flex items-center justify-center gap-2 text-sm font-semibold text-brand-yellow hover:border-brand-yellow border border-white/20 rounded-full py-2.5 transition-colors">
+              <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Reset filtri
+            </button>
+          </div>
+        </aside>
+
+        <!-- COLONNA RISULTATI -->
+        <div class="min-w-0">
+
+          <!-- Barra ordinamento + conteggio -->
+          <div class="flex flex-col sm:flex-row items-start sm:justify-between gap-3 mb-5">
+            <p id="resultCount" role="status" aria-live="polite" class="text-white/60 text-sm"></p>
+            <div class="flex items-center gap-2">
+              <span class="text-white/50 text-sm hidden sm:inline">Ordina:</span>
+              <label for="sortBy" class="sr-only">Ordina per</label>
+              <div class="relative">
+                <select id="sortBy" class="rounded-full bg-brand-dark/60 border border-white/20 text-sm px-4 py-2.5 appearance-none -webkit-appearance-none focus:outline-none focus:border-brand-yellow transition-colors">
+                  <option value="consigliati">Consigliati</option>
+                  <option value="price_asc">Prezzo: dal più basso</option>
+                  <option value="price_desc">Prezzo: dal più alto</option>
+                  <option value="name_asc">Nome (A–Z)</option>
+                </select>
+                <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center" aria-hidden="true">
+                  <i data-lucide="chevron-down" class="w-4 h-4 text-white/60"></i>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Griglia prodotti (rendering JS) -->
+          <div id="productGrid" class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5" role="list" aria-label="Lista prodotti"></div>
+
+          <!-- Stato vuoto -->
+          <div id="emptyState" role="status" aria-live="polite" hidden class="rounded-2xl bg-brand-black/60 border border-white/10 p-10 text-center">
+            <div class="mx-auto h-16 w-16 inline-flex items-center justify-center rounded-full bg-brand-yellow/10 text-brand-yellow">
+              <i data-lucide="search-x" class="w-8 h-8"></i>
+            </div>
+            <h3 class="mt-4 font-display text-2xl text-brand-yellow">Nessun prodotto</h3>
+            <p class="mt-2 text-white/60 text-sm">Nessun prodotto corrisponde a questi filtri. Prova a cambiare categoria o la fascia di prezzo.</p>
+            <button id="emptyReset" type="button" class="mt-5 inline-flex items-center justify-center gap-2 bg-brand-yellow text-brand-black font-semibold px-5 py-2.5 rounded-full hover:bg-brand-gold transition-colors">
+              <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Reset filtri
+            </button>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== PUNTI DE VENDITA / RITIRO ===== -->
+    <section id="punti-vendita" class="max-w-7xl mx-auto px-4 pb-16">
+      <div class="rounded-3xl bg-brand-black/60 border border-white/10 p-6 sm:p-10">
+        <div class="grid md:grid-cols-3 gap-5 text-center md:text-left">
+          <div class="flex items-center gap-3"><div class="h-11 w-11 rounded-full bg-brand-yellow/15 text-brand-yellow inline-flex items-center justify-center"><i data-lucide="truck" class="w-5 h-5"></i></div><div><h3 class="font-semibold">Ritiro in negozio</h3><p class="text-white/50 text-sm">In tutti i 3 punti</p></div></div>
+          <div class="flex items-center gap-3"><div class="h-11 w-11 rounded-full bg-brand-yellow/15 text-brand-yellow inline-flex items-center justify-center"><i data-lucide="badge-check" class="w-5 h-5"></i></div><div><h3 class="font-semibold">PreNOTA online</h3><p class="text-white/50 text-sm">Senza attese in negozio</p></div></div>
+          <div class="flex items-center gap-3"><div class="h-11 w-11 rounded-full bg-brand-yellow/15 text-brand-yellow inline-flex items-center justify-center"><i data-lucide="headphones" class="w-5 h-5"></i></div><div><h3 class="font-semibold">Assistenza esperta</h3><p class="text-white/50 text-sm">Consiglio personalizzato</p></div></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Pulsante "Torna in cima": dopo 300px di scroll appare, fisso in basso a destra -->
+  <button id="scrollTopBtn" type="button" aria-label="Torna in cima" tabindex="-1"
+    class="fixed bottom-6 right-6 z-[70] h-14 w-14 items-center justify-center rounded-full bg-brand-yellow text-brand-black shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 focus:opacity-100">
+    <span class="inline-flex"><i data-lucide="chevron-up" class="w-7 h-7"></i></span>
+  </button>
+
+  <!-- Pulsante WhatsApp fisso -->
+  <a href="https://wa.me/393332534530" target="_blank" rel="noopener noreferrer"
+     id="whatsappBtn" tabindex="-1"
+     aria-label="Contattaci su WhatsApp" class="fixed top-[50%] -translate-y-1/2 right-[26px] z-[65] pointer-events-none" style="transform: translateX(100vw); transition: transform 800ms cubic-bezier(.25,.1,.25,1);">
+    <img src="./imgs/whatsapp-svgrepo-com.svg" alt="WhatsApp" class="w-12 h-12 drop-shadow-lg hover:scale-110 transition-transform" />
+  </a>
+
+  <!-- ===================== FOOTER ===== -->
+  <footer class="bg-brand-black border-t border-white/10">
+    <div class="max-w-7xl mx-auto px-4 py-12">
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-8">
+        <div>
+          <a href="./index.html" class="flex items-center gap-2" aria-label="1.9.VAPES — Home">
+            <img src="./imgs/logo_web.png" alt="1.9.VAPES" class="h-9 sm:h-11 w-auto" />
+          </a>
+          <p class="mt-4 text-white/60 text-sm">Il tuo e-commerce di fiducia per sigarette elettroniche, liquidi e accessori.</p>
+          <div class="mt-4 flex gap-3">
+            <a href="./index.html" aria-label="Facebook" class="h-9 w-9 inline-flex items-center justify-center rounded-full border border-white/15 hover:bg-brand-yellow hover:text-brand-black text-white transition-colors"><svg viewBox="0 0 24 24" class="w-4 h-4" fill="currentColor" aria-hidden="true"><path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.84 3.44 8.87 8 9.8V15H8v-3h2V9.5C10 7.57 11.57 6 13.5 6H17v3h-2c-.55 0-1 .45-1 1v2h3l-.5 3H12v6.95c4.56-.93 8-4.96 8-9.95z"/></svg></a>
+            <a href="./index.html" aria-label="Instagram" class="h-9 w-9 inline-flex items-center justify-center rounded-full border border-white/15 hover:bg-brand-yellow hover:text-brand-black text-white transition-colors"><svg viewBox="0 0 24 24" class="w-4 h-4" fill="currentColor" aria-hidden="true"><path d="M12 2c-2.7 0-3.05.01-4.1.06-1.03.05-1.73.21-2.34.45-.63.25-1.16.6-1.6 1.04-.45.44-.79.97-1.04 1.6-.24.61-.4 1.31-.45 2.34C2.01 8.95 2 9.3 2 12s.01 3.05.06 4.1c.05 1.03.21 1.73.45 2.34.25.63.6 1.16 1.04 1.6.44.45.97.79 1.6 1.04.61.24 1.31.4 2.34.45C8.95 21.99 9.3 22 12 22s3.05-.01 4.1-.06c1.03-.05 1.73-.21 2.34-.45.63-.25 1.16-.6 1.6-1.04.45-.45.79-.97 1.04-1.6.24-.61.4-1.31.45-2.34.05-1.05.06-1.4.06-4.1s-.01-3.05-.06-4.1c-.05-1.03-.21-1.73-.45-2.34-.25-.63-.6-1.16-1.04-1.6-.45-.45-.97-.79-1.6-1.04-.61-.24-1.31-.4-2.34-.45C14.95 2.01 14.6 2 12 2zm0 3.06a4.14 4.14 0 1 0 0 8.28 4.14 4.14 0 0 0 0-8.28zm0 1.8a2.34 2.34 0 1 1 0 4.68 2.34 2.34 0 0 1 0-4.68zm5.1-1.2a.96.96 0 1 0 0 1.92.96.96 0 0 0 0-1.92z"/></svg></a>
+            <a href="./index.html" aria-label="X" class="h-9 w-9 inline-flex items-center justify-center rounded-full border border-white/15 hover:bg-brand-yellow hover:text-brand-black text-white transition-colors"><svg viewBox="0 0 24 24" class="w-4 h-4" fill="currentColor" aria-hidden="true"><path d="M18.5 3H21L13.6 14.2L21.8 21H17.2L11.2 15.2L4.8 21H1.3L8.9 12.6L1.3 3H5.9L11.4 8.6L18.5 3Z"/></svg></a>
+          </div>
+        </div>
+        <div>
+          <h3 class="font-semibold">Shop</h3>
+          <ul class="mt-4 space-y-2.5 text-sm text-white/60">
+            <li><a href="./prodotti.html#catalogo" class="hover:text-brand-yellow">Box Mod</a></li>
+            <li><a href="./prodotti.html#catalogo" class="hover:text-brand-yellow">Liquidi</a></li>
+            <li><a href="./prodotti.html#catalogo" class="hover:text-brand-yellow">Pod System</a></li>
+            <li><a href="./prodotti.html#catalogo" class="hover:text-brand-yellow">Coils &amp; Ricambi</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="font-semibold">Assistenza</h3>
+          <ul class="mt-4 space-y-2.5 text-sm text-white/60">
+            <li><a href="./index.html#contatti" class="hover:text-brand-yellow">Contatti</a></li>
+            <li><a href="./index.html#contatti" class="hover:text-brand-yellow">Ritiro in negozio</a></li>
+            <li><a href="./index.html#contatti" class="hover:text-brand-yellow">Resi e Rimborsi</a></li>
+            <li><a href="./index.html#contatti" class="hover:text-brand-yellow">FAQ</a></li>
+            <li><a href="https://wa.me/393332534530" class="hover:text-brand-yellow flex items-center gap-1.5" id="footerWhatsApp"><i data-lucide="message-circle" class="w-4 h-4 text-green-500"></i> WhatsApp</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="font-semibold">Azienda</h3>
+          <ul class="mt-4 space-y-2.5 text-sm text-white/60">
+            <li><a href="./index.html#chi-siamo" class="hover:text-brand-yellow">Chi Siamo</a></li>
+            <li><a href="#punti-vendita" class="hover:text-brand-yellow">Punti de Vendita</a></li>
+            <li><button type="button" class="hover:text-brand-yellow">Privacy &amp; Cookie</button></li>
+            <li><button type="button" class="hover:text-brand-yellow">Termini e Condizioni</button></li>
+          </ul>
+        </div>
+      </div>
+      <div class="mt-10 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-white/50">
+        <p>© 2026 1.9.VAPES Tutti i diritti riservati. Prodotto con <span class="text-brand-yellow">♥</span>.</p>
+        <div class="flex items-center gap-4">
+          <span class="inline-flex items-center gap-2"><i data-lucide="shield" class="w-4 h-4 text-white/40"></i>Riservato ai Nostri Clienti</span>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ===================== SCRIPTS ===== -->
+  <script>
+    lucide.createIcons();
+
+    /* ============================================================
+       DATASET PRODOTTI — fonte unica per rendering + filtri
+       badge: null | 'NEW' | '-30%' | '-25%' | 'BUNDLE'
+       ============================================================ */
+    const PRODUCTS = [
+      { id:1, name:"Vapor Pro X1", category:"Box Mod", price:89.90, oldPrice:119.00, image:"imgs/box_mod.jpg", badge:"NEW",   rating:4.9, reviews:128 },
+      { id:2, name:"Black Max 80W", category:"Box Mod", price:99.00, oldPrice:null,    image:"imgs/boxmod.jpg",   badge:null,     rating:4.8, reviews:76 },
+      { id:3, name:"Cloud Max", category:"Pod System", price:49.00, oldPrice:69.00, image:"imgs/pod_svapo.jpg", badge:"-30%",  rating:4.7, reviews:94 },
+      { id:4, name:"Pod Mini", category:"Pod System", price:39.00, oldPrice:null,    image:"imgs/podmod.jpg",   badge:null,     rating:4.6, reviews:52 },
+      { id:5, name:"Juice Mango 30ml", category:"Liquidi", price:18.00, oldPrice:null, image:"imgs/liquido_svapo.jpg", badge:null,  rating:4.8, reviews:210 },
+      { id:6, name:"Liquid Mix 30ml", category:"Liquidi", price:14.50, oldPrice:20.00, image:"imgs/liquido_svapo.jpg", badge:"-25%", rating:4.5, reviews:63 },
+      { id:7, name:"Coil Rigel ×3", category:"Ricambi", price:18.00, oldPrice:null, image:"imgs/coil.jpg",   badge:null,     rating:4.6, reviews:88 },
+      { id:8, name:"Coils 5-Pack 0.8Ω", category:"Ricambi", price:24.00, oldPrice:null, image:"imgs/filtri_svapo.png", badge:"BUNDLE", rating:4.4, reviews:76 },
+      { id:9, name:"Titan Pro 100W", category:"Box Mod", price:129.00, oldPrice:159.00, image:"imgs/horwin-e-cigarette-668452_1920.jpg", badge:"-19%", rating:4.9, reviews:41 },
+      { id:10, name:"Starter Kit Fresh", category:"Pod System", price:29.00, oldPrice:null, image:"imgs/podmod.jpg", badge:"BUNDLE", rating:4.3, reviews:38 },
+    ];
+
+    /* Categorie disponibili (ordine di visualizzazione) */
+    const CATEGORIES = ["Tutte", "Box Mod", "Pod System", "Liquidi", "Ricambi"];
+
+    /* Stato filtri */
+    const state = { category:"Tutte", priceRange:"all", priceMax:150, sortBy:"consigliati" };
+
+    const grid = document.getElementById('productGrid');
+    const emptyState = document.getElementById('emptyState');
+    const resultCount = document.getElementById('resultCount');
+
+    /* Formatta prezzo in stile italiano (XX,XX €) */
+    const fmt = n => n.toLocaleString('it-IT', { minimumFractionDigits:2, maximumFractionDigits:2 }) + ' €';
+
+    /* Badge HTML */
+    function badgeHTML(b) {
+      if (!b) return '';
+      const cls = b === 'BUNDLE' ? 'bg-brand-yellow text-brand-black'
+                : b.startsWith('-') ? 'bg-[#DC2626] text-white'
+                : 'bg-brand-yellow text-brand-black';
+      return `<span class="absolute top-3 left-3 ${cls} text-xs font-semibold px-2.5 py-1 rounded-full">${b}</span>`;
+    }
+
+    /* Render di una card */
+    function renderCard(p) {
+      const oldPriceHTML = p.oldPrice ? `<span class="text-white/40 line-through text-sm">${fmt(p.oldPrice)}</span>` : '';
+      return `
+      <a href="./product.html" role="listitem" class="prod-card group rounded-2xl bg-zinc-900/40 border border-white/10 overflow-hidden hover:border-brand-yellow/50 transition-all duration-300" data-category="${p.category}">
+        <div class="relative aspect-square overflow-hidden">
+          <img src="${p.image}" alt="${p.name} — ${p.category}" loading="lazy" decoding="async" style="background-color:#1a1a1a;" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+          ${badgeHTML(p.badge)}
+          <button type="button" aria-label="Aggiungi ai preferiti a ${p.name}" class="absolute top-3 right-3 h-9 w-9 inline-flex items-center justify-center rounded-full bg-brand-black/60 hover:bg-brand-yellow hover:text-brand-black transition-colors"><i data-lucide="heart" class="w-4 h-5"></i></button>
+        </div>
+        <div class="p-4">
+          <p class="text-white/40 text-xs uppercase tracking-wider">${p.category}</p>
+          <h3 class="mt-1 font-semibold text-white group-hover:text-brand-yellow transition-colors">${p.name}</h3>
+          <div class="mt-2 flex items-center gap-1 text-brand-yellow"><i data-lucide="star" class="w-3.5 h-3.5 fill-current"></i><span class="text-white/60 text-xs">${p.rating} (${p.reviews})</span></div>
+          <div class="mt-3 flex items-center justify-between">
+            <div><span class="font-display text-2xl text-brand-yellow" style="-webkit-text-stroke: 0.5px #000;">${fmt(p.price)}</span> ${oldPriceHTML}</div>
+            <button type="button" aria-label="Aggiungi al carretto: ${p.name}" class="h-9 w-9 inline-flex items-center justify-center rounded-full bg-brand-yellow text-brand-black hover:bg-brand-gold transition-colors"><i data-lucide="plus" class="w-4 h-4"></i></button>
+          </div>
+        </div>
+      </a>`;
+    }
+
+    /* Applica filtri + ordinamento e ridisegna */
+    function applyFilters() {
+      let list = PRODUCTS.slice();
+
+      // Filtro categoria
+      if (state.category !== 'Tutte') {
+        list = list.filter(p => p.category === state.category);
+      }
+
+      // Filtro fascia prezzo (selettore)
+      if (state.priceRange === 'low')   list = list.filter(p => p.price <= 20);
+      if (state.priceRange === 'mid')   list = list.filter(p => p.price > 20 && p.price <= 50);
+      if (state.priceRange === 'high')  list = list.filter(p => p.price > 50);
+
+      // Filtro slider prezzo massimo (combina: presa il minimo)
+      list = list.filter(p => p.price <= state.priceMax);
+
+      // Ordino
+      if (state.sortBy === 'price_asc')  list.sort((a,b) => a.price - b.price);
+      if (state.sortBy === 'price_desc') list.sort((a,b) => b.price - a.price);
+      if (state.sortBy === 'name_asc')   list.sort((a,b) => a.name.localeCompare(b.name,'it'));
+      // 'consigliati' → per rating decrescente
+      if (state.sortBy === 'consigliati') list.sort((a,b) => b.rating - a.rating);
+
+      // Render
+      if (list.length === 0) {
+        grid.setAttribute('hidden','');
+        emptyState.removeAttribute('hidden');
+      } else {
+        emptyState.setAttribute('hidden','');
+        grid.innerHTML = list.map(renderCard).join('');
+      }
+
+      // Contatore
+      const total = PRODUCTS.length;
+      resultCount.textContent = list.length === total
+        ? `${total} prodotti`
+        : `${list.length} di ${total} prodotti`;
+
+      // Annuncia il valore corrente dello slider (se presente).
+      const priceMax = document.getElementById('priceMax');
+      if (priceMax) priceMax.setAttribute('aria-valuenow', String(state.priceMax));
+
+      lucide.createIcons();
+    }
+
+    /* Costruisci le pill categoria */
+    function buildCategoryPills() {
+      const wrap = document.getElementById('categoryFilters');
+      wrap.innerHTML = CATEGORIES.map(c => `
+        <button type="button" data-cat="${c}" class="cat-plain text-left text-sm font-semibold rounded-full border px-4 py-2 transition-colors ${c===state.category ? 'cat-active' : ''}" aria-pressed="${c === state.category}">${c}</button>
+      `).join('');
+      wrap.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.category = btn.dataset.cat;
+          wrap.querySelectorAll('button').forEach(b => {
+            b.classList.remove('cat-active'); b.classList.add('cat-plain');
+            b.setAttribute('aria-pressed', 'false');
+          });
+          btn.classList.remove('cat-plain'); btn.classList.add('cat-active');
+          btn.setAttribute('aria-pressed', 'true');
+          applyFilters();
+        });
+      });
+    }
+
+    /* --- Collegamento controlli --- */
+    buildCategoryPills();
+
+    document.getElementById('priceFilter').addEventListener('change', e => {
+      state.priceRange = e.target.value;
+      applyFilters();
+    });
+
+    const priceMax = document.getElementById('priceMax');
+    const priceMaxLabel = document.getElementById('priceMaxLabel');
+    // Durante il dragging: aggiorno SOLO il feedback visivo (slider + label).
+    // Il filtro del prezzo viene applicato solo quando si lascia el cursore (blur).
+    priceMax.addEventListener('input', () => {
+      state.priceMax = parseInt(priceMax.value, 10);
+      priceMaxLabel.textContent = `${state.priceMax} € max`;
+      // Sincronizza il selettore con la fascia dello slider
+      if (state.priceMax >= 150) priceMaxSelect.value = 'all';
+      else if (state.priceMax < 20) priceMaxSelect.value = 'low';
+      else if (state.priceMax <= 50) priceMaxSelect.value = 'mid';
+      else priceMaxSelect.value = 'high';
+    });
+    // Applica il filtro del prezzo al release (mouseup) dello slider.
+    priceMax.addEventListener('change', () => {
+      applyFilters();
+    });
+
+    const priceMaxSelect = document.getElementById('priceFilter');
+    // il selettore aggiorna anche lo slider (bidirezionale)
+    priceMaxSelect.addEventListener('change', () => {
+      const v = priceMaxSelect.value;
+      if (v === 'all') state.priceMax = 150;
+      else if (v === 'low') state.priceMax = 20;
+      else if (v === 'mid') state.priceMax = 50;
+      else state.priceMax = 150; // high → nessun limite superiore effettivo nel slider
+      priceMax.value = state.priceMax;
+      priceMaxLabel.textContent = `${state.priceMax} € max`;
+      applyFilters();
+    });
+
+    document.getElementById('sortBy').addEventListener('change', e => {
+      state.sortBy = e.target.value; applyFilters();
+    });
+
+    function resetAll() {
+      state.category = 'Tutte'; state.priceRange = 'all'; state.priceMax = 150; state.sortBy = 'consigliati';
+      // pill
+      document.getElementById('categoryFilters').querySelectorAll('button').forEach(b => {
+        if (b.dataset.cat === 'Tutte') { b.classList.remove('cat-plain'); b.classList.add('cat-active'); }
+        else { b.classList.remove('cat-active'); b.classList.add('cat-plain'); }
+      });
+      priceMaxSelect.value = 'all';
+      priceMax.value = 150; priceMaxLabel.textContent = '150 € max';
+      document.getElementById('sortBy').value = 'consigliati';
+      applyFilters();
+    }
+
+    document.getElementById('resetFilters').addEventListener('click', resetAll);
+    document.getElementById('emptyReset').addEventListener('click', resetAll);
+
+    /* Stato iniziale */
+    applyFilters();
+
+    // ---- Mobile menu ----
+    const menuBtn = document.getElementById('menuBtn');
+    const mobileMenu = document.getElementById('mobileMenu');
+    if (menuBtn) menuBtn.addEventListener('click', () => mobileMenu.classList.toggle('hidden'));
+    mobileMenu?.querySelectorAll('a').forEach(a => a.addEventListener('click', () => mobileMenu.classList.add('hidden')));
+
+    // ---- Filtri mobile: blocco aperto/chiuso a piacimento (solo mobile) ----
+    // Su desktop i filtri sono sempre visibili; su mobile partono CHISI e il pulsante "Filtri"
+    // li apre/chiede a piacimento.
+    (function () {
+      const panel = document.getElementById('filterPanel');
+      const toggle = document.getElementById('filterToggle');
+      const label = document.getElementById('filterToggleLabel');
+      if (!panel || !toggle) return;
+
+      const mql = window.matchMedia('(min-width: 1024px)');
+
+      function refreshLabel() {
+        const collapsed = panel.classList.contains('hidden');
+        toggle.setAttribute('aria-expanded', String(!collapsed));
+        if (label) label.textContent = collapsed ? 'Filtri' : 'Nascondi filtri';
+      }
+
+      toggle.addEventListener('click', () => {
+        panel.classList.toggle('hidden');
+        refreshLabel();
+      });
+
+      // Al cambio di breakpoint: desktop → filtri sempre visibili, mobile → chiusi.
+      function onBreakpoint() {
+        if (mql.matches) panel.classList.remove('hidden');
+        else panel.classList.add('hidden');
+      }
+      if (mql.addEventListener) mql.addEventListener('change', onBreakpoint);
+
+      // Stato iniziale: mobile chiuso, desktop aperto.
+      if (!mql.matches) panel.classList.add('hidden');
+      refreshLabel();
+    })();
+
+    // ---- Salta al contenuto (Skip to content): VISIBLE solo in focus (2.4.7 Focus Visible). ----
+    // Non spostiamo il focus: il link resta attivo e visibile. Su Enter/click scorriamo
+    // automaticamente su #main-content, con offset dello sticky header (se presente).
+    (function () {
+      const skip = document.querySelector('a[href="#main-content"]');
+      if (!skip) return;
+      const main = document.getElementById('main-content');
+      // #main-content focusable per l'ordine di tabulazione (2.4.3).
+      if (main && !main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
+
+      function onActivate(e) {
+        if (e && e.preventDefault) e.preventDefault();
+        const header = document.getElementById('navbar') || document.querySelector('header.sticky');
+        const headerH = header ? header.getBoundingClientRect().height : 0;
+        const top = main.getBoundingClientRect().top + window.scrollY - headerH;
+        window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+      }
+
+      skip.addEventListener('click', onActivate);
+      skip.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') onActivate(e);
+      });
+    })();
+
+    // ---- Torna in cima =====
+    (function () {
+      const topBtn = document.getElementById('scrollTopBtn');
+      if (!topBtn) return;
+      const THRESHOLD = 300;
+      function onScroll() {
+        const scrolled = window.scrollY || document.documentElement.scrollTop;
+        topBtn.style.opacity = scrolled > THRESHOLD ? '1' : '0';
+        topBtn.style.pointerEvents = scrolled > THRESHOLD ? 'auto' : 'none';
+        topBtn.setAttribute('tabindex', scrolled > THRESHOLD ? '0' : '-1');
+      }
+      topBtn.addEventListener('click', () => window.scrollTo({ top:0, behavior:'smooth' }));
+      window.addEventListener('scroll', onScroll, { passive:true });
+      window.addEventListener('resize', onScroll);
+      onScroll();
+    })();
+
+    // ---- WhatsApp: slide-in da destra =====
+    (function () {
+      const wb = document.getElementById('whatsappBtn');
+      if (!wb) return;
+      const footerW = document.getElementById('footerWhatsApp');
+      const TH = 300;
+      function onScroll() {
+        const scrolled = window.scrollY || document.documentElement.scrollTop;
+        const vw = window.innerHeight;
+        const isFooterVisible = footerW ? (footerW.getBoundingClientRect().bottom > 0 && footerW.getBoundingClientRect().top < vw) : false;
+        if (isFooterVisible) { wb.style.transform = 'translateX(100vw)'; wb.style.pointerEvents='none'; wb.setAttribute('tabindex','-1'); }
+        else if (scrolled > TH) { wb.style.transform = 'translateX(0)'; wb.style.pointerEvents='auto'; wb.setAttribute('tabindex','0'); }
+        else { wb.style.transform = 'translateX(100vw)'; wb.style.pointerEvents='none'; wb.setAttribute('tabindex','-1'); }
+      }
+      window.addEventListener('scroll', onScroll, { passive:true });
+      window.addEventListener('resize', onScroll);
+      onScroll();
+    })();
+  </script>
+</body>
+</html>

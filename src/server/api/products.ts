@@ -50,7 +50,19 @@ export async function listProducts(opts: {
 }
 
 export async function getProduct(id: number) {
-  return prisma.product.findUnique({ where: { id }, include: { category: true, store: true, inventory: true } });
+  return prisma.product.findUnique({ where: { id }, include: { category: true, store: true, inventory: { include: { store: true } } } });
+}
+
+export async function getProductByRef(ref: string) {
+  return prisma.product.findUnique({ where: { ecigReference: ref }, include: { category: true, store: true, inventory: { include: { store: true } } } });
+}
+
+export function slugify(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+}
+
+export function productSlug(product: { ecigReference?: string | null; name: string }): string {
+  return product.ecigReference || slugify(product.name);
 }
 
 export async function createProduct(input: ProductInput) {

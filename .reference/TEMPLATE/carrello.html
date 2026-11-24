@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Carrello / Prenotazioni | 1.9.VAPES</title>
+  <meta name="description" content="Il tuo carrello di prenotazione 1.9.VAPES: rivedi i prodotti, modifica la quantità e prenota per il ritiro in negozio a Cinisi, Castelvetrano e Mazara del Vallo." />
+  <meta name="robots" content="index,follow">
+  <link rel="canonical" href="./carrello.html" />
+
+  <!-- Open Graph / Social -->
+  <meta property="og:site_name" content="1.9.VAPES">
+  <meta property="og:title" content="Carrello / Prenotazioni | 1.9.VAPES">
+  <meta property="og:description" content="Rivedi la prenotazione, modifica le quantità e procedi al ritiro in negozio." />
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="./carrello.html">
+  <meta property="og:image" content="./imgs/horwin-e-cigarette-668452_1920.jpg">
+  <meta name="twitter:card" content="summary_large_page">
+
+  <!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              yellow: '#FACC15',
+              gold: '#EAB308',
+              dark: '#0A0A0A',
+              black: '#050505',
+            },
+          },
+          fontFamily: {
+            display: ['"Bebas Neue"', 'sans-serif'],
+            body: ['Inter', 'sans-serif'],
+          },
+          keyframes: {
+            fade: { '0%': { opacity: 0 }, '100%': { opacity: 1 } },
+            rise: { '0%': { opacity: 0, transform: 'translateY(18px)' }, '100%': { opacity: 1, transform: 'translateY(0)' } },
+          },
+          animation: {
+            fade: 'fade .6s ease both',
+            rise: 'rise .7s cubic-bezier(.2,.8,.2,1) both',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    html { font-family: 'Inter', sans-serif; }
+    .font-display { font-family: 'Bebas Neue', sans-serif; letter-spacing: 0.02em; }
+    .glass { background: rgba(10,10,10,0.6); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+    .text-gradient { background: linear-gradient(90deg,#FACC15,#FDE68A); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type="number"] { -moz-appearance: textfield; }
+  </style>
+</head>
+
+<body class="bg-brand-dark text-white font-body antialiased">
+
+  <!-- Salta al contenuto — accessibilità tastiera: nascosto, visibile solo in focus -->
+  <a href="#main-content" class="fixed top-0 left-4 z-[70] m-0 flex items-center gap-2 rounded-b-lg bg-brand-yellow text-brand-black font-semibold text-sm px-4 py-3 shadow-lg -translate-y-full opacity-0 pointer-events-none transition-all duration-200 focus:translate-y-0 focus:opacity-100 focus:pointer-events-auto">
+    <i data-lucide="arrow-down" class="w-4 h-4"></i> Salta al contenuto
+  </a>
+
+  <!-- ===================== TOP BAR ===================== -->
+  <div class="bg-brand-yellow text-brand-black">
+    <div class="max-w-7xl mx-auto px-4 py-2 flex items-center justify-between text-xs sm:text-sm font-medium">
+      <span class="flex items-center gap-2"><i data-lucide="phone" class="w-4 h-4"></i> +39 02 1234 5678</span>
+      <span class="hidden sm:flex items-center gap-2"><i data-lucide="store" class="w-4 h-4"></i> Prenotazione online e ritiro in negozio</span>
+      <span class="flex items-center gap-2"><i data-lucide="map-pin" class="w-4 h-4"></i> 3 punti vendita</span>
+    </div>
+  </div>
+
+  <!-- ===================== NAVBAR ===================== -->
+  <header id="navbar" class="sticky top-0 z-50 transition-all duration-300 glass border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 h-16 sm:h-20 flex items-center justify-between">
+      <a href="./index.html" class="flex items-center gap-2" aria-label="1.9.VAPES — Home">
+        <img src="./imgs/logo_web.png" alt="1.9.VAPES" class="h-10 sm:h-12 w-auto" />
+      </a>
+
+      <nav class="hidden lg:flex items-center gap-8 text-sm font-medium" aria-label="Navigazione principale">
+        <a href="./index.html#offerte" class="hover:text-brand-yellow transition-colors">Offerte</a>
+        <a href="./prodotti.html" class="hover:text-brand-yellow transition-colors">Prodotti</a>
+        <a href="./index.html#punti-vendita" class="hover:text-brand-yellow transition-colors">Punti di Vendita</a>
+        <a href="./index.html#chi-siamo" class="hover:text-brand-yellow transition-colors">Chi Siamo</a>
+      </nav>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button aria-label="Cerca" class="h-10 w-10 inline-flex items-center justify-center hover:bg-white/10 rounded-full transition-colors">
+          <i data-lucide="search" class="w-5 h-5"></i>
+        </button>
+        <a href="./carrello.html" aria-label="Prenotazioni, 4 prodotti" class="inline-flex h-10 items-center gap-2 bg-brand-yellow text-brand-black font-semibold rounded-full hover:bg-brand-gold transition-colors px-3 sm:px-4 text-sm">
+          <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Prenotazioni</span>
+          <span class="bg-brand-black text-white text-xs rounded-full px-2 py-0.5" id="cartCount">4</span>
+        </a>
+        <button id="menuBtn" aria-label="Menu" class="lg:hidden h-10 w-10 inline-flex items-center justify-center hover:bg-white/10 rounded-full transition-colors">
+          <i data-lucide="menu" class="w-6 h-6"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Menu -->
+    <div id="mobileMenu" class="lg:hidden hidden border-t border-white/10 bg-brand-black/95">
+      <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col gap-1">
+        <a href="./index.html#offerte" class="py-3 border-b border-white/10 hover:text-brand-yellow">Offerte</a>
+        <a href="./prodotti.html" class="py-3 border-b border-white/10 hover:text-brand-yellow">Prodotti</a>
+        <a href="./index.html#punti-vendita" class="py-3 border-b border-white/10 hover:text-brand-yellow">Punti di Vendita</a>
+        <a href="./index.html#chi-siamo" class="py-3 hover:text-brand-yellow">Chi Siamo</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================== MAIN ===== -->
+  <main id="main-content" tabindex="-1">
+    <!-- Pulsante "Torna in cima": dopo 300px di scroll appare, fisso in basso a destra -->
+    <button id="scrollTopBtn" type="button" aria-label="Torna in cima" tabindex="-1"
+      class="fixed bottom-6 right-6 z-[70] h-14 w-14 items-center justify-center rounded-full bg-brand-yellow text-brand-black shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 focus:opacity-100">
+      <span class="inline-flex"><i data-lucide="chevron-up" class="w-7 h-7"></i></span>
+    </button>
+
+  <!-- Pulsante WhatsApp fisso: a destra, centrato verticalmente (appare dopo 300px di scroll) -->
+  <a href="https://wa.me/393332534530" target="_blank" rel="noopener noreferrer"
+     id="whatsappBtn" tabindex="-1"
+     aria-label="Contattaci su WhatsApp" class="fixed top-[50%] -translate-y-1/2 right-[26px] z-[65] pointer-events-none" style="transform: translateX(100vw); transition: transform 800ms cubic-bezier(.25,.1,.25,1);">
+    <img src="./imgs/whatsapp-svgrepo-com.svg" alt="WhatsApp" class="w-12 h-12 drop-shadow-lg hover:scale-110 transition-transform" />
+  </a>
+
+    <!-- Breadcrumb -->
+    <nav class="max-w-7xl mx-auto px-4 pt-6 text-sm flex items-center gap-2" aria-label="Breadcrumb">
+      <a href="./index.html" class="hover:text-brand-yellow transition-colors">Home</a>
+      <span aria-hidden="true" class="text-white/40">/</span>
+      <span class="text-white/60" aria-current="page">Carrello / Prenotazioni</span>
+    </nav>
+
+    <!-- ===================== CARRELLO / PRENOTAZIONI ===== -->
+    <section id="carrello" class="max-w-7xl mx-auto px-4 py-6 sm:py-10">
+      <div class="flex items-center gap-3 mb-8">
+        <i data-lucide="shopping-cart" class="w-8 h-8 text-brand-yellow"></i>
+        <h1 class="font-display text-4xl sm:text-5xl text-brand-yellow tracking-wide">Carrello di Prenotazioni</h1>
+      </div>
+
+      <div class="grid lg:grid-cols-3 gap-8 xl:gap-12">
+
+        <!-- LISTA PRODOTTI -->
+        <div class="lg:col-span-2">
+          <div id="cartItems" class="flex flex-col gap-4">
+            <!-- Le righe vengono generate via JS dai dati in data-cart -->
+          </div>
+
+          <!-- Stato carrello vuoto -->
+          <div id="emptyCart" class="hidden rounded-3xl border border-dashed border-white/20 bg-white/5 p-10 text-center">
+            <i data-lucide="shopping-cart" class="mx-auto w-12 h-12 text-white/30"></i>
+            <h2 class="mt-4 font-display text-3xl text-brand-yellow">Carrello vuoto</h2>
+            <p class="mt-2 text-white/60">Aggiungi un prodotto per iniziare la prenotazione.</p>
+            <a href="./prodotti.html" class="mt-6 inline-flex items-center gap-2 rounded-full bg-brand-yellow text-brand-black font-semibold px-6 py-3 hover:bg-brand-gold transition-colors">
+              Scopri i prodotti <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </a>
+          </div>
+        </div>
+
+        <!-- RIEPILOGO ORDINE -->
+        <aside class="lg:col-span-1">
+          <div class="rounded-3xl bg-brand-black/60 border border-white/10 p-6 sticky top-24">
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="font-display text-2xl text-brand-yellow tracking-wide">Riepilogo</h2>
+              <button type="button" id="clearCart" class="text-xs font-semibold text-white/50 hover:text-brand-yellow transition-colors">Svuota</button>
+            </div>
+
+            <!-- Selezione negozio per il ritiro -->
+            <div class="rounded-2xl bg-white/5 border border-white/10 p-4 mb-4">
+              <label for="storeSelect" class="flex items-center gap-2 text-sm font-semibold text-white/80 mb-2">
+                <i data-lucide="map-pin" class="w-4 h-4 text-brand-yellow"></i> Negozio per il ritiro
+              </label>
+              <select id="storeSelect" class="w-full rounded-full bg-brand-dark border border-white/20 px-4 py-2.5 text-sm focus:border-brand-yellow focus:outline-none">
+                <option value="">Scegli il negozio…</option>
+                <option value="Cinisi">1.9.VAPES Cinisi</option>
+                <option value="Castelvetrano">1.9.VAPES Castelvetrano</option>
+                <option value="Mazara del Vallo">1.9.VAPES Mazara del Vallo</option>
+              </select>
+
+              <div class="mt-3">
+                <label for="pickDate" class="flex items-center gap-2 text-sm font-semibold text-white/80">
+                  <i data-lucide="calendar-days" class="w-4 h-4 text-brand-yellow"></i> Data di ritiro
+                </label>
+                <input id="pickDate" type="date" class="mt-2 w-full rounded-full bg-brand-dark border border-white/20 px-4 py-2.5 text-sm focus:border-brand-yellow focus:outline-none" />
+                <p id="pickDateErr" class="mt-1.5 text-xs text-red-400 hidden"></p>
+              </div>
+            </div>
+
+            <dl class="space-y-2.5 text-sm">
+              <div class="flex items-center justify-between text-white/70">
+                <span>Subtotale</span><span id="subtotal" class="font-semibold text-white">—</span>
+              </div>
+              <div class="flex items-center justify-between text-green-400">
+                <span class="inline-flex items-center gap-1.5"><i data-lucide="tag" class="w-3.5 h-3.5"></i>Risparmio</span><span id="savings" class="font-semibold">—</span>
+              </div>
+              <div class="flex items-center justify-between text-white/50 text-xs">
+                <span class="inline-flex items-center gap-1.5"><i data-lucide="check-circle" class="w-3.5 h-3.5"></i>Spedizione</span><span>Ritiro in negozio (gratuito)</span>
+              </div>
+            </dl>
+
+            <div class="mt-4 flex items-baseline justify-between">
+              <span class="font-display text-xl text-white">Totale</span>
+              <span id="total" class="font-display text-3xl text-brand-yellow">—</span>
+            </div>
+            <p class="mt-1 text-white/40 text-xs">IVA inclusa · Solo ritiro in negozio</p>
+
+            <label class="mt-4 flex items-start gap-2 text-xs text-white/70 cursor-pointer">
+              <input type="checkbox" id="ageConfirm" class="mt-0.5 h-4 w-4 accent-[#FACC15]" />
+              <span>Ho maggiore età (18+) e accetto di acquistare un prodotto con nicotina.</span>
+            </label>
+
+            <button type="button" id="reserveBtn" disabled
+              class="mt-3 w-full h-12 flex items-center justify-center gap-2 rounded-full bg-brand-yellow text-brand-black font-semibold hover:bg-brand-gold transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+              <i data-lucide="store" class="w-5 h-5"></i> Prenota per ritiro
+            </button>
+
+            <p class="mt-3 text-center text-xs text-white/40">
+              <i data-lucide="shield-check" class="w-3.5 h-3.5 inline"></i> Dati protetti · Conferma in negozio
+            </p>
+          </div>
+        </aside>
+      </div>
+
+      <!-- Promozioni / fiducia -->
+      <div class="mt-10 grid sm:grid-cols-3 gap-4">
+        <div class="flex items-center gap-3 rounded-2xl bg-white/5 border border-white/10 p-4">
+          <i data-lucide="store" class="w-6 h-6 text-brand-yellow"></i>
+          <div><p class="font-semibold text-sm">Ritiro in negozio</p><p class="text-xs text-white/50">Prenota online, ritira in 3 sedi</p></div>
+        </div>
+        <div class="flex items-center gap-3 rounded-2xl bg-white/5 border border-white/10 p-4">
+          <i data-lucide="badge-check" class="w-6 h-6 text-brand-yellow"></i>
+          <div><p class="font-semibold text-sm">Garanzia ufficiale</p><p class="text-xs text-white/50">18 mesi di garanzia</p></div>
+        </div>
+        <div class="flex items-center gap-3 rounded-2xl bg-white/5 border border-white/10 p-4">
+          <i data-lucide="headphones" class="w-6 h-6 text-brand-yellow"></i>
+          <div><p class="font-semibold text-sm">Assistenza esperti</p><p class="text-xs text-white/50">Consiglio prima dell'acquisto</p></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================== FOOTER ===== -->
+  <footer class="bg-brand-black border-t border-white/10">
+    <div class="max-w-7xl mx-auto px-4 py-12">
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-8">
+        <div>
+          <a href="./index.html" class="flex items-center gap-2" aria-label="1.9.VAPES — Home">
+            <img src="./imgs/logo_web.png" alt="1.9.VAPES" class="h-9 sm:h-11 w-auto" />
+          </a>
+          <p class="mt-4 text-white/60 text-sm">Il tuo e-commerce di fiducia per sigarette elettroniche, liquidi e accessori.</p>
+          <div class="mt-4 flex gap-3">
+            <a href="./index.html" aria-label="Facebook" class="h-9 w-9 inline-flex items-center justify-center rounded-full border border-white/15 hover:bg-brand-yellow hover:text-brand-black text-white transition-colors"><svg viewBox="0 0 24 24" class="w-4 h-4" fill="currentColor" aria-hidden="true"><path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.84 3.44 8.87 8 9.8V15H8v-3h2V9.5C10 7.57 11.57 6 13.5 6H17v3h-2c-.55 0-1 .45-1 1v2h3l-.5 3H12v6.95c4.56-.93 8-4.96 8-9.95z"/></svg></a>
+            <a href="./index.html" aria-label="Instagram" class="h-9 w-9 inline-flex items-center justify-center rounded-full border border-white/15 hover:bg-brand-yellow hover:text-brand-black text-white transition-colors"><svg viewBox="0 0 24 24" class="w-4 h-4" fill="currentColor" aria-hidden="true"><path d="M12 2c-2.7 0-3.05.01-4.1.06-1.03.05-1.73.21-2.34.45-.63.25-1.16.6-1.6 1.04-.45.44-.79.97-1.04 1.6-.24.61-.4 1.31-.45 2.34C2.01 8.95 2 9.3 2 12s.01 3.05.06 4.1c.05 1.03.21 1.73.45 2.34.25.63.6 1.16 1.04 1.6.44.45.97.79 1.6 1.04.61.24 1.31.4 2.34.45C8.95 21.99 9.3 22 12 22s3.05-.01 4.1-.06c1.03-.05 1.73-.21 2.34-.45.63-.25 1.16-.6 1.6-1.04.45-.45.79-.97 1.04-1.6.24-.61.4-1.31.45-2.34.05-1.05.06-1.4.06-4.1s-.01-3.05-.06-4.1c-.05-1.03-.21-1.73-.45-2.34-.25-.63-.6-1.16-1.04-1.6-.45-.45-.97-.79-1.6-1.04-.61-.24-1.31-.4-2.34-.45C14.95 2.01 14.6 2 12 2zm0 3.06a4.14 4.14 0 1 0 0 8.28 4.14 4.14 0 0 0 0-8.28zm0 1.8a2.34 2.34 0 1 1 0 4.68 2.34 2.34 0 0 1 0-4.68zm5.1-1.2a.96.96 0 1 0 0 1.92.96.96 0 0 0 0-1.92z"/></svg></a>
+            <a href="./index.html" aria-label="X" class="h-9 w-9 inline-flex items-center justify-center rounded-full border border-white/15 hover:bg-brand-yellow hover:text-brand-black text-white transition-colors"><svg viewBox="0 0 24 24" class="w-4 h-4" fill="currentColor" aria-hidden="true"><path d="M18.5 3H21L13.6 14.2L21.8 21H17.2L11.2 15.2L4.8 21H1.3L8.9 12.6L1.3 3H5.9L11.4 8.6L18.5 3Z"/></svg></a>
+          </div>
+        </div>
+        <div>
+          <h3 class="font-semibold">Shop</h3>
+          <ul class="mt-4 space-y-2.5 text-sm text-white/60">
+            <li><a href="./prodotti.html" class="hover:text-brand-yellow">Box Mod</a></li>
+            <li><a href="./prodotti.html" class="hover:text-brand-yellow">Liquidi</a></li>
+            <li><a href="./prodotti.html" class="hover:text-brand-yellow">Pod System</a></li>
+            <li><a href="./prodotti.html" class="hover:text-brand-yellow">Coils &amp; Ricambi</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="font-semibold">Assistenza</h3>
+          <ul class="mt-4 space-y-2.5 text-sm text-white/60">
+            <li><a href="./index.html#contatti" class="hover:text-brand-yellow">Contatti</a></li>
+            <li><a href="./index.html#contatti" class="hover:text-brand-yellow">Ritiro in negozio</a></li>
+            <li><a href="./index.html#contatti" class="hover:text-brand-yellow">Resi e Rimborsi</a></li>
+            <li><a href="./index.html#contatti" class="hover:text-brand-yellow">FAQ</a></li>
+            <li><a href="https://wa.me/393332534530" class="hover:text-brand-yellow flex items-center gap-1.5" id="footerWhatsApp"><i data-lucide="message-circle" class="w-4 h-4 text-green-500"></i> WhatsApp</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="font-semibold">Azienda</h3>
+          <ul class="mt-4 space-y-2.5 text-sm text-white/60">
+            <li><a href="./index.html#chi-siamo" class="hover:text-brand-yellow">Chi Siamo</a></li>
+            <li><a href="./index.html#punti-vendita" class="hover:text-brand-yellow">Punti di Vendita</a></li>
+            <li><button type="button" class="hover:text-brand-yellow">Privacy &amp; Cookie</button></li>
+            <li><button type="button" class="hover:text-brand-yellow">Termini e Condizioni</button></li>
+          </ul>
+        </div>
+      </div>
+      <div class="mt-10 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-white/50">
+        <p>© 2026 1.9.VAPES Tutti i diritti riservati. Prodotto con <span class="text-brand-yellow">♥</span>.</p>
+        <div class="flex items-center gap-4">
+          <span class="inline-flex items-center gap-2"><i data-lucide="shield" class="w-4 h-4 text-white/40"></i>Riservato ai Nostri Clienti</span>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ===================== SCRIPTS ===== -->
+  <script>
+    lucide.createIcons();
+
+    // ---- Mobile menu ----
+    const menuBtn = document.getElementById('menuBtn');
+    const mobileMenu = document.getElementById('mobileMenu');
+    if (menuBtn) menuBtn.addEventListener('click', () => mobileMenu.classList.toggle('hidden'));
+    mobileMenu?.querySelectorAll('a').forEach(a => a.addEventListener('click', () => mobileMenu.classList.add('hidden')));
+
+    // ---- Salta al contenuto (Skip to content): VISIBLE solo in focus (2.4.7 Focus Visible). ----
+    // Non spostiamo il focus: il link resta attivo e visibile. Su Enter/click scorriamo
+    // automaticamente su #main-content, con offset dello sticky header (se presente).
+    (function () {
+      const skip = document.querySelector('a[href="#main-content"]');
+      if (!skip) return;
+      const main = document.getElementById('main-content');
+      // #main-content focusable per l'ordine di tabulazione (2.4.3).
+      if (main && !main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
+
+      function onActivate(e) {
+        if (e && e.preventDefault) e.preventDefault();
+        const header = document.getElementById('navbar') || document.querySelector('header.sticky');
+        const headerH = header ? header.getBoundingClientRect().height : 0;
+        const top = main.getBoundingClientRect().top + window.scrollY - headerH;
+        window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+      }
+
+      skip.addEventListener('click', onActivate);
+      skip.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') onActivate(e);
+      });
+    })();
+
+    // ---- Torna in cima: appare dopo 300px di scroll =====
+    (function () {
+      const topBtn = document.getElementById('scrollTopBtn');
+      if (!topBtn) return;
+      const THRESHOLD = 300;
+      function onScroll() {
+        const scrolled = window.scrollY || document.documentElement.scrollTop;
+        topBtn.style.opacity = scrolled > THRESHOLD ? '1' : '0';
+        topBtn.style.pointerEvents = scrolled > THRESHOLD ? 'auto' : 'none';
+        topBtn.setAttribute('tabindex', scrolled > THRESHOLD ? '0' : '-1');
+      }
+      topBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', onScroll);
+      onScroll();
+    })();
+
+    // ===================== CARRELLO / PRENOTAZIONI =====================
+    (function () {
+      const money = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' });
+
+      // Catalogo prodotti del carrello (coerente con le card di index.html)
+      const cart = [
+        { id: 'x1',   name: 'Vapor Pro X1',    cat: 'Box Mod',        img: './imgs/box_mod.jpg',   price: 89.90, was: 119.00, qty: 1 },
+        { id: 'cloud', name: 'Cloud Max',       cat: 'Pod System',     img: './imgs/pod_svapo.jpg',  price: 49.00,  was: 69.00, qty: 1 },
+        { id: 'juice', name: 'Juice Mango 30ml', cat: 'Liquido',       img: './imgs/liquido_svapo.jpg', price: 18.00,      was: null,    qty: 1 },
+        { id: 'coils', name: 'Coils 5-Pack 0.8Ω', cat: 'Ricambi',      img: './imgs/filtri_svapo.png', price: 24.00,      was: null,    qty: 1 },
+      ];
+
+      const itemsEl = document.getElementById('cartItems');
+      const emptyEl = document.getElementById('emptyCart');
+      const subtotalEl = document.getElementById('subtotal');
+      const savingsEl = document.getElementById('savings');
+      const totalEl = document.getElementById('total');
+      const countEl = document.getElementById('cartCount');
+      const ageConfirm = document.getElementById('ageConfirm');
+      const reserveBtn = document.getElementById('reserveBtn');
+
+      function fmt(v) { return money.format(v); }
+      function savingsFor(p, w) { return (w != null && p < w) ? (w - p) : 0; }
+
+      function render() {
+        itemsEl.innerHTML = '';
+
+        if (cart.length === 0) {
+          emptyEl.classList.remove('hidden');
+          subtotalEl.textContent = '—';
+          savingsEl.textContent = '—';
+          totalEl.textContent = '—';
+          countEl.textContent = '0';
+          updateButtons();
+          return;
+        }
+
+        emptyEl.classList.add('hidden');
+
+        cart.forEach((p, idx) => {
+          const lineTotal = p.price * p.qty;
+          const saving = savingsFor(p.price, p.was);
+          const article = document.createElement('article');
+          article.dataset.id = p.id;
+          article.className = 'flex gap-4 sm:gap-6 rounded-3xl bg-zinc-900/40 border border-white/10 cursor-pointer hover:border-brand-yellow/50 transition-all duration-300 p-4 animate-rise';
+          article.innerHTML =
+            `<img src="${p.img}" alt="${p.name}" loading="lazy" decoding="async" class="w-24 h-24 sm:w-32 sm:h-32 flex-shrink-0 object-cover rounded-2xl" />
+             <div class="flex-1 min-w-0 flex flex-col">
+               <div class="flex items-start justify-between gap-3">
+                 <div>
+                   <p class="text-white/40 text-xs uppercase tracking-wider">${p.cat}</p>
+                   <h3 class="mt-1 font-semibold text-lg">${p.name}</h3>
+                 </div>
+                 <button type="button" data-remove="${p.id}" aria-label="Rimuovi ${p.name} dal carrello" class="h-9 w-9 flex-shrink-0 inline-flex items-center justify-center rounded-full border border-white/15 hover:border-brand-yellow hover:text-brand-yellow transition-colors">
+                   <i data-lucide="trash-2" class="w-4 h-4"></i>
+                 </button>
+               </div>
+               <p class="mt-1 text-sm">
+                 <span class="font-display text-xl text-white">${fmt(p.price)}</span>
+                 ${p.was != null ? `<span class="text-white/40 line-through text-sm ml-2">${fmt(p.was)}</span>` : ''}
+                 <span class="text-xs text-white/50">· IVA inclusa · Ritiro in negozio</span>
+               </p>
+               <div class="mt-3 flex items-center justify-between gap-3">
+                 <div class="inline-flex items-center border border-white/20 rounded-full" role="group" aria-label="Quantità ${p.name}">
+                   <button type="button" data-qty="minus-${p.id}" class="h-9 w-9 inline-flex items-center justify-center hover:bg-brand-yellow/15 text-white transition-colors rounded-l-full" aria-label="Diminuisce quantità"><i data-lucide="minus" class="w-4 h-4"></i></button>
+                   <input id="qty-${p.id}" type="number" value="${p.qty}" min="1" max="10" inputmode="numeric" class="w-14 text-center bg-brand-dark/40 text-white font-semibold appearance-none focus:outline-none" aria-label="Quantità ${p.name}" />
+                   <button type="button" data-qty="plus-${p.id}" class="h-9 w-9 inline-flex items-center justify-center hover:bg-brand-yellow/15 text-white transition-colors rounded-r-full" aria-label="Aumenta quantità"><i data-lucide="plus" class="w-4 h-4"></i></button>
+                 </div>
+                 <span class="font-display text-xl text-brand-yellow whitespace-nowrap">${fmt(lineTotal)}</span>
+               </div>
+             </div>`;
+          article.addEventListener('click', (e) => {
+            // Only navigate when clicking the card body, not the inner buttons
+            if (e.target.closest('[data-remove], [data-qty], input')) return;
+            window.location.href = './product.html';
+          });
+          itemsEl.appendChild(article);
+        });
+
+        lucide.createIcons();
+        updateTotals();
+        updateButtons();
+      }
+
+      function clampQty(v, min = 1, max = 10) {
+        v = parseInt(v, 10);
+        if (isNaN(v)) v = min;
+        return Math.min(max, Math.max(min, v));
+      }
+
+      function updateTotals() {
+        let subtotal = 0, savings = 0;
+        cart.forEach(p => {
+          subtotal += p.price * p.qty;
+          savings += savingsFor(p.price, p.was) * p.qty;
+        });
+        subtotalEl.textContent = fmt(subtotal);
+        savingsEl.textContent = savings > 0 ? '-' + fmt(savings) : '—';
+        totalEl.textContent = fmt(subtotal);
+        countEl.textContent = String(cart.reduce((n, p) => n + p.qty, 0));
+      }
+
+      function updateButtons() {
+        const hasItems = cart.length > 0;
+        reserveBtn.disabled = !(hasItems && ageConfirm.checked && dateValid());
+      }
+
+      // Delega click: quantità / rimuovi / svuota
+      itemsEl.addEventListener('click', (e) => {
+        const rm = e.target.closest('[data-remove]');
+        if (rm) {
+          const id = rm.dataset.remove;
+          if (confirm('Rimuovere questo prodotto dal carrello?')) {
+            const i = cart.findIndex(c => c.id === id);
+            if (i > -1) cart.splice(i, 1);
+            render();
+          }
+          return;
+        }
+        const q = e.target.closest('[data-qty]');
+        if (q) {
+          const id = q.dataset.qty.replace(/^plus-|minus-/g, '');
+          const p = cart.find(c => c.id === id);
+          if (!p) return;
+          const input = document.getElementById('qty-' + id);
+          p.qty = clampQty(input.value, 1, 10) + (q.dataset.qty.startsWith('plus-') ? 1 : -1);
+          input.value = p.qty;
+          render();
+        }
+      });
+
+      // Aggiorna quantità anche digitando manualmente il valore
+      itemsEl.addEventListener('input', (e) => {
+        if (e.target.id && e.target.id.startsWith('qty-')) {
+          const id = e.target.id.replace('qty-', '');
+          const p = cart.find(c => c.id === id);
+          if (p) { p.qty = clampQty(e.target.value); render(); }
+        }
+      });
+
+      document.getElementById('clearCart')?.addEventListener('click', () => {
+        if (cart.length === 0) return;
+        if (confirm('Svuotare l’intero carrello?')) { cart.length = 0; render(); }
+      });
+
+      ageConfirm.addEventListener('change', updateButtons);
+
+      // ---- Data di ritiro: non prima di oggi e massima 3 giorni da oggi =====
+      const pickDate = document.getElementById('pickDate');
+      const pickDateErr = document.getElementById('pickDateErr');
+
+      function fmtD(d) { return d.toISOString().slice(0, 10); }
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      const maxD = new Date(today); maxD.setDate(maxD.getDate() + 3);
+
+      pickDate.min = fmtD(today);
+      pickDate.max = fmtD(maxD);
+
+      function dateValid() {
+        if (!pickDate.value) return false;
+        const v = new Date(pickDate.value);
+        if (v < today || v > maxD) return false;
+        pickDateErr.classList.add('hidden');
+        return true;
+      }
+
+      function dateLabel() {
+        if (!pickDate.value) return '';
+        const v = new Date(pickDate.value);
+        return v.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+      }
+
+      pickDate.addEventListener('change', () => {
+        if (!pickDate.value) { updateButtons(); return; }
+        const ok = dateValid();
+        if (!ok) {
+          pickDateErr.textContent = `La data di ritiro deve essere da oggi fino a ${fmtD(maxD).split('-').reverse().join('/')}.`;
+          pickDateErr.classList.remove('hidden');
+        }
+        updateButtons();
+      });
+
+      reserveBtn.addEventListener('click', () => {
+        const store = document.getElementById('storeSelect').value;
+        const d = dateLabel();
+        if (!store) { alert('Scegli un negozio per il ritiro prima di prenotare.'); return; }
+        if (!d) { alert('Scegli una data di ritiro (entro 3 giorni da oggi) prima di prenotare.'); return; }
+        const n = cart.reduce((n, p) => n + p.qty, 0);
+        alert(`Prenotazione per “${store}” — ritiro del ${d} registrata (${n} prodotto/i).\n\nRiceverai la conferma per il ritiro in negozio. Grazie per aver scelto 1.9.VAPES!`);
+      });
+
+      render();
+    })();
+
+    // ---- WhatsApp: slide-in da destra + nascondi quando il link footer è in viewport =====
+    (function () {
+      const wb = document.getElementById('whatsappBtn');
+      if (!wb) return;
+      const footerW = document.getElementById('footerWhatsApp');
+      const TH = 300;
+
+      function onScroll() {
+        const scrolled = window.scrollY || document.documentElement.scrollTop;
+        const vw = window.innerHeight;
+
+        // Controlla se il link WhatsApp del footer è (parzialmente) nella viewport
+        const isFooterVisible = footerW ? (
+          footerW.getBoundingClientRect().bottom > 0 &&
+          footerW.getBoundingClientRect().top < vw
+        ) : false;
+
+        if (isFooterVisible) {
+          wb.style.transform = 'translateX(100vw)';
+          wb.style.pointerEvents = 'none';
+          wb.setAttribute('tabindex', '-1');
+        } else if (scrolled > TH) {
+          wb.style.transform = 'translateX(0)';
+          wb.style.pointerEvents = 'auto';
+          wb.setAttribute('tabindex', '0');
+        } else {
+          wb.style.transform = 'translateX(100vw)';
+          wb.style.pointerEvents = 'none';
+          wb.setAttribute('tabindex', '-1');
+        }
+      }
+
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', onScroll);
+      onScroll();
+    })();
+  </script>
+</body>
+</html>

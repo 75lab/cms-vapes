@@ -1,10 +1,17 @@
 ---
-import Layout from "../layouts/Layout.astro";
+import Frontend from "@layouts/Frontend.astro";
 import { prisma } from "../server/db.ts";
-import { getTokenFromCookie } from "../server/auth.ts";
+import { getTokenFromCookie } from "@server/auth.ts";
+import { formatPrice } from "../server/api/products.ts";
+import { Prisma } from "@prisma/client";
 
 const { request } = Astro;
 const auth = getTokenFromCookie(request.headers.get("cookie") ?? undefined);
+
+// 🚫 Carrello riservato ai soli clienti registrati
+if (!auth) {
+  return new Response(null, { status: 302, headers: { Location: "/login?returnTo=/carrello" } });
+}
 
 // Carrello salvato in un cookie JSON stateless: { [productId]: quantity }.
 function readCart(req: Request): Record<string, number> {
@@ -33,16 +40,16 @@ if (request.method === "POST") {
   const action = fd.get("action") ? String(fd.get("action")) : undefined;
   const productId = Number(fd.get("productId"));
   const quantity = Number(fd.get("quantity") ?? 1);
-  const id = Number(productId);
 
   if (action === "remove") {
-    delete cart[id];
+    delete cart[productId];
   } else {
     const qty = Number(quantity) || 1;
-    cart[id] = (cart[id] || 0) + qty;
+    cart[productId] = (cart[productId] || 0) + qty;
   }
 
   const headers = setCartCookie(cart);
+
   // Ricalcola prodotti con prezzi/stock aggiornati.
   const ids = Object.keys(cart).map(Number);
   const products = ids.length
@@ -74,32 +81,140 @@ const items = Object.entries(cart)
   })
   .filter(Boolean);
 
-import { Prisma } from "@prisma/client";
-import { formatPrice } from "@server/api/products.ts";
-
 let total = Prisma.Decimal(0);
 for (const it of items) {
-  if (it) total = total.add(Prisma.Decimal(String(it.price)).mul(it.quantity));
+  if (it) total = total.add(Prisma.Decimal(String(it.price ?? 0)).mul(Number(it.quantity ?? 1)));
 }
+
+// Store info for store selection
+const stores = await prisma.store.findMany({ orderBy: { name: "asc" } });
+
+// Compute date ranges in frontmatter (Astro inline JS disallows const expressions)
+const today = new Date();
+today.setHours(0, 0, 0, 0);
+const minDate = new Date(today);
+minDate.setDate(minDate.getDate() + 1);
+const maxDate = new Date(today);
+maxDate.setDate(maxDate.getDate() + 3);
+const minDateStr = minDate.toISOString().split("T")[0];
+const maxDateStr = maxDate.toISOString().split("T")[0];
 ---
 
-<Layout title="Carrello" auth={auth} />
+<Frontend title="Carrello | 1.9.VAPES" auth={auth}>
 
-<h1>Carrello</h1>
+<section class="max-w-4xl mx-auto px-4 py-8 sm:py-12">
 
-{items.length === 0 ? (
-  <p class="card">Carrello vuoto.</p>
-) : (
-  <div class="card">
-    {items.map((it) => (
-      <div style="display:flex; justify-content:space-between; padding:.4rem 0; border-bottom:1px solid #eee">
-        <span>{it?.name} × {it?.quantity}</span>
-        <span>{it ? formatPrice(Prisma.Decimal(String(it.price)).mul(it.quantity)) : "0.00"} €</span>
-      </div>
-    ))}
-    <p><strong>Totale: {formatPrice(total)} €</strong></p>
+  <h1 class="font-display text-4xl sm:text-5xl mb-6">Il Tuo <span class="text-gradient">Carrello</span></h1>
+
+  {items.length === 0 ? (
+    <div class="rounded-2xl bg-zinc-900/40 border border-white/10 p-12 text-center">
+      <i data-lucide="shopping-cart" class="w-16 h-16 text-white/20 mx-auto"></i>
+      <p class="mt-4 text-white/60">Il tuo carrello è vuoto.</p>
+      <a href="/prodotti" class="mt-4 inline-flex items-center gap-2 text-brand-yellow hover:underline">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i> Torna ai prodotti
+      </a>
+    </div>
+  ) : (
     <form method="post" action="/carrello">
-      <button class="btn" type="submit">Procedi all'ordine</button>
+
+      <!-- Cart Items -->
+      <div class="rounded-2xl bg-zinc-900/40 border border-white/10 divide-y divide-white/10">
+        {items.map((it) => (
+          <div class="p-4 sm:p-5 flex items-center gap-4">
+            {it?.imageUrl ? (
+              <img src={it.imageUrl} alt={it.name} class="w-20 h-20 rounded-lg object-cover bg-zinc-800" />
+            ) : (
+              <div class="w-20 h-20 rounded-lg bg-zinc-800 flex items-center justify-center text-white/30">
+                <i data-lucide="package" class="w-8 h-8"></i>
+              </div>
+            )}
+
+            <div class="flex-1 min-w-0">
+              <h3 class="font-semibold text-sm sm:text-base truncate">{it?.name}</h3>
+              <p class="text-white/50 text-xs mt-1">{it?.category?.name}</p>
+              <span class="font-display text-lg text-brand-yellow mt-1 block">{formatPrice(Prisma.Decimal(String(it?.price ?? 0)).mul(Number(it?.quantity ?? 1)))} €</span>
+            </div>
+
+            <input type="hidden" name="productId" value={String(it?.id)} />
+            <div class="flex items-center gap-2 shrink-0">
+              <label for={`qty-${it?.id}`} class="sr-only">Quantità</label>
+              <input id={`qty-${it?.id}`} type="number" name="quantity" value={String(it?.quantity)} min="1"
+                class="w-16 h-9 text-center rounded-lg bg-black border border-white/20 text-sm focus:outline-none focus:border-brand-yellow" />
+              <button type="submit" name="action" value="remove" title="Rimuovi" class="h-9 w-9 flex items-center justify-center rounded-lg bg-red-500/15 text-red-400 hover:bg-red-500/25 transition-colors">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        ))}
+
+        <!-- Summary -->
+        <div class="p-5 border-t border-white/10 bg-zinc-900/60">
+          <div class="flex items-center justify-between text-lg font-semibold">
+            <span>Totale</span>
+            <span class="font-display text-2xl text-brand-yellow" style="-webkit-text-stroke: 0.5px #000;">{formatPrice(total)} €</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Checkout Form -->
+      <div class="mt-8 rounded-2xl bg-zinc-900/40 border border-white/10 p-5 sm:p-8 space-y-6">
+
+        <h2 class="font-display text-xl">Dati Ritiro</h2>
+
+        <!-- Store Selection -->
+        <div>
+          <label for="storeSelect" class="block text-sm font-semibold mb-2">Negozio di ritiro <span class="text-red-400">*</span></label>
+          <select id="storeSelect" required name="storeId"
+            class="w-full rounded-lg bg-black border border-white/20 px-4 py-3 text-sm focus:outline-none focus:border-brand-yellow">
+            <option value="">— Seleziona un negozio —</option>
+            {stores.map((s) => (
+              <option value={String(s.id)}>{s.name} — {s.address}</option>
+            ))}
+          </select>
+        </div>
+
+        <!-- Date Picker (max 3 days from today) -->
+        <div>
+          <label for="pickupDate" class="block text-sm font-semibold mb-2">Data di ritiro <span class="text-red-400">*</span></label>
+          <input type="date" id="pickupDate" required name="pickupDate" min={minDateStr} max={maxDateStr}
+            class="w-full rounded-lg bg-black border border-white/20 px-4 py-3 text-sm focus:outline-none focus:border-brand-yellow" />
+          <p class="mt-1 text-xs text-white/40">Disponibile da {minDate.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })} a {maxDate.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'long' })}</p>
+        </div>
+
+        <!-- Age Confirmation -->
+        <label class="flex items-start gap-3 cursor-pointer">
+          <input type="checkbox" required name="ageConfirmed" class="rounded bg-black border-white/30 accent-brand-yellow">
+          <span class="text-sm text-white/70">
+            Dichiara di avere almeno 18 anni e di essere il titolare della sigaretta elettronica. <span class="text-red-400">*</span>
+          </span>
+        </label>
+
+        <!-- Submit -->
+        <button type="submit" class="w-full inline-flex items-center justify-center gap-2 bg-brand-yellow text-black font-semibold px-6 py-4 rounded-full hover:bg-brand-yellow/90 transition-colors shadow-[0_10px_30px_-8px_rgba(250,204,21,0.6)] text-lg">
+          <i data-lucide="shopping-bag" class="w-5 h-5"></i> Conferma Prenotazione
+        </button>
+
+      </div>
+
     </form>
-  </div>
-)}
+  )}
+
+</section>
+
+<script is:inline>
+  (function () {
+    // Validate quantity inputs on submit
+    const form = document.querySelector('form[action="/carrello"]');
+    if (form) {
+      form.addEventListener('submit', () => {
+        const inputs = form.querySelectorAll('[name="quantity"]');
+        inputs.forEach((inp: HTMLInputElement) => {
+          const v = parseInt(String(inp.value), 10);
+          if (v < 1) inp.value = '1';
+        });
+      });
+    }
+  })();
+</script>
+
+</Frontend>

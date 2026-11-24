@@ -37,8 +37,9 @@ export async function register(email: string, password: string, nome: string, co
   return { id: user.id, email: user.email, role: user.role, status: user.status };
 }
 
-export async function login(email: string, password: string) {
-  const user = await prisma.user.findUnique({ where: { email } });
+export async function login(fidelityCard: string, password: string) {
+  // AUTENTICAZIONE basata su codice fidelità + password (non sull'email).
+  const user = await prisma.user.findFirst({ where: { fidelityCard } });
   if (!user) throw new Error("Credenziali non valide");
 
   const ok = await bcrypt.compare(password, user.passwordHash);
@@ -49,7 +50,9 @@ export async function login(email: string, password: string) {
     throw new Error(user.status === "REJECTED" ? "Account respinto" : "Iscrizione in attesa di approvazione");
   }
 
-  const payload: AuthPayload = { sub: user.id, email: user.email, role: user.role, storeId: user.storeId, nome: user.nome, cognome: user.cognome };
+  const nome = user.nome || (user.email?.split("@")[0] || "").replace(/[^a-zA-Z]/g, " ").trim().replace(/\b\w/g, c => c.toUpperCase());
+  const cognome = user.cognome || "";
+  const payload: AuthPayload = { sub: user.id, email: user.email, role: user.role, storeId: user.storeId, nome, cognome };
   return signToken(payload);
 }
 

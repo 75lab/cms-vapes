@@ -12,27 +12,25 @@ if (request.method === "GET") {
 
 // POST JSON: crea account (role USER, status PENDING) senza accreditare l'utente.
 const body = await request.json();
-const email = String(body?.email ?? "").trim();
 const password = String(body?.password ?? "");
 const nome = (body?.nome ?? "").toString().trim();
 const cognome = (body?.cognome ?? "").toString().trim();
 const telefono = (body?.telefono ?? "").toString().trim();
 const fidelityCard = (body?.fidelityCard ?? "").toString().trim();
+const storeId = body?.storeId ? Number(body.storeId) : null;
 
-// Tutti i campi sono obbligatori (card fidelità opzionale).
-if (!email || !password || !nome || !cognome || !telefono || !fidelityCard) {
+// Genera un'email di sistema dal codice fidelità (il DB richiede il campo email).
+const generatedEmail = fidelityCard.toLowerCase().replace(/[^a-z0-9]/g, '') + '@19vapes.it';
+
+// Tutti i campi sono obbligatori (fidelity card opzionale).
+if (!password || !nome || !cognome || !telefono || !fidelityCard) {
   return new Response(JSON.stringify({ error: "Tutti i campi sono obbligatori" }), { status: 400 });
-}
-
-const existing = await prisma.user.findUnique({ where: { email } });
-if (existing) {
-  return new Response(JSON.stringify({ error: "Email già registrata" }), { status: 409 });
 }
 
 const passwordHash = await bcrypt.hash(password, 10);
 // status PENDING (in attesa di approvazione) per default.
 await prisma.user.create({
-  data: { email, passwordHash, role: "USER", nome, cognome, telefono, fidelityCard, status: "PENDING" },
+  data: { email: generatedEmail, passwordHash, role: "USER", nome, cognome, telefono, fidelityCard, status: "PENDING" },
 });
 
 // Nessun token: l'utente non si accredità. La modale reindirizza alla page di ringraziamento.
