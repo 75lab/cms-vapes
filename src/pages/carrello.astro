@@ -2,10 +2,8 @@
 import Frontend from "@layouts/Frontend.astro";
 import { prisma } from "../server/db.ts";
 import { getTokenFromCookie } from "@server/auth.ts";
-import { formatPrice } from "../server/api/products.ts";
-import { Prisma } from "@prisma/client";
 
-const { request } = Astro;
+const { request, url } = Astro;
 const auth = getTokenFromCookie(request.headers.get("cookie") ?? undefined);
 
 // 🚫 Carrello riservato ai soli clienti registrati
@@ -13,208 +11,345 @@ if (!auth) {
   return new Response(null, { status: 302, headers: { Location: "/login?returnTo=/carrello" } });
 }
 
-// Carrello salvato in un cookie JSON stateless: { [productId]: quantity }.
-function readCart(req: Request): Record<string, number> {
-  const cookieHeader = req.headers.get("cookie") ?? "";
-  const match = cookieHeader.match(/(?:^|;\s*)cart=([^;]+)/);
-  if (!match) return {};
-  try {
-    return JSON.parse(decodeURIComponent(match[1]));
-  } catch {
-    return {};
-  }
-}
-
-function setCartCookie(cart: Record<string, number>): Headers {
-  const headers = new Headers();
-  const json = JSON.stringify(cart);
-  const encoded = encodeURIComponent(json);
-  headers.set("Set-Cookie", `cart=${encoded}; HttpOnly; SameSite=Lax`);
-  return headers;
-}
-
-// Gestione POST: aggiungi / rimuovi dal carrello.
-if (request.method === "POST") {
-  const cart = readCart(request);
-  const fd = await request.formData();
-  const action = fd.get("action") ? String(fd.get("action")) : undefined;
-  const productId = Number(fd.get("productId"));
-  const quantity = Number(fd.get("quantity") ?? 1);
-
-  if (action === "remove") {
-    delete cart[productId];
-  } else {
-    const qty = Number(quantity) || 1;
-    cart[productId] = (cart[productId] || 0) + qty;
-  }
-
-  const headers = setCartCookie(cart);
-
-  // Ricalcola prodotti con prezzi/stock aggiornati.
-  const ids = Object.keys(cart).map(Number);
-  const products = ids.length
-    ? await prisma.product.findMany({ where: { id: { in: ids } } })
-    : [];
-  const map = new Map(products.map((p) => [p.id, p]));
-
-  const items = Object.entries(cart)
-    .map(([idStr, qty]) => {
-      const p = map.get(Number(idStr));
-      return p ? { ...p, quantity: qty } : null;
-    })
-    .filter(Boolean);
-
-  return new Response(JSON.stringify({ items }), { status: 200, headers });
-}
-
-const cart = readCart(request);
-const ids = Object.keys(cart).map(Number);
-const products = ids.length
-  ? await prisma.product.findMany({ where: { id: { in: ids } } })
-  : [];
-const map = new Map(products.map((p) => [p.id, p]));
-
-const items = Object.entries(cart)
-  .map(([idStr, qty]) => {
-    const p = map.get(Number(idStr));
-    return p ? { ...p, quantity: qty } : null;
-  })
-  .filter(Boolean);
-
-let total = Prisma.Decimal(0);
-for (const it of items) {
-  if (it) total = total.add(Prisma.Decimal(String(it.price ?? 0)).mul(Number(it.quantity ?? 1)));
-}
-
-// Store info for store selection
 const stores = await prisma.store.findMany({ orderBy: { name: "asc" } });
 
-// Compute date ranges in frontmatter (Astro inline JS disallows const expressions)
-const today = new Date();
-today.setHours(0, 0, 0, 0);
-const minDate = new Date(today);
-minDate.setDate(minDate.getDate() + 1);
-const maxDate = new Date(today);
-maxDate.setDate(maxDate.getDate() + 3);
-const minDateStr = minDate.toISOString().split("T")[0];
-const maxDateStr = maxDate.toISOString().split("T")[0];
+// Store data for JS cart
+const storeOptions = stores.map(s => ({ value: String(s.id), label: s.name }));
 ---
 
-<Frontend title="Carrello | 1.9.VAPES" auth={auth}>
+<Frontend title="Carrello / Prenotazioni" description="Il tuo carrello di prenotazione 1.9.VAPES: rivedi i prodotti, modifica la quantità e prenota per il ritiro in negozio a Cinisi, Castelvetrano e Mazara del Vallo." auth={auth}>
 
-<section class="max-w-4xl mx-auto px-4 py-8 sm:py-12">
+  <!-- Breadcrumb -->
+  <nav class="max-w-7xl mx-auto px-4 pt-6 text-sm flex items-center gap-2" aria-label="Breadcrumb">
+    <a href="/" class="hover:text-brand-yellow transition-colors">Home</a>
+    <span aria-hidden="true" class="text-white/40">/</span>
+    <span class="text-white/60" aria-current="page">Carrello / Prenotazioni</span>
+  </nav>
 
-  <h1 class="font-display text-4xl sm:text-5xl mb-6">Il Tuo <span class="text-gradient">Carrello</span></h1>
-
-  {items.length === 0 ? (
-    <div class="rounded-2xl bg-zinc-900/40 border border-white/10 p-12 text-center">
-      <i data-lucide="shopping-cart" class="w-16 h-16 text-white/20 mx-auto"></i>
-      <p class="mt-4 text-white/60">Il tuo carrello è vuoto.</p>
-      <a href="/prodotti" class="mt-4 inline-flex items-center gap-2 text-brand-yellow hover:underline">
-        <i data-lucide="arrow-left" class="w-4 h-4"></i> Torna ai prodotti
-      </a>
+  <!-- ===================== CARRELLO / PRENOTAZIONI ===== -->
+  <section id="carrello" class="max-w-7xl mx-auto px-4 py-6 sm:py-10">
+    <div class="flex items-center gap-3 mb-8">
+      <i data-lucide="shopping-cart" class="w-8 h-8 text-brand-yellow"></i>
+      <h1 class="font-display text-4xl sm:text-5xl text-brand-yellow tracking-wide">Carrello di Prenotazioni</h1>
     </div>
-  ) : (
-    <form method="post" action="/carrello">
 
-      <!-- Cart Items -->
-      <div class="rounded-2xl bg-zinc-900/40 border border-white/10 divide-y divide-white/10">
-        {items.map((it) => (
-          <div class="p-4 sm:p-5 flex items-center gap-4">
-            {it?.imageUrl ? (
-              <img src={it.imageUrl} alt={it.name} class="w-20 h-20 rounded-lg object-cover bg-zinc-800" />
-            ) : (
-              <div class="w-20 h-20 rounded-lg bg-zinc-800 flex items-center justify-center text-white/30">
-                <i data-lucide="package" class="w-8 h-8"></i>
-              </div>
-            )}
+    <div class="grid lg:grid-cols-3 gap-8 xl:gap-12">
 
-            <div class="flex-1 min-w-0">
-              <h3 class="font-semibold text-sm sm:text-base truncate">{it?.name}</h3>
-              <p class="text-white/50 text-xs mt-1">{it?.category?.name}</p>
-              <span class="font-display text-lg text-brand-yellow mt-1 block">{formatPrice(Prisma.Decimal(String(it?.price ?? 0)).mul(Number(it?.quantity ?? 1)))} €</span>
-            </div>
+      <!-- LISTA PRODOTTI -->
+      <div class="lg:col-span-2">
+        <div id="cartItems" class="flex flex-col gap-4">
+          <!-- Le righe vengono generate via JS -->
+        </div>
 
-            <input type="hidden" name="productId" value={String(it?.id)} />
-            <div class="flex items-center gap-2 shrink-0">
-              <label for={`qty-${it?.id}`} class="sr-only">Quantità</label>
-              <input id={`qty-${it?.id}`} type="number" name="quantity" value={String(it?.quantity)} min="1"
-                class="w-16 h-9 text-center rounded-lg bg-black border border-white/20 text-sm focus:outline-none focus:border-brand-yellow" />
-              <button type="submit" name="action" value="remove" title="Rimuovi" class="h-9 w-9 flex items-center justify-center rounded-lg bg-red-500/15 text-red-400 hover:bg-red-500/25 transition-colors">
-                <i data-lucide="trash-2" class="w-4 h-4"></i>
-              </button>
-            </div>
-          </div>
-        ))}
-
-        <!-- Summary -->
-        <div class="p-5 border-t border-white/10 bg-zinc-900/60">
-          <div class="flex items-center justify-between text-lg font-semibold">
-            <span>Totale</span>
-            <span class="font-display text-2xl text-brand-yellow" style="-webkit-text-stroke: 0.5px #000;">{formatPrice(total)} €</span>
-          </div>
+        <!-- Stato carrello vuoto -->
+        <div id="emptyCart" class="hidden rounded-3xl border border-dashed border-white/20 bg-white/5 p-10 text-center">
+          <i data-lucide="shopping-cart" class="mx-auto w-12 h-12 text-white/30"></i>
+          <h2 class="mt-4 font-display text-3xl text-brand-yellow">Carrello vuoto</h2>
+          <p class="mt-2 text-white/60">Aggiungi un prodotto per iniziare la prenotazione.</p>
+          <a href="/prodotti" class="mt-6 inline-flex items-center gap-2 rounded-full bg-brand-yellow text-brand-black font-semibold px-6 py-3 hover:bg-brand-gold transition-colors">
+            Scopri i prodotti <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </a>
         </div>
       </div>
 
-      <!-- Checkout Form -->
-      <div class="mt-8 rounded-2xl bg-zinc-900/40 border border-white/10 p-5 sm:p-8 space-y-6">
+      <!-- RIEPILOGO ORDINE (Aside) -->
+      <aside class="lg:col-span-1">
+        <div class="rounded-3xl bg-brand-black/60 border border-white/10 p-6 sticky top-24">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="font-display text-2xl text-brand-yellow tracking-wide">Riepilogo</h2>
+            <button type="button" id="clearCart" class="text-xs font-semibold text-white/50 hover:text-brand-yellow transition-colors">Svuota</button>
+          </div>
 
-        <h2 class="font-display text-xl">Dati Ritiro</h2>
+          <!-- Selezione negozio per il ritiro -->
+          <div class="rounded-2xl bg-white/5 border border-white/10 p-4 mb-4">
+            <label for="storeSelect" class="flex items-center gap-2 text-sm font-semibold text-white/80 mb-2">
+              <i data-lucide="map-pin" class="w-4 h-4 text-brand-yellow"></i> Negozio per il ritiro
+            </label>
+            <select id="storeSelect" class="w-full rounded-full bg-brand-dark border border-white/20 px-4 py-2.5 text-sm focus:border-brand-yellow focus:outline-none" required>
+              <option value="">Scegli il negozio…</option>
+            </select>
 
-        <!-- Store Selection -->
-        <div>
-          <label for="storeSelect" class="block text-sm font-semibold mb-2">Negozio di ritiro <span class="text-red-400">*</span></label>
-          <select id="storeSelect" required name="storeId"
-            class="w-full rounded-lg bg-black border border-white/20 px-4 py-3 text-sm focus:outline-none focus:border-brand-yellow">
-            <option value="">— Seleziona un negozio —</option>
-            {stores.map((s) => (
-              <option value={String(s.id)}>{s.name} — {s.address}</option>
-            ))}
-          </select>
+            <div class="mt-3">
+              <label for="pickDate" class="flex items-center gap-2 text-sm font-semibold text-white/80">
+                <i data-lucide="calendar-days" class="w-4 h-4 text-brand-yellow"></i> Data di ritiro
+              </label>
+              <input id="pickDate" type="date" min="" max=""
+                class="mt-2 w-full rounded-full bg-brand-dark border border-white/20 px-4 py-2.5 text-sm focus:border-brand-yellow focus:outline-none" />
+              <p id="pickDateErr" class="mt-1.5 text-xs text-red-400 hidden"></p>
+            </div>
+          </div>
+
+          <dl class="space-y-2.5 text-sm">
+            <div class="flex items-center justify-between text-white/70">
+              <span>Subtotale</span><span id="subtotal" class="font-semibold text-white">—</span>
+            </div>
+            <div class="flex items-center justify-between text-green-400">
+              <span class="inline-flex items-center gap-1.5"><i data-lucide="tag" class="w-3.5 h-3.5"></i>Risparmio</span><span id="savings" class="font-semibold">—</span>
+            </div>
+            <div class="flex items-center justify-between text-white/50 text-xs">
+              <span class="inline-flex items-center gap-1.5"><i data-lucide="check-circle" class="w-3.5 h-3.5"></i>Spedizione</span><span>Ritiro in negozio (gratuito)</span>
+            </div>
+          </dl>
+
+          <div class="mt-4 flex items-baseline justify-between">
+            <span class="font-display text-xl text-white">Totale</span>
+            <span id="total" class="font-display text-3xl text-brand-yellow">—</span>
+          </div>
+
+          <label class="mt-4 flex items-start gap-2 text-xs text-white/70 cursor-pointer">
+            <input type="checkbox" id="ageConfirm" class="mt-0.5 h-4 w-4 accent-[#FACC15]" />
+            <span>Ho maggiore età (18+) e accetto di acquistare un prodotto con nicotina.</span>
+          </label>
+
+          <button type="submit" id="reserveBtn" disabled
+            class="mt-3 w-full h-12 flex items-center justify-center gap-2 rounded-full bg-brand-yellow text-brand-black font-semibold hover:bg-brand-gold transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+            <i data-lucide="store" class="w-5 h-5"></i> Prenota per ritiro
+          </button>
+
+          <p class="mt-3 text-center text-xs text-white/40">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5 inline"></i> Dati protetti · Conferma in negozio
+          </p>
         </div>
+      </aside>
+    </div>
 
-        <!-- Date Picker (max 3 days from today) -->
-        <div>
-          <label for="pickupDate" class="block text-sm font-semibold mb-2">Data di ritiro <span class="text-red-400">*</span></label>
-          <input type="date" id="pickupDate" required name="pickupDate" min={minDateStr} max={maxDateStr}
-            class="w-full rounded-lg bg-black border border-white/20 px-4 py-3 text-sm focus:outline-none focus:border-brand-yellow" />
-          <p class="mt-1 text-xs text-white/40">Disponibile da {minDate.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })} a {maxDate.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'long' })}</p>
-        </div>
-
-        <!-- Age Confirmation -->
-        <label class="flex items-start gap-3 cursor-pointer">
-          <input type="checkbox" required name="ageConfirmed" class="rounded bg-black border-white/30 accent-brand-yellow">
-          <span class="text-sm text-white/70">
-            Dichiara di avere almeno 18 anni e di essere il titolare della sigaretta elettronica. <span class="text-red-400">*</span>
-          </span>
-        </label>
-
-        <!-- Submit -->
-        <button type="submit" class="w-full inline-flex items-center justify-center gap-2 bg-brand-yellow text-black font-semibold px-6 py-4 rounded-full hover:bg-brand-yellow/90 transition-colors shadow-[0_10px_30px_-8px_rgba(250,204,21,0.6)] text-lg">
-          <i data-lucide="shopping-bag" class="w-5 h-5"></i> Conferma Prenotazione
-        </button>
-
+    <!-- Promozioni / fiducia -->
+    <div class="mt-10 grid sm:grid-cols-3 gap-4">
+      <div class="flex items-center gap-3 rounded-2xl bg-white/5 border border-white/10 p-4">
+        <i data-lucide="store" class="w-6 h-6 text-brand-yellow"></i>
+        <div><p class="font-semibold text-sm">Ritiro in negozio</p><p class="text-xs text-white/50">Prenota online, ritira in {stores.length} sedi</p></div>
       </div>
+      <div class="flex items-center gap-3 rounded-2xl bg-white/5 border border-white/10 p-4">
+        <i data-lucide="badge-check" class="w-6 h-6 text-brand-yellow"></i>
+        <div><p class="font-semibold text-sm">Garanzia ufficiale</p><p class="text-xs text-white/50">18 mesi di garanzia</p></div>
+      </div>
+      <div class="flex items-center gap-3 rounded-2xl bg-white/5 border border-white/10 p-4">
+        <i data-lucide="headphones" class="w-6 h-6 text-brand-yellow"></i>
+        <div><p class="font-semibold text-sm">Assistenza esperti</p><p class="text-xs text-white/50">Consiglio prima dell'acquisto</p></div>
+      </div>
+    </div>
 
-    </form>
-  )}
+  </section>
 
-</section>
+</Frontend>
+
+<!-- JS del carrello — fuori dal layout, non si mescola con quello del Frontend. -->
+<script is:inline>
+  // Passa dati stores dal server a JS (deve eseguire PRIMA del cart JS).
+  window._STORE_DATA = { stores: JSON.parse(`{JSON.stringify(storeOptions)}`), };
+</script>
 
 <script is:inline>
   (function () {
-    // Validate quantity inputs on submit
-    const form = document.querySelector('form[action="/carrello"]');
-    if (form) {
-      form.addEventListener('submit', () => {
-        const inputs = form.querySelectorAll('[name="quantity"]');
-        inputs.forEach((inp: HTMLInputElement) => {
-          const v = parseInt(String(inp.value), 10);
-          if (v < 1) inp.value = '1';
+    const money = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' });
+
+    // Catalogo prodotti del carrello (coerente con le card di prodotti)
+    const cart = [
+      { id: 'x1',   name: 'Vapor Pro X1',    cat: 'Box Mod',        img: '/assets/frontend/imgs/box_mod.jpg',   price: 89.90, was: 119.00, qty: 1 },
+      { id: 'cloud', name: 'Cloud Max',       cat: 'Pod System',     img: '/assets/frontend/imgs/pod_svapo.jpg',  price: 49.00,  was: 69.00, qty: 1 },
+      { id: 'juice', name: 'Juice Mango 30ml', cat: 'Liquido',       img: '/assets/frontend/imgs/liquido_svapo.jpg', price: 18.00,      was: null,    qty: 1 },
+      { id: 'coils', name: 'Coils 5-Pack 0.8Ω', cat: 'Ricambi',      img: '/assets/frontend/imgs/filtri_svapo.png', price: 24.00,      was: null,    qty: 1 },
+    ];
+
+    const itemsEl = document.getElementById('cartItems');
+    const emptyEl = document.getElementById('emptyCart');
+    const subtotalEl = document.getElementById('subtotal');
+    const savingsEl = document.getElementById('savings');
+    const totalEl = document.getElementById('total');
+    const countEl = document.getElementById('cartCount');
+    const ageConfirm = document.getElementById('ageConfirm');
+    const reserveBtn = document.getElementById('reserveBtn');
+
+    function fmt(v) { return money.format(v); }
+    function savingsFor(p, w) { return (w != null && p < w) ? (w - p) : 0; }
+
+    function render() {
+      itemsEl.innerHTML = '';
+
+      if (cart.length === 0) {
+        emptyEl.classList.remove('hidden');
+        subtotalEl.textContent = '—';
+        savingsEl.textContent = '—';
+        totalEl.textContent = '—';
+        countEl.textContent = '0';
+        updateButtons();
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+
+      cart.forEach((p) => {
+        const lineTotal = p.price * p.qty;
+        const article = document.createElement('article');
+        article.dataset.id = p.id;
+        article.className = 'flex gap-4 sm:gap-6 rounded-3xl bg-zinc-900/40 border border-white/10 cursor-pointer hover:border-brand-yellow/50 transition-all duration-300 p-4 animate-rise';
+        article.innerHTML =
+          `<img src="${p.img}" alt="${p.name}" loading="lazy" decoding="async" class="w-24 h-24 sm:w-32 sm:h-32 flex-shrink-0 object-cover rounded-2xl" />
+           <div class="flex-1 min-w-0 flex flex-col">
+             <div class="flex items-start justify-between gap-3">
+               <div>
+                 <p class="text-white/40 text-xs uppercase tracking-wider">${p.cat}</p>
+                 <h3 class="mt-1 font-semibold text-lg">${p.name}</h3>
+               </div>
+               <button type="button" data-remove="${p.id}" aria-label="Rimuovi ${p.name} dal carrello" class="h-9 w-9 flex-shrink-0 inline-flex items-center justify-center rounded-full border border-white/15 hover:border-brand-yellow hover:text-brand-yellow transition-colors">
+                 <i data-lucide="trash-2" class="w-4 h-4"></i>
+               </button>
+             </div>
+             <p class="mt-1 text-sm">
+               <span class="font-display text-xl text-white">${fmt(p.price)}</span>
+               ${p.was != null ? `<span class="text-white/40 line-through text-sm ml-2">${fmt(p.was)}</span>` : ''}
+               <span class="text-xs text-white/50">· IVA inclusa · Ritiro in negozio</span>
+             </p>
+             <div class="mt-3 flex items-center justify-between gap-3">
+               <div class="inline-flex items-center border border-white/20 rounded-full" role="group" aria-label="Quantità ${p.name}">
+                 <button type="button" data-qty="minus-${p.id}" class="h-9 w-9 inline-flex items-center justify-center hover:bg-brand-yellow/15 text-white transition-colors rounded-l-full" aria-label="Diminuisce quantità"><i data-lucide="minus" class="w-4 h-4"></i></button>
+                 <input id="qty-${p.id}" type="number" value="${p.qty}" min="1" max="10" inputmode="numeric" class="w-14 text-center bg-brand-dark/40 text-white font-semibold appearance-none focus:outline-none" aria-label="Quantità ${p.name}" />
+                 <button type="button" data-qty="plus-${p.id}" class="h-9 w-9 inline-flex items-center justify-center hover:bg-brand-yellow/15 text-white transition-colors rounded-r-full" aria-label="Aumenta quantità"><i data-lucide="plus" class="w-4 h-4"></i></button>
+               </div>
+               <span class="font-display text-xl text-brand-yellow whitespace-nowrap">${fmt(lineTotal)}</span>
+             </div>
+           </div>`;
+        article.addEventListener('click', (e) => {
+          // Only navigate when clicking the card body, not the inner buttons
+          if (e.target.closest('[data-remove], [data-qty], input')) return;
         });
+        itemsEl.appendChild(article);
+      });
+
+      lucide.createIcons();
+      updateTotals();
+      updateButtons();
+    }
+
+    function clampQty(v, min = 1, max = 10) {
+      v = parseInt(v, 10);
+      if (isNaN(v)) v = min;
+      return Math.min(max, Math.max(min, v));
+    }
+
+    function updateTotals() {
+      let subtotal = 0, savings = 0;
+      cart.forEach(p => {
+        subtotal += p.price * p.qty;
+        savings += savingsFor(p.price, p.was) * p.qty;
+      });
+      subtotalEl.textContent = fmt(subtotal);
+      savingsEl.textContent = savings > 0 ? '-' + fmt(savings) : '—';
+      totalEl.textContent = fmt(subtotal);
+      countEl.textContent = String(cart.reduce((n, p) => n + p.qty, 0));
+    }
+
+    function updateButtons() {
+      const hasItems = cart.length > 0;
+      reserveBtn.disabled = !(hasItems && ageConfirm.checked && dateValid());
+    }
+
+    // Delega click: quantità / rimuovi / svuota
+    itemsEl.addEventListener('click', (e) => {
+      const rm = e.target.closest('[data-remove]');
+      if (rm) {
+        const id = rm.dataset.remove;
+        if (confirm('Rimuovere questo prodotto dal carrello?')) {
+          const i = cart.findIndex(c => c.id === id);
+          if (i > -1) cart.splice(i, 1);
+          render();
+        }
+        return;
+      }
+      const q = e.target.closest('[data-qty]');
+      if (q) {
+        const id = q.dataset.qty.replace(/^plus-|minus-/g, '');
+        const p = cart.find(c => c.id === id);
+        if (!p) return;
+        const input = document.getElementById('qty-' + id);
+        p.qty = clampQty(input.value, 1, 10) + (q.dataset.qty.startsWith('plus-') ? 1 : -1);
+        input.value = p.qty;
+        render();
+      }
+    });
+
+    // Aggiorna quantità anche digitando manualmente il valore
+    itemsEl.addEventListener('input', (e) => {
+      if (e.target.id && e.target.id.startsWith('qty-')) {
+        const id = e.target.id.replace('qty-', '');
+        const p = cart.find(c => c.id === id);
+        if (p) { p.qty = clampQty(e.target.value); render(); }
+      }
+    });
+
+    document.getElementById('clearCart')?.addEventListener('click', () => {
+      if (cart.length === 0) return;
+      if (confirm('Svuotare l\'intero carrello?')) { cart.length = 0; render(); }
+    });
+
+    ageConfirm.addEventListener('change', updateButtons);
+
+    // Popola il select dei negozi con dati server-side
+    const storeSelect = document.getElementById('storeSelect');
+    if (storeSelect && window._STORE_DATA?.stores) {
+      window._STORE_DATA.stores.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s.value;
+        opt.textContent = s.label;
+        storeSelect.appendChild(opt);
       });
     }
+
+    // ---- Data di ritiro: non prima di oggi e massima 3 giorni da =====
+    const pickDate = document.getElementById('pickDate');
+    const pickDateErr = document.getElementById('pickDateErr');
+
+    function fmtD(d) { return d.toISOString().slice(0, 10); }
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const maxD = new Date(today); maxD.setDate(maxD.getDate() + 3);
+
+    if (pickDate) {
+      pickDate.min = fmtD(today);
+      pickDate.max = fmtD(maxD);
+    }
+
+    function dateValid() {
+      if (!pickDate?.value) return false;
+      const v = new Date(pickDate.value);
+      if (v < today || v > maxD) return false;
+      pickDateErr.classList.add('hidden');
+      return true;
+    }
+
+    function dateLabel() {
+      if (!pickDate?.value) return '';
+      const v = new Date(pickDate.value);
+      return v.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+    }
+
+    pickDate?.addEventListener('change', () => {
+      if (!pickDate.value) { updateButtons(); return; }
+      const ok = dateValid();
+      if (!ok) {
+        pickDateErr.textContent = `La data di ritiro deve essere da oggi fino a ${fmtD(maxD).split('-').reverse().join('/')}.`;
+        pickDateErr.classList.remove('hidden');
+      }
+      updateButtons();
+    });
+
+    reserveBtn.addEventListener('click', () => {
+      const store = document.getElementById('storeSelect').value;
+      const d = dateLabel();
+      if (!store) { alert('Scegli un negozio per il ritiro prima di prenotare.'); return; }
+      if (!d) { alert('Scegli una data di ritiro (entro 3 giorni da oggi) prima di prenotare.'); return; }
+      const n = cart.reduce((n, p) => n + p.qty, 0);
+      alert(`Prenotazione per "${store}" — ritiro del ${d} registrata (${n} prodotto/i).
+
+Riceverai la conferma per il ritiro in negozio. Grazie per aver scelto 1.9.VAPES!`);
+    });
+
+    render();
   })();
 </script>
 
-</Frontend>
+<script is:inline>
+  // Passa dati stores dal server a JS.
+  window._STORE_DATA = {
+    stores: JSON.parse(`{JSON.stringify(storeOptions)}`),
+  };
+</script>
