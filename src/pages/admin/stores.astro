@@ -39,9 +39,11 @@ if (request.method === "POST") {
       return new Response(JSON.stringify({ error: "Store non trovato" }), { status: 404 });
     }
 
-    // FK su Store.ecigId → usa store.ecigId
-    await prisma.storeInventory.deleteMany({ where: { ecigId: store.ecigId } });
-    await prisma.product.updateMany({ where: { storeId: store.ecigId }, data: { storeId: null } });
+    // FK su Store.ecigId → usa store.ecigId (salta se null).
+    if (store.ecigId != null) {
+      await prisma.storeInventory.deleteMany({ where: { ecigId: store.ecigId } });
+      await prisma.product.updateMany({ where: { storeId: store.ecigId }, data: { storeId: null } });
+    }
 
     // FK su Store.id → usa store.id
     await prisma.user.updateMany({ where: { storeId: store.id }, data: { storeId: null } });

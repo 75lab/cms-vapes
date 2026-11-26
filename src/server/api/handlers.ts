@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { prisma } from "../db.ts";
+import { prisma, prismaDto } from "../db.ts";
 import { listProducts, getProduct, createProduct, updateProduct, deleteProduct } from "./products.ts";
 import { createOrder, listOrders } from "./orders.ts";
 import {
@@ -43,7 +43,7 @@ export const GET: APIRoute = async (ctx) => {
   if (path === "/api/orders") {
     const auth = getTokenFromCookie(readCookie(ctx.request));
     if (!auth) return Response.json({ error: "Non autenticato" }, { status: 401 });
-    return Response.json({ orders: await listOrders(auth.sub) });
+    return Response.json({ orders: await prismaDto(listOrders(auth.sub)) });
   }
 
   if (path === "/api/stores") {
@@ -104,12 +104,22 @@ export const GET: APIRoute = async (ctx) => {
   }
 
   const { searchParams } = ctx.url;
+  // Supporta ?where[id]=N per un fetch singolo (usato dal carrello).
+  const whereId = searchParams.get("where[id]");
+  if (whereId) {
+    const id = Number(whereId);
+    const prod = await prisma.product.findUnique({ where: { id }, include: { category: true, store: true, inventory: { include: { store: true } } } });
+    return Response.json({ products: prod ? [prod] : [] });
+  }
+
   return Response.json(
-    await listProducts({
-      page: Number(searchParams.get("page") ?? 1),
-      limit: Number(searchParams.get("limit") ?? 12),
-      categoryId: searchParams.get("categoryId") ? Number(searchParams.get("categoryId")) : undefined,
-    }),
+    await prisma.product.findMany({
+      where: searchParams.get("categoryId") ? { categoryId: Number(searchParams.get("categoryId")) } : {},
+      skip: (Number(searchParams.get("page") ?? 1) - 1) * Number(searchParams.get("limit") ?? 12),
+      take: Math.min(100, Number(searchParams.get("limit") ?? 12)),
+      orderBy: { id: "desc" as const },
+      select: { id: true, name: true, price: true, categoryId: true, imageUrl: true },
+    }).then((products) => ({ products })),
   );
 };
 
@@ -121,7 +131,7 @@ export const POST: APIRoute = async (ctx) => {
     const auth = getTokenFromCookie(readCookie(ctx.request));
     if (!auth) return Response.json({ error: "Non autenticato" }, { status: 401 });
     const body = await ctx.request.json();
-    return Response.json(await createOrder(auth.sub, body.items), { status: 201 });
+    return Response.json(await prismaDto(createOrder(auth.sub, body.items)), { status: 201 });
   }
 
   if (path === "/api/stores") {
@@ -216,6 +226,22 @@ export const POST: APIRoute = async (ctx) => {
     if (brand) return brand.id;
     brand = await prisma.brand.create({ data: { name: trimmed, slug: (trimmed.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "marca") } });
     return brand.id;
+  }
+
+  // Endpoint pubblico per il frontend — elenco prodotti senza auth.
+  if (path === "/api/products") {
+    const { searchParams } = ctx.url;
+    // Supporta ?where[id]=N per un fetch singolo (usato dal carrello).
+    const whereId = searchParams.get("where[id]");
+    if (whereId) {
+      const id = Number(whereId);
+      const prod = await prisma.product.findUnique({ where: { id }, include: { category: true, store: true, inventory: { include: { store: true } } } });
+      return Response.json({ products: prod ? [prod] : [] });
+    }
+    return Response.json(await listProducts({
+      page: Number(searchParams.get("page") ?? 1),
+      limit: Math.min(200, Number(searchParams.get("limit") ?? 100)),
+    }));
   }
 
   // /api/products (ADMIN o SUPERADMIN).
@@ -424,7 +450,18 @@ export const DELETE: APIRoute = async (ctx) => {
     }
     const id = parseId(path, /^\/api\/stores\/(\d+)$/);
     if (!id) return Response.json({ error: "Path non valido" }, { status: 400 });
-    await deleteStore(id);
+    const store = await prisma.store.findUnique({ where: { id } });
+    if (!store) return Response.json({ error: "Store non trovato" }, { status: 404 });
+    // FK su Store.ecigId → salta se null.
+    if (store.ecigId != null) {
+      await prisma.storeInventory.deleteMany({ where: { ecigId: store.ecigId } });
+      await prisma.product.updateMany({ where: { storeId: store.ecigId }, data: { storeId: null } });
+    }
+    await prisma.user.updateMany({ where: { storeId: store.id }, data: { storeId: null } });
+    await prisma.storeHours.deleteMany({ where: { storeId: store.id } });
+    await prisma.storeClosingDate.deleteMany({ where: { storeId: store.id } });
+    await prisma.syncLog.deleteMany({ where: { storeId: store.id } });
+    await prisma.store.delete({ where: { id: store.id } });
     return Response.json({ ok: true });
   }
 
