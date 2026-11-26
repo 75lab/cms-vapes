@@ -3,7 +3,8 @@
   "compilerOptions": {
     "paths": {
       "@server/*": ["./src/server/*"],
-      "@layouts/*": ["./src/layouts/*"]
+      "@layouts/*": ["./src/layouts/*"],
+      "src/*": ["./src/*"]
     }
   },
   "include": ["astro.config.mjs", "src/**/*"],

@@ -1,6 +1,10 @@
 ---
 import Frontend from "@layouts/Frontend.astro";
-import { getProductByRef, productSlug, formatPrice } from "@server/api/products.ts";
+import {
+  getProductByRef,
+  productSlug,
+  formatPrice,
+} from "@server/api/products.ts";
 import { prisma } from "../../server/db.ts";
 import { getTokenFromCookie } from "@server/auth.ts";
 
@@ -10,204 +14,370 @@ const slug = String(params.slug);
 
 const product = await getProductByRef(slug);
 
-let resolvedProduct: Awaited<ReturnType<typeof prisma.product.findUnique>> | null = product;
+let resolvedProduct: Awaited<
+  ReturnType<typeof prisma.product.findUnique>
+> | null = product;
 
 if (!resolvedProduct) {
-  const all = await prisma.product.findMany({ include: { category: true, store: true, inventory: true } });
-  resolvedProduct = all.find(p => productSlug(p) === slug);
+  const all = await prisma.product.findMany({
+    include: { category: true, store: true, inventory: true },
+  });
+  resolvedProduct = all.find((p) => productSlug(p) === slug);
 }
 
-const finalProduct = resolvedProduct || { ...product, category: null, store: null, inventory: [] } as any;
+const finalProduct =
+  resolvedProduct ||
+  ({ ...product, category: null, store: null, inventory: [] } as any);
 
-if (!finalProduct || !finalProduct.id) return new Response("Prodotto non trovato", { status: 404 });
+if (!finalProduct || !finalProduct.id)
+  return new Response("Prodotto non trovato", { status: 404 });
 
-const availableStock = finalProduct.inventory?.reduce((sum: number, inv: any) => sum + (inv.stock ?? 0), 0) || 0;
+const availableStock =
+  finalProduct.inventory?.reduce(
+    (sum: number, inv: any) => sum + (inv.stock ?? 0),
+    0,
+  ) || 0;
 const isOutOfStock = availableStock === 0;
+
+// Giacenza specifica dello store del cliente loggato (per il selettore quantità).
+const clientId = auth?.storeId;
+const storeStock =
+  clientId && finalProduct.inventory
+    ? (finalProduct.inventory.find((inv: any) => inv.store.id === clientId)
+        ?.stock ?? 0)
+    : 0;
+
+// Max dinamico: se lo store del cliente ha giacenza usa quello, altrimenti totale.
+const qtyMax = storeStock > 0 ? storeStock : availableStock || 10;
 ---
 
 <Frontend title={finalProduct.name} auth={auth}>
-
-<section class="max-w-7xl mx-auto px-4 py-8 sm:py-12">
-
-  <nav class="flex items-center gap-2 text-sm text-white/50 mb-6">
-    <a href="/" class="hover:text-brand-yellow transition-colors">Home</a>
-    <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
-    <a href="/prodotti" class="hover:text-brand-yellow transition-colors">Prodotti</a>
-    <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
-    {finalProduct.category ? (
-      <>
-        <a href={`/prodotti?category=${finalProduct.category.id}`} class="hover:text-brand-yellow transition-colors">{finalProduct.category.name}</a>
-        <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
-      </>
-    ) : null}
-    <span>{finalProduct.name}</span>
-  </nav>
-
-  <div class="grid md:grid-cols-2 gap-8">
-
-    <div class="relative rounded-2xl overflow-hidden bg-zinc-900/40 border border-white/10">
-      <div class="relative aspect-square overflow-hidden bg-[#1a1a1a]">
-        {finalProduct.ecigImageUrl ? (
-          <img id="mainImage" src={finalProduct.ecigImageUrl} alt={finalProduct.name} class="w-full h-full object-cover transition-transform duration-500 hover:scale-105" />
-        ) : (
-          <div class="w-full h-full flex items-center justify-center text-white/20"><i data-lucide="package" class="w-16 h-16"></i></div>
-        )}
-      </div>
-
-      {finalProduct.gallery && finalProduct.gallery.length > 1 ? (
-        <div class="flex gap-2 p-3 overflow-x-auto no-scrollbar">
-          {finalProduct.gallery.map((img) => (
-            <img src={img.url} alt="" class="w-16 h-16 rounded-lg object-cover border-2 border-brand-yellow cursor-pointer hover:border-white/40 transition-colors" onclick="document.getElementById('mainImage').src=this.src; document.querySelectorAll('.thumb-active,.thumb-inactive')[0]?.dispatchEvent(new Event('click'))" />
-          ))}
-        </div>
+  <section class="max-w-7xl mx-auto px-4 py-8 sm:py-12">
+    <div id="authStoreId" data-store-id={String(clientId ?? "")} hidden></div>
+    <nav class="flex items-center gap-2 text-sm text-white/50 mb-6">
+      <a href="/" class="hover:text-brand-yellow transition-colors">
+        Home
+      </a>
+      <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+      <a href="/prodotti" class="hover:text-brand-yellow transition-colors">
+        Prodotti
+      </a>
+      <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+      {finalProduct.category ? (
+        <>
+          <a
+            href={`/prodotti?category=${finalProduct.category.id}`}
+            class="hover:text-brand-yellow transition-colors"
+          >
+            {finalProduct.category.name}
+          </a>
+          <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+        </>
       ) : null}
+      <span>{finalProduct.name}</span>
+    </nav>
 
-      {finalProduct.ecigImageUrl && (
-        <span class="absolute top-4 left-4 bg-brand-yellow text-black text-xs font-semibold px-2.5 py-1.5 rounded-full">In Stock</span>
-      )}
-
-      {isOutOfStock && (
-        <span class="absolute top-4 left-4 bg-red-500 text-white text-xs font-semibold px-2.5 py-1.5 rounded-full">Non disponibile</span>
-      )}
-    </div>
-
-    <div class="flex flex-col">
-      {finalProduct.category && (
-        <span class="text-brand-yellow text-xs font-semibold uppercase tracking-wider">{finalProduct.category.name}</span>
-      )}
-
-      <h1 class="mt-2 font-display text-4xl sm:text-5xl leading-[0.95]">{finalProduct.name}</h1>
-
-      <p class="mt-4 text-white/70">{finalProduct.description}</p>
-
-      {finalProduct.description && (
-        <div class="mt-6 rounded-xl bg-zinc-900/40 border border-white/10 p-5">
-          <h3 class="font-semibold text-lg mb-4">Specifiche Tecniche</h3>
-          <div class="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
-            <p class="text-white/40">Batteria</p><p class="font-medium">{finalProduct.description?.includes('2300') ? '2300mAh' : '—'}</p>
-            <p class="text-white/40">Potenza</p><p class="font-medium">{finalProduct.description?.includes('85W') ? '5-85W' : '—'}</p>
-            <p class="text-white/40">Display</p><p class="font-medium">{finalProduct.description?.includes('OLED') ? 'OLED' : '—'}</p>
-            <p class="text-white/40">Resistenza</p><p class="font-medium">{finalProduct.description?.includes('1.4Ω') ? '1.4Ω' : '—'}</p>
-          </div>
-        </div>
-      )}
-
-      <div class="mt-6 flex items-center gap-4">
-        {auth ? (
-          <span class="font-display text-5xl text-brand-yellow" style="-webkit-text-stroke: 0.5px #000;">{formatPrice(finalProduct.price)} €</span>
-        ) : (
-          <span class="text-white/30 text-sm italic">Prezzo riservato</span>
-        )}
-      </div>
-
-      {auth ? (
-        isOutOfStock ? (
-          <div class="mt-6 flex items-center justify-between rounded-xl bg-red-500/10 border border-red-500/30 px-4 py-3">
-            <span class="text-red-400 text-sm font-semibold flex items-center gap-2"><i data-lucide="x-circle" class="w-4 h-4"></i> Prodotto non disponibile al ritiro in negozio</span>
-          </div>
-        ) : (
-          <form method="post" action="/carrello?add">
-            <label class="sr-only" for="qty">Quantità</label>
-            <input id="qty" type="number" name="quantity" value="1" min="1" max={String(availableStock)}
-              class="w-20 h-12 rounded-full bg-zinc-900 border border-white/20 text-center text-lg font-semibold focus:outline-none focus:border-brand-yellow" />
-            <input type="hidden" name="productId" value={String(finalProduct.id)} />
-            <button type="submit" class="flex-1 inline-flex items-center justify-center gap-2 bg-brand-yellow text-black font-semibold px-6 py-3.5 rounded-full hover:bg-brand-yellow/90 transition-colors shadow-[0_10px_30px_-8px_rgba(250,204,21,0.6)]">
-              <i data-lucide="shopping-bag" class="w-5 h-5"></i> Prenota per ritiro
-            </button>
-          </form>
-        )
-      ) : (
-        <div class="mt-6 flex items-center justify-between rounded-xl bg-brand-yellow/10 border border-brand-yellow/30 px-4 py-3">
-          <span class="text-brand-yellow text-sm font-semibold flex items-center gap-2">&#x1F512; Effettua l'accesso per prenotare</span>
-        </div>
-      )}
-
-      {finalProduct.store && (
-        <div class="mt-6 p-4 rounded-xl bg-zinc-900/30 border border-white/10">
-          <p class="text-sm text-brand-yellow font-semibold flex items-center gap-2"><i data-lucide="map-pin" class="w-4 h-4"></i> Disponibile al ritiro in</p>
-          <p class="mt-1 text-white/70">{finalProduct.store.name} — {finalProduct.store.address}</p>
-          {!isOutOfStock && (
-            <p class="mt-1 text-xs text-white/40">Disponibili {availableStock} pezzi</p>
+    <div class="grid md:grid-cols-2 gap-8">
+      <div class="relative rounded-2xl overflow-hidden bg-zinc-900/40 border border-white/10">
+        <div class="relative aspect-square overflow-hidden bg-[#1a1a1a]">
+          {finalProduct.ecigImageUrl ? (
+            <img
+              id="mainImage"
+              src={finalProduct.ecigImageUrl}
+              alt={finalProduct.name}
+              class="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
+            />
+          ) : (
+            <div class="w-full h-full flex items-center justify-center text-white/20">
+              <i data-lucide="package" class="w-16 h-16"></i>
+            </div>
           )}
         </div>
-      )}
 
-      <div class="mt-6 space-y-3 text-sm text-white/60">
-        <p class="flex items-center gap-2"><i data-lucide="truck" class="w-4 h-4 text-brand-yellow"></i> Ritiro in negozio gratuito</p>
-        <!--<p class="flex items-center gap-2"><i data-lucide="shield-check" class="w-4 h-4 text-brand-yellow"></i> Garanzia 2 anni</p>
+        {finalProduct.gallery && finalProduct.gallery.length > 1 ? (
+          <div class="flex gap-2 p-3 overflow-x-auto no-scrollbar">
+            {finalProduct.gallery.map((img) => (
+              <img
+                src={img.url}
+                alt=""
+                class="w-16 h-16 rounded-lg object-cover border-2 border-brand-yellow cursor-pointer hover:border-white/40 transition-colors"
+                onclick="document.getElementById('mainImage').src=this.src; document.querySelectorAll('.thumb-active,.thumb-inactive')[0]?.dispatchEvent(new Event('click'))"
+              />
+            ))}
+          </div>
+        ) : null}
+
+        {finalProduct.ecigImageUrl && (
+          <span class="absolute top-4 left-4 bg-brand-yellow text-black text-xs font-semibold px-2.5 py-1.5 rounded-full">
+            In Stock
+          </span>
+        )}
+
+        {isOutOfStock && (
+          <span class="absolute top-4 left-4 bg-red-500 text-white text-xs font-semibold px-2.5 py-1.5 rounded-full">
+            Non disponibile
+          </span>
+        )}
+      </div>
+
+      <div class="flex flex-col">
+        {finalProduct.category && (
+          <span class="text-brand-yellow text-xs font-semibold uppercase tracking-wider">
+            {finalProduct.category.name}
+          </span>
+        )}
+
+        <h1 class="mt-2 font-display text-4xl sm:text-5xl leading-[0.95]">
+          {finalProduct.name}
+        </h1>
+
+        <p class="mt-4 text-white/70">{finalProduct.description}</p>
+
+        {finalProduct.description && (
+          <div class="mt-6 rounded-xl bg-zinc-900/40 border border-white/10 p-5">
+            <h3 class="font-semibold text-lg mb-4">Specifiche Tecniche</h3>
+            <div class="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
+              <p class="text-white/40">Batteria</p>
+              <p class="font-medium">
+                {finalProduct.description?.includes("2300") ? "2300mAh" : "—"}
+              </p>
+              <p class="text-white/40">Potenza</p>
+              <p class="font-medium">
+                {finalProduct.description?.includes("85W") ? "5-85W" : "—"}
+              </p>
+              <p class="text-white/40">Display</p>
+              <p class="font-medium">
+                {finalProduct.description?.includes("OLED") ? "OLED" : "—"}
+              </p>
+              <p class="text-white/40">Resistenza</p>
+              <p class="font-medium">
+                {finalProduct.description?.includes("1.4Ω") ? "1.4Ω" : "—"}
+              </p>
+            </div>
+          </div>
+        )}
+
+        <div class="mt-6 flex items-center gap-4">
+          {auth ? (
+            <span
+              class="font-display text-5xl text-brand-yellow"
+              style="-webkit-text-stroke: 0.5px #000;"
+            >
+              {formatPrice(finalProduct.price)} €
+            </span>
+          ) : (
+            <span class="text-white/30 text-sm italic">Prezzo riservato</span>
+          )}
+        </div>
+
+        {auth ? (
+          isOutOfStock ? (
+            <div class="mt-6 flex items-center justify-between rounded-xl bg-red-500/10 border border-red-500/30 px-4 py-3">
+              <span class="text-red-400 text-sm font-semibold flex items-center gap-2">
+                <i data-lucide="x-circle" class="w-4 h-4"></i> Prodotto non
+                disponibile al ritiro in negozio
+              </span>
+            </div>
+          ) : (
+            <div class="mt-7 flex items-stretch gap-3">
+              <div
+                class="inline-flex items-center overflow-hidden rounded-full border border-white/20 w-max"
+                role="group"
+                aria-label="Quantità"
+              >
+                <button
+                  id="qtyMinus"
+                  type="button"
+                  class="h-12 w-12 flex items-center justify-center hover:bg-brand-yellow/15 text-white transition-colors"
+                  aria-label="Diminuisce quantità"
+                >
+                  <i data-lucide="minus" class="w-4 h-4"></i>
+                </button>
+                <input
+                  id="qtyInput"
+                  type="text"
+                  value={1}
+                  min={1}
+                  max={qtyMax}
+                  inputMode="numeric"
+                  class="h-12 w-14 text-center align-middle bg-brand-dark/40 text-white font-semibold text-sm focus:outline-none [appearance:none] [-moz-appearance:none]"
+                  aria-label="Quantità"
+                />
+                <button
+                  id="qtyPlus"
+                  type="button"
+                  class="h-12 w-12 flex items-center justify-center hover:bg-brand-yellow/15 text-white transition-colors"
+                  aria-label="Aumenta quantità"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width={16}
+                    height={16}
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M12 5v14" />
+                    <path d="M5 12h14" />
+                  </svg>
+                </button>
+              </div>
+
+              <a
+                href={`/carrello?add=${finalProduct.id}`}
+                class="flex-1 min-w-0 h-11 px-6 inline-flex items-center justify-center gap-2 rounded-full bg-brand-yellow text-black font-semibold py-2.5 hover:bg-brand-gold transition-colors"
+              >
+                <i data-lucide="store" class="w-5 h-5"></i> Prenota
+              </a>
+            </div>
+          )
+        ) : (
+          <div class="mt-6 flex items-center justify-between rounded-xl bg-brand-yellow/10 border border-brand-yellow/30 px-4 py-3">
+            <span class="text-brand-yellow text-sm font-semibold flex items-center gap-2">
+              &#x1F512; Effettua l'accesso per prenotare
+            </span>
+          </div>
+        )}
+
+        {finalProduct.store && (
+          <div class="mt-6 p-4 rounded-xl bg-zinc-900/30 border border-white/10">
+            <p class="text-sm text-brand-yellow font-semibold flex items-center gap-2">
+              <i data-lucide="map-pin" class="w-4 h-4"></i> Disponibile al
+              ritiro in
+            </p>
+            <p class="mt-1 text-white/70">
+              {finalProduct.store.name} — {finalProduct.store.address}
+            </p>
+            {!isOutOfStock && (
+              <p class="mt-1 text-xs text-white/40">
+                Disponibili {availableStock} pezzi
+              </p>
+            )}
+          </div>
+        )}
+
+        <div class="mt-6 space-y-3 text-sm text-white/60">
+          <p class="flex items-center gap-2">
+            <i data-lucide="truck" class="w-4 h-4 text-brand-yellow"></i> Ritiro
+            in negozio gratuito
+          </p>
+          <!--<p class="flex items-center gap-2"><i data-lucide="shield-check" class="w-4 h-4 text-brand-yellow"></i> Garanzia 2 anni</p>
         <p class="flex items-center gap-2"><i data-lucide="rotate-ccw" class="w-4 h-4 text-brand-yellow"></i> 30 giorni per il reso</p>-->
+        </div>
+        <div class="mt-12">
+          <div id="productTabs" class="flex gap-0 border-b border-white/15">
+            {finalProduct.description ? (
+              <button class="tab-btn active pb-3 px-4 border-b-2 border-brand-yellow text-brand-yellow font-semibold">
+                Descrizione
+              </button>
+            ) : null}
+            <button class="tab-btn pb-3 px-4 border-b-2 hover:text-brand-yellow transition-colors active border-brand-yellow text-brand-yellow">
+              Scheda Tecnica
+            </button>
+          </div>
+
+          {finalProduct.description ? (
+            <div id="tabDesc" class="tab-content py-6 text-white/70">
+              {finalProduct.description}
+            </div>
+          ) : null}
+
+          <div id="tabSpec" class="tab-content py-6 text-white/70">
+            <table class="w-full text-sm">
+              <tbody>
+                <tr>
+                  <td class="py-2 pr-6 text-white/40">Modello</td>
+                  <td class="font-medium">{finalProduct.name}</td>
+                </tr>
+                <tr>
+                  <td class="py-2 pr-6 text-white/40">Prezzo</td>
+                  <td class="font-medium">
+                    {formatPrice(finalProduct.price)} €
+                  </td>
+                </tr>
+                <tr>
+                  <td class="py-2 pr-6 text-white/40">Categoria</td>
+                  <td class="font-medium">
+                    {finalProduct.category?.name || "Generale"}
+                  </td>
+                </tr>
+                <tr>
+                  <td class="py-2 pr-6 text-white/40">Negozio</td>
+                  <td class="font-medium">
+                    {(() => {
+                      const stores = finalProduct.inventory.filter(
+                        (inv) => inv.store,
+                      );
+                      return stores.map((inv, i) => (
+                        <span key={i}>
+                          {inv.store.name}{" "}
+                          <span class="text-brand-yellow">({inv.stock})</span>
+                          {i < stores.length - 1 ? " · " : ""}
+                        </span>
+                      ));
+                    })()}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <script is:inline>
+            (() => {
+              const btns = document.querySelectorAll(".tab-btn");
+              const contents = document.querySelectorAll(".tab-content");
+
+              btns.forEach((btn) => {
+                btn.addEventListener("click", () => {
+                  btns.forEach((b) =>
+                    b.classList.remove(
+                      "active",
+                      "border-brand-yellow",
+                      "text-brand-yellow",
+                    ),
+                  );
+                  btns.forEach((b) =>
+                    b.classList.add("border-transparent", "text-white/50"),
+                  );
+                  btn.classList.add(
+                    "active",
+                    "border-brand-yellow",
+                    "text-brand-yellow",
+                  );
+                  btn.classList.remove("border-transparent", "text-white/50");
+                  contents.forEach((c) => c.classList.add("hidden"));
+                  const idx = Array.from(btns).indexOf(btn);
+                  if (contents[idx]) contents[idx].classList.remove("hidden");
+                });
+              });
+
+              const input = document.getElementById("qtyInput");
+              const minus = document.getElementById("qtyMinus");
+              const plus = document.getElementById("qtyPlus");
+
+              if (input && minus && plus) {
+                const updateInput = (val) => {
+                  input.value = String(
+                    Math.max(1, Math.min(Number(input.max), val)),
+                  );
+                };
+                minus.addEventListener("click", () =>
+                  updateInput(Number(input.value) - 1),
+                );
+                plus.addEventListener("click", () =>
+                  updateInput(Number(input.value) + 1),
+                );
+                input.addEventListener("blur", () =>
+                  updateInput(Number(input.value)),
+                );
+              }
+            })();
+          </script>
+        </div>
       </div>
     </div>
-  </div>
-
-  <div class="mt-12">
-    <div class="flex gap-0 border-b border-white/15">
-      {finalProduct.description ? (
-        <button onclick="this.dispatchEvent(new Event('click'))" class="tab-btn active pb-3 px-4 border-b-2 border-brand-yellow text-brand-yellow font-semibold">Descrizione</button>
-      ) : null}
-      <button onclick="this.dispatchEvent(new Event('click'))" class="tab-btn pb-3 px-4 border-b-2 border-transparent text-white/50 hover:text-brand-yellow transition-colors">Scheda Tecnica</button>
-    </div>
-
-    {finalProduct.description ? (
-      <div class="tab-content py-6 text-white/70">
-        {finalProduct.description}
-      </div>
-    ) : null}
-
-    <div class="tab-content py-6 text-white/70 hidden" style="display:none;">
-      <table class="w-full text-sm">
-        <tbody>
-          <tr><td class="py-2 pr-6 text-white/40">Modello</td><td class="font-medium">{finalProduct.name}</td></tr>
-          <tr><td class="py-2 pr-6 text-white/40">Prezzo</td><td class="font-medium">{formatPrice(finalProduct.price)} €</td></tr>
-          <tr><td class="py-2 pr-6 text-white/40">Categoria</td><td class="font-medium">{finalProduct.category?.name || 'Generale'}</td></tr>
-          <tr><td class="py-2 pr-6 text-white/40">Negozio</td>
-            <td class="font-medium">{(() => { const stores = finalProduct.inventory.filter(inv => inv.store); return stores.map((inv, i) => (
-              <span key={i}>{inv.store.name} <span class="text-brand-yellow">({inv.stock})</span>{i < stores.length - 1 ? ' · ' : ''}</span>
-            )); })()}</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-
-</section>
-
-<script is:inline>
-  (function () {
-    const mainImg = document.getElementById('mainImage');
-    if (mainImg) {
-      const tc = mainImg.closest('.rounded-2xl').querySelectorAll('img');
-      if (tc.length > 1) { tc.forEach((img, i) => { if (i > 0) { img.addEventListener('click', () => { mainImg.src = img.src; }); } }); }
-    }
-
-    const tabBtns = document.querySelectorAll('.tab-btn');
-    const tabContents = Array.from(document.querySelectorAll('.tab-content'));
-
-    // Se esiste solo "Scheda Tecnica" (nessuna descrizione), attivala subito
-    if (tabBtns.length === 1) {
-      tabBtns[0].classList.add('active');
-      tabContents[0].style.display = 'block';
-    }
-
-    tabBtns.forEach((btn, i) => {
-      btn.addEventListener('click', () => {
-        tabBtns.forEach(b => { b.classList.remove('active'); b.classList.add('border-transparent'); b.classList.remove('text-brand-yellow'); });
-        tabContents.forEach(tc => { tc.style.display = 'none'; });
-        btn.classList.add('active');
-        btn.classList.remove('border-transparent');
-        btn.classList.add('text-brand-yellow');
-        tabContents[i].style.display = 'block';
-      });
-    });
-
-    const qtyInput = document.getElementById('qty');
-    if (qtyInput) {
-      qtyInput.addEventListener('input', () => {
-        const max = parseInt(String(qtyInput.max), 10);
-        if (Number(qtyInput.value) < 1) qtyInput.value = '1';
-        if (max && Number(qtyInput.value) > max) qtyInput.value = String(max);
-      });
-    }
-  })();
-</script>
-
+  </section>
 </Frontend>

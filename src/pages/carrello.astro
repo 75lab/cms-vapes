@@ -1,7 +1,7 @@
 ---
 import Frontend from "@layouts/Frontend.astro";
 import { prisma } from "../server/db.ts";
-import { getTokenFromCookie } from "@server/auth.ts";
+import { getTokenFromCookie, AuthPayload } from "@server/auth.ts";
 
 const { request, url } = Astro;
 const auth = getTokenFromCookie(request.headers.get("cookie") ?? undefined);
@@ -13,8 +13,9 @@ if (!auth) {
 
 const stores = await prisma.store.findMany({ orderBy: { name: "asc" } });
 
-// Store data for JS cart
-const storeOptions = stores.map(s => ({ value: String(s.id), label: s.name }));
+// Dati serializzati per il client (JSON rigoroso con virgolette doppie).
+const storesJson = JSON.stringify(stores.map(s => ({ value: String(s.id), label: s.name })));
+const cartDataJson = JSON.stringify({ stores, params: url.search });
 ---
 
 <Frontend title="Carrello / Prenotazioni" description="Il tuo carrello di prenotazione 1.9.VAPES: rivedi i prodotti, modifica la quantità e prenota per il ritiro in negozio a Cinisi, Castelvetrano e Mazara del Vallo." auth={auth}>
@@ -25,6 +26,9 @@ const storeOptions = stores.map(s => ({ value: String(s.id), label: s.name }));
     <span aria-hidden="true" class="text-white/40">/</span>
     <span class="text-white/60" aria-current="page">Carrello / Prenotazioni</span>
   </nav>
+
+  <!-- Toast area -->
+  <div id="toastArea" class="fixed top-4 right-4 z-[9999] flex flex-col gap-2 pointer-events-none"></div>
 
   <!-- ===================== CARRELLO / PRENOTAZIONI ===== -->
   <section id="carrello" class="max-w-7xl mx-auto px-4 py-6 sm:py-10">
@@ -37,18 +41,22 @@ const storeOptions = stores.map(s => ({ value: String(s.id), label: s.name }));
 
       <!-- LISTA PRODOTTI -->
       <div class="lg:col-span-2">
-        <div id="cartItems" class="flex flex-col gap-4">
-          <!-- Le righe vengono generate via JS -->
-        </div>
+        <div id="cartItems" class="flex flex-col gap-4"></div>
 
         <!-- Stato carrello vuoto -->
         <div id="emptyCart" class="hidden rounded-3xl border border-dashed border-white/20 bg-white/5 p-10 text-center">
           <i data-lucide="shopping-cart" class="mx-auto w-12 h-12 text-white/30"></i>
           <h2 class="mt-4 font-display text-3xl text-brand-yellow">Carrello vuoto</h2>
-          <p class="mt-2 text-white/60">Aggiungi un prodotto per iniziare la prenotazione.</p>
+          <p class="mt-2 text-white/60">Vai alla scheda di un prodotto e clicca "Prenota per ritiro" per aggiungerlo al carrello.</p>
           <a href="/prodotti" class="mt-6 inline-flex items-center gap-2 rounded-full bg-brand-yellow text-brand-black font-semibold px-6 py-3 hover:bg-brand-gold transition-colors">
             Scopri i prodotti <i data-lucide="arrow-right" class="w-4 h-4"></i>
           </a>
+        </div>
+
+        <!-- Loading overlay -->
+        <div id="cartLoading" class="hidden text-center py-10">
+          <span class="inline-block w-6 h-5 border-2 border-white/30 border-t-brand-yellow rounded-full animate-spin"></span>
+          <p class="mt-2 text-white/50 text-sm">Caricamento…</p>
         </div>
       </div>
 
@@ -134,22 +142,14 @@ const storeOptions = stores.map(s => ({ value: String(s.id), label: s.name }));
 </Frontend>
 
 <!-- JS del carrello — fuori dal layout, non si mescola con quello del Frontend. -->
-<script is:inline>
-  // Passa dati stores dal server a JS (deve eseguire PRIMA del cart JS).
-  window._STORE_DATA = { stores: JSON.parse(`{JSON.stringify(storeOptions)}`), };
-</script>
+<div id="cartData" hidden>{ cartDataJson }</div>
 
-<script is:inline>
+<script>
   (function () {
     const money = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' });
 
-    // Catalogo prodotti del carrello (coerente con le card di prodotti)
-    const cart = [
-      { id: 'x1',   name: 'Vapor Pro X1',    cat: 'Box Mod',        img: '/assets/frontend/imgs/box_mod.jpg',   price: 89.90, was: 119.00, qty: 1 },
-      { id: 'cloud', name: 'Cloud Max',       cat: 'Pod System',     img: '/assets/frontend/imgs/pod_svapo.jpg',  price: 49.00,  was: 69.00, qty: 1 },
-      { id: 'juice', name: 'Juice Mango 30ml', cat: 'Liquido',       img: '/assets/frontend/imgs/liquido_svapo.jpg', price: 18.00,      was: null,    qty: 1 },
-      { id: 'coils', name: 'Coils 5-Pack 0.8Ω', cat: 'Ricambi',      img: '/assets/frontend/imgs/filtri_svapo.png', price: 24.00,      was: null,    qty: 1 },
-    ];
+    // Catalogo prodotti del carrello (coerente con le card di prodotti).
+    let cart = [];
 
     const itemsEl = document.getElementById('cartItems');
     const emptyEl = document.getElementById('emptyCart');
@@ -163,62 +163,51 @@ const storeOptions = stores.map(s => ({ value: String(s.id), label: s.name }));
     function fmt(v) { return money.format(v); }
     function savingsFor(p, w) { return (w != null && p < w) ? (w - p) : 0; }
 
-    function render() {
-      itemsEl.innerHTML = '';
+    // ===========================================
+    // TOAST: display success / error messages.
+    // ===========================================
+    function showToast(message, type) {
+      const area = document.getElementById('toastArea');
+      if (!area) return;
+      const box = document.createElement('div');
+      box.className = 'pointer-events-auto rounded-xl px-5 py-3 text-sm font-medium shadow-lg transition-all duration-200 ' +
+        (type === 'error' ? 'bg-red-600 text-white' : 'bg-green-600 text-white');
+      box.textContent = message;
+      area.appendChild(box);
+      requestAnimationFrame(() => { box.style.opacity = '1'; });
+      setTimeout(() => {
+        box.style.opacity = '0';
+        box.style.transform = 'translateX(1rem)';
+        setTimeout(() => { box.remove(); }, 200);
+      }, 3500);
+    }
 
-      if (cart.length === 0) {
-        emptyEl.classList.remove('hidden');
-        subtotalEl.textContent = '—';
-        savingsEl.textContent = '—';
-        totalEl.textContent = '—';
-        countEl.textContent = '0';
-        updateButtons();
-        return;
-      }
+    // ===========================================
+    // Load cart from localStorage (keyed by user ID).
+    // ===========================================
+    function getCartKey() {
+      const el = document.getElementById('authStoreId');
+      return 'cart_' + (el?.dataset.storeId || '');
+    }
 
-      emptyEl.classList.add('hidden');
+    function loadCart() {
+      try {
+        const key = getCartKey();
+        const data = localStorage.getItem(key);
+        if (data) cart.push(...JSON.parse(data));
+      } catch { /* ignore corrupt data */ }
+    }
 
-      cart.forEach((p) => {
-        const lineTotal = p.price * p.qty;
-        const article = document.createElement('article');
-        article.dataset.id = p.id;
-        article.className = 'flex gap-4 sm:gap-6 rounded-3xl bg-zinc-900/40 border border-white/10 cursor-pointer hover:border-brand-yellow/50 transition-all duration-300 p-4 animate-rise';
-        article.innerHTML =
-          `<img src="${p.img}" alt="${p.name}" loading="lazy" decoding="async" class="w-24 h-24 sm:w-32 sm:h-32 flex-shrink-0 object-cover rounded-2xl" />
-           <div class="flex-1 min-w-0 flex flex-col">
-             <div class="flex items-start justify-between gap-3">
-               <div>
-                 <p class="text-white/40 text-xs uppercase tracking-wider">${p.cat}</p>
-                 <h3 class="mt-1 font-semibold text-lg">${p.name}</h3>
-               </div>
-               <button type="button" data-remove="${p.id}" aria-label="Rimuovi ${p.name} dal carrello" class="h-9 w-9 flex-shrink-0 inline-flex items-center justify-center rounded-full border border-white/15 hover:border-brand-yellow hover:text-brand-yellow transition-colors">
-                 <i data-lucide="trash-2" class="w-4 h-4"></i>
-               </button>
-             </div>
-             <p class="mt-1 text-sm">
-               <span class="font-display text-xl text-white">${fmt(p.price)}</span>
-               ${p.was != null ? `<span class="text-white/40 line-through text-sm ml-2">${fmt(p.was)}</span>` : ''}
-               <span class="text-xs text-white/50">· IVA inclusa · Ritiro in negozio</span>
-             </p>
-             <div class="mt-3 flex items-center justify-between gap-3">
-               <div class="inline-flex items-center border border-white/20 rounded-full" role="group" aria-label="Quantità ${p.name}">
-                 <button type="button" data-qty="minus-${p.id}" class="h-9 w-9 inline-flex items-center justify-center hover:bg-brand-yellow/15 text-white transition-colors rounded-l-full" aria-label="Diminuisce quantità"><i data-lucide="minus" class="w-4 h-4"></i></button>
-                 <input id="qty-${p.id}" type="number" value="${p.qty}" min="1" max="10" inputmode="numeric" class="w-14 text-center bg-brand-dark/40 text-white font-semibold appearance-none focus:outline-none" aria-label="Quantità ${p.name}" />
-                 <button type="button" data-qty="plus-${p.id}" class="h-9 w-9 inline-flex items-center justify-center hover:bg-brand-yellow/15 text-white transition-colors rounded-r-full" aria-label="Aumenta quantità"><i data-lucide="plus" class="w-4 h-4"></i></button>
-               </div>
-               <span class="font-display text-xl text-brand-yellow whitespace-nowrap">${fmt(lineTotal)}</span>
-             </div>
-           </div>`;
-        article.addEventListener('click', (e) => {
-          // Only navigate when clicking the card body, not the inner buttons
-          if (e.target.closest('[data-remove], [data-qty], input')) return;
-        });
-        itemsEl.appendChild(article);
-      });
+    function saveCart() {
+      const key = getCartKey();
+      localStorage.setItem(key, JSON.stringify(cart));
+    }
 
-      lucide.createIcons();
-      updateTotals();
-      updateButtons();
+    // Simple HTML escape helper (no outer deps).
+    function escapeHtml(s) {
+      const d = document.createElement('div');
+      d.appendChild(document.createTextNode(String(s)));
+      return d.innerHTML;
     }
 
     function clampQty(v, min = 1, max = 10) {
@@ -236,7 +225,7 @@ const storeOptions = stores.map(s => ({ value: String(s.id), label: s.name }));
       subtotalEl.textContent = fmt(subtotal);
       savingsEl.textContent = savings > 0 ? '-' + fmt(savings) : '—';
       totalEl.textContent = fmt(subtotal);
-      countEl.textContent = String(cart.reduce((n, p) => n + p.qty, 0));
+      countEl && (countEl.textContent = String(cart.reduce((n, p) => n + p.qty, 0)));
     }
 
     function updateButtons() {
@@ -244,14 +233,74 @@ const storeOptions = stores.map(s => ({ value: String(s.id), label: s.name }));
       reserveBtn.disabled = !(hasItems && ageConfirm.checked && dateValid());
     }
 
+    function render() {
+      itemsEl.innerHTML = '';
+
+      if (cart.length === 0) {
+        emptyEl.classList.remove('hidden');
+        cartLoading?.classList.add('hidden');
+        subtotalEl.textContent = '—';
+        savingsEl.textContent = '—';
+        totalEl.textContent = '—';
+        countEl && (countEl.textContent = '0');
+        updateButtons();
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+
+      cart.forEach((p) => {
+        const lineTotal = p.price * p.qty;
+        const article = document.createElement('article');
+        article.dataset.id = String(p.id);
+        article.className = 'flex gap-4 sm:gap-6 rounded-3xl bg-zinc-900/40 border border-white/10 cursor-pointer hover:border-brand-yellow/50 transition-all duration-300 p-4 animate-rise';
+        article.innerHTML =
+          `<img src="${p.img}" alt="${escapeHtml(p.name)}" loading="lazy" decoding="async" class="w-24 h-24 sm:w-32 sm:h-32 flex-shrink-0 object-cover rounded-2xl" />
+           <div class="flex-1 min-w-0 flex flex-col">
+             <div class="flex items-start justify-between gap-3">
+               <div>
+                 <p class="text-white/40 text-xs uppercase tracking-wider">${escapeHtml(p.cat)}</p>
+                 <h3 class="mt-1 font-semibold text-lg">${escapeHtml(p.name)}</h3>
+               </div>
+               <button type="button" data-remove="${p.id}" aria-label="Rimuovi ${escapeHtml(p.name)} dal carrello" class="h-9 w-9 flex-shrink-0 inline-flex items-center justify-center rounded-full border border-white/15 hover:border-brand-yellow hover:text-brand-yellow transition-colors">
+                 <i data-lucide="trash-2" class="w-4 h-4"></i>
+               </button>
+             </div>
+             <p class="mt-1 text-sm">
+               <span class="font-display text-xl text-white">${fmt(p.price)}</span>
+               ${p.was != null ? `<span class="text-white/40 line-through text-sm ml-2">${fmt(p.was)}</span>` : ''}
+               <span class="text-xs text-white/50">· IVA inclusa · Ritiro in negozio</span>
+             </p>
+             <div class="mt-3 flex items-center justify-between gap-3">
+               <div class="inline-flex items-center border border-white/20 rounded-full" role="group" aria-label="Quantità ${escapeHtml(p.name)}">
+                 <button type="button" data-qty="minus-${p.id}" class="h-9 w-9 inline-flex items-center justify-center hover:bg-brand-yellow/15 text-white transition-colors rounded-l-full" aria-label="Diminuisce quantità"><i data-lucide="minus" class="w-4 h-4"></i></button>
+                 <input id="qty-${p.id}" type="number" value="${p.qty}" min="1" max="10" inputmode="numeric" class="w-14 text-center bg-brand-dark/40 text-white font-semibold appearance-none focus:outline-none" aria-label="Quantità ${escapeHtml(p.name)}" />
+                 <button type="button" data-qty="plus-${p.id}" class="h-9 w-9 inline-flex items-center justify-center hover:bg-brand-yellow/15 text-white transition-colors rounded-r-full" aria-label="Aumenta quantità"><i data-lucide="plus" class="w-4 h-4"></i></button>
+               </div>
+               <span class="font-display text-xl text-brand-yellow whitespace-nowrap">${fmt(lineTotal)}</span>
+             </div>
+           </div>`;
+        article.addEventListener('click', (e) => {
+          // Only navigate when clicking the card body, not the inner buttons
+          if (e.target.closest('[data-remove], [data-qty], input')) return;
+        });
+        itemsEl.appendChild(article);
+      });
+
+      try { lucide.createIcons(); } catch {}
+      updateTotals();
+      updateButtons();
+    }
+
     // Delega click: quantità / rimuovi / svuota
     itemsEl.addEventListener('click', (e) => {
       const rm = e.target.closest('[data-remove]');
       if (rm) {
-        const id = rm.dataset.remove;
+        const id = String(rm.dataset.remove);
         if (confirm('Rimuovere questo prodotto dal carrello?')) {
-          const i = cart.findIndex(c => c.id === id);
+          const i = cart.findIndex(c => String(c.id) === id);
           if (i > -1) cart.splice(i, 1);
+          saveCart();
           render();
         }
         return;
@@ -259,11 +308,12 @@ const storeOptions = stores.map(s => ({ value: String(s.id), label: s.name }));
       const q = e.target.closest('[data-qty]');
       if (q) {
         const id = q.dataset.qty.replace(/^plus-|minus-/g, '');
-        const p = cart.find(c => c.id === id);
+        const p = cart.find(c => String(c.id) === id);
         if (!p) return;
         const input = document.getElementById('qty-' + id);
         p.qty = clampQty(input.value, 1, 10) + (q.dataset.qty.startsWith('plus-') ? 1 : -1);
         input.value = p.qty;
+        saveCart();
         render();
       }
     });
@@ -272,22 +322,24 @@ const storeOptions = stores.map(s => ({ value: String(s.id), label: s.name }));
     itemsEl.addEventListener('input', (e) => {
       if (e.target.id && e.target.id.startsWith('qty-')) {
         const id = e.target.id.replace('qty-', '');
-        const p = cart.find(c => c.id === id);
-        if (p) { p.qty = clampQty(e.target.value); render(); }
+        const p = cart.find(c => String(c.id) === id);
+        if (p) { p.qty = clampQty(e.target.value); saveCart(); render(); }
       }
     });
 
     document.getElementById('clearCart')?.addEventListener('click', () => {
       if (cart.length === 0) return;
-      if (confirm('Svuotare l\'intero carrello?')) { cart.length = 0; render(); }
+      if (confirm('Svuotare l\'intero carrello?')) { cart.length = 0; saveCart(); render(); }
     });
 
     ageConfirm.addEventListener('change', updateButtons);
 
+    const cartData = JSON.parse(document.getElementById('cartData').textContent);
+
     // Popola il select dei negozi con dati server-side
     const storeSelect = document.getElementById('storeSelect');
-    if (storeSelect && window._STORE_DATA?.stores) {
-      window._STORE_DATA.stores.forEach(s => {
+    if (storeSelect && cartData?.stores) {
+      cartData.stores.forEach(s => {
         const opt = document.createElement('option');
         opt.value = s.value;
         opt.textContent = s.label;
@@ -332,24 +384,102 @@ const storeOptions = stores.map(s => ({ value: String(s.id), label: s.name }));
       updateButtons();
     });
 
-    reserveBtn.addEventListener('click', () => {
+    // ===========================================
+    // POST /api/orders — true prenotazione.
+    // ===========================================
+
+    reserveBtn.addEventListener('click', async () => {
       const store = document.getElementById('storeSelect').value;
       const d = dateLabel();
-      if (!store) { alert('Scegli un negozio per il ritiro prima di prenotare.'); return; }
-      if (!d) { alert('Scegli una data di ritiro (entro 3 giorni da oggi) prima di prenotare.'); return; }
-      const n = cart.reduce((n, p) => n + p.qty, 0);
-      alert(`Prenotazione per "${store}" — ritiro del ${d} registrata (${n} prodotto/i).
 
-Riceverai la conferma per il ritiro in negozio. Grazie per aver scelto 1.9.VAPES!`);
+      if (!store) { showToast('Scegli un negozio per il ritiro prima di prenotare.', 'error'); return; }
+      if (!d) { showToast('Scegli una data di ritiro (entro 3 giorni da oggi).', 'error'); return; }
+      if (!ageConfirm.checked) { showToast('Conferma di avere maggiore età per prenotare.', 'error'); return; }
+      if (cart.length === 0) { showToast('Il carrello è vuoto.', 'error'); return; }
+
+      // Build items payload: { productId, quantity }
+      const items = cart.map(p => ({ productId: p.id, quantity: p.qty }));
+
+      reserveBtn.disabled = true;
+      const originalLabel = reserveBtn.innerHTML;
+      reserveBtn.innerHTML = '<span class="inline-block w-5 h-5 border-2 border-white/30 border-t-brand-black rounded-full animate-spin"></span>';
+
+      try {
+        const res = await fetch('/api/orders', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ items }),
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          showToast('Errore: ' + (data.error || 'Impossibile creare l\'ordine.'), 'error');
+          reserveBtn.disabled = false;
+          reserveBtn.innerHTML = originalLabel;
+          return;
+        }
+
+        // Successo: svuota il carrello e mostra conferma.
+        cart = [];
+        saveCart();
+        render();
+
+        showToast(`Prenotazione registrata! Ritiro del ${d} al negozio selezionato.`, 'success');
+        reserveBtn.disabled = false;
+        reserveBtn.innerHTML = originalLabel;
+
+      } catch (err) {
+        showToast('Errore di rete. Riprova tra un momento.', 'error');
+        reserveBtn.disabled = false;
+        reserveBtn.innerHTML = originalLabel;
+      }
     });
 
-    render();
-  })();
-</script>
+    // ===========================================
+    // ADD TO CART: handle /carrello?add=ID.
+    // ===========================================
 
-<script is:inline>
-  // Passa dati stores dal server a JS.
-  window._STORE_DATA = {
-    stores: JSON.parse(`{JSON.stringify(storeOptions)}`),
-  };
+    const params = new URLSearchParams(cartData.params || '');
+    const addIds = params.getAll('add');  // supporta ?add=1&add=2 (multipli)
+
+    async function fetchProduct(id) {
+      const res = await fetch(`/api/products?where[id]=${id}`);
+      if (!res.ok) { showToast('Errore: prodotto non trovato.', 'error'); return null; }
+      const data = await res.json();
+      return (data.products || []).find(p => String(p.id) === String(id)) ?? null;
+    }
+
+    async function addToCart(productId) {
+      const prod = await fetchProduct(productId);
+      if (!prod) return;
+
+      const existing = cart.find(c => String(c.id) === String(prod.id));
+      if (existing) {
+        existing.qty = clampQty(existing.qty, 1, 10) + 1;
+      } else {
+        cart.push({ id: prod.id, name: prod.name, price: Number(prod.price), qty: 1, img: (prod.ecigImageUrl) || '/assets/frontend/imgs/boxmod.jpg', cat: prod.category?.name ?? 'Altro', was: null });
+      }
+      saveCart();
+      showToast(`"${prod.name}" aggiunto al carrello.`, 'success');
+    }
+
+    // ===========================================
+    // INIT: fetch all ?add= IDs from API, merge with saved cart.
+    // ===========================================
+
+    (async () => {
+      loadCart();  // loads from localStorage (may be empty or partial)
+      cartLoading?.classList.remove('hidden');
+
+      // Fetch all ?add= IDs from API and merge into cart (dedup by ID).
+      for (const id of addIds) {
+        await addToCart(Number(id));
+      }
+
+      cartLoading?.classList.add('hidden');
+      render();
+    })();
+
+  })();
 </script>

@@ -19,6 +19,28 @@ const adapter = new PrismaMariaDb({
 
 export const prisma = new PrismaClient({ adapter });
 
+// Helper: serializza Prisma Decimal/Float/BigInt per JSON.stringify.
+export function prismaDto<T>(obj: T): T {
+  try {
+    return JSON.parse(
+      JSON.stringify(obj, (_, v) => {
+        if (v && typeof v === "object") {
+          const keys = Object.keys(v);
+          if (keys.length >= 2 && "value" in v) {
+            // Prisma Decimal/Float/BigInt: object con __type + value.
+            const type = (v as any).__type;
+            if (["Decimal", "Float", "BigInt"].includes(type)) return String((v as any).value);
+          }
+        }
+        return v;
+      }),
+    ) as T;
+  } catch {
+    // Se fallisce lo serializza comunque (senza Decimals) per non bloccare la risposta.
+    return JSON.parse(JSON.stringify(obj)) as T;
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Helper per Category/Brand/Supplier (Prisma 7 adapter non espone .upset
 // su queste tabelle in alcuni contesti build). Esportiamo come funzioni.
