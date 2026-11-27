@@ -148,10 +148,13 @@ if (request.method === "POST") {
     const id = Number(deleteId);
     const where = isSuper ? { id } : { id, storeId: myStoreId };
     try {
+      const product = await prisma.product.findUnique({ where, select: { ecigReference: true } });
+      const ref = product?.ecigReference;
+
       // Elimina prima i record figli con FK RESTRICT (altrimenti il DB blocca).
-      await prisma.orderItem.deleteMany({ where: { productId: id } });
+      await prisma.orderItem.deleteMany({ where: ref ? { productId: ref } : {} });
       await prisma.productImage.deleteMany({ where: { productId: id } });
-      await prisma.storeInventory.deleteMany({ where: { productId: id } });
+      if (ref) await prisma.storeInventory.deleteMany({ where: { productId_ecigId: { productId: ref } } });
       await prisma.productToProduct.deleteMany({ where: { OR: [{ productId: id }, { relatedProductId: id }] } });
       await prisma.product.delete({ where });
     } catch {
@@ -178,11 +181,12 @@ if (request.method === "POST") {
     });
 
     // Salva la giacenza per-store.
+    const existing = await prisma.product.findUnique({ where: { id }, select: { ecigReference: true } });
     const storeKeys = [...fd.keys()].filter((k) => k.startsWith("stock-"));
     for (const key of storeKeys) {
       const sid = Number(key.split("-")[1]);
       const val = Number(fd.get(key) ?? 0);
-      await setStock(id, sid, val);
+      if (existing?.ecigReference) await setStock(existing.ecigReference, sid, val);
     }
 
     return new Response(null, { status: 303, headers: { Location: "/admin/products" } });
@@ -197,7 +201,7 @@ if (request.method === "POST") {
   for (const key of storeKeys) {
     const sid = Number(key.split("-")[1]);
     const val = Number(fd.get(key) ?? 0);
-    await setStock(newProduct.id, sid, val);
+    await setStock(newProduct.ecigReference, sid, val);
   }
 
   return new Response(null, { status: 303, headers: { Location: "/admin/products" } });

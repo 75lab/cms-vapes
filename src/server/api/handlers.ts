@@ -43,7 +43,8 @@ export const GET: APIRoute = async (ctx) => {
   if (path === "/api/orders") {
     const auth = getTokenFromCookie(readCookie(ctx.request));
     if (!auth) return Response.json({ error: "Non autenticato" }, { status: 401 });
-    return Response.json({ orders: await prismaDto(listOrders(auth.sub)) });
+    const { searchParams } = ctx.url;
+    return Response.json({ orders: await prismaDto(listOrders(auth.sub, (searchParams.get("status") ?? "PENDING") as "PENDING" | "CONFIRMED")) });
   }
 
   if (path === "/api/stores") {
@@ -112,6 +113,30 @@ export const GET: APIRoute = async (ctx) => {
     return Response.json({ products: prod ? [prod] : [] });
   }
 
+  // Supporta ?where[ecigReference]=X per lookup per riferimento (usato dal carrello).
+  const whereRef = searchParams.get("where[ecigReference]");
+  if (whereRef) {
+    const prod = await prisma.product.findUnique({ where: { ecigReference: whereRef }, include: { category: true, store: true, inventory: { include: { store: true } } } });
+
+    // Se ?checkStock=1 e utente autenticato, controlla giacenza per-lo store.
+    const checkStock = searchParams.get("checkStock");
+    if (checkStock === "1") {
+      const auth = getTokenFromCookie(readCookie(ctx.request));
+      if (auth && auth.sub) {
+        const user = await prisma.user.findUnique({ where: { id: auth.sub }, select: { storeId: true, store: { select: { ecigId: true } } } });
+        if (user) {
+          const invForStore = prod?.inventory?.find((inv: any) => inv.ecigId === user.store?.ecigId);
+          const available = (invForStore?.stock ?? 0) - (Number(searchParams.get("qty")) || 1);
+          if (available < 0) {
+            return Response.json({ products: prod ? [prod] : [], stockError: `Giacenza insufficiente per ${prod?.name || 'prodotto'}` }, { status: 409 });
+          }
+        }
+      }
+    }
+
+    return Response.json({ products: prod ? [prod] : [] });
+  }
+
   return Response.json(
     await prisma.product.findMany({
       where: searchParams.get("categoryId") ? { categoryId: Number(searchParams.get("categoryId")) } : {},
@@ -131,7 +156,17 @@ export const POST: APIRoute = async (ctx) => {
     const auth = getTokenFromCookie(readCookie(ctx.request));
     if (!auth) return Response.json({ error: "Non autenticato" }, { status: 401 });
     const body = await ctx.request.json();
-    return Response.json(await prismaDto(createOrder(auth.sub, body.items)), { status: 201 });
+    return Response.json(await prismaDto(createOrder(auth.sub, body.items, (body.status ?? "PENDING") as "PENDING" | "CONFIRMED")), { status: 201 });
+  }
+
+  // POST /api/orders/confirm/:id — conferma un ordine pending (decrementa giacenze).
+  if (path.startsWith("/api/orders/confirm/")) {
+    const auth = getTokenFromCookie(readCookie(ctx.request));
+    if (!auth) return Response.json({ error: "Non autenticato" }, { status: 401 });
+    const id = parseId(path, /^\/api\/orders\/confirm\/(\d+)$/);
+    if (!id) return Response.json({ error: "ID ordine mancante" }, { status: 400 });
+    try { return Response.json(await prismaDto(confirmOrder(id, auth.sub)), { status: 201 }); }
+    catch (err) { return Response.json({ error: String(err) }, { status: 409 }); }
   }
 
   if (path === "/api/stores") {
@@ -228,9 +263,47 @@ export const POST: APIRoute = async (ctx) => {
     return brand.id;
   }
 
+  // Endpoint POST /api/cart — aggiungi un prodotto al carrello (validazione giacenza).
+  if (path === "/api/cart") {
+    const auth = getTokenFromCookie(readCookie(ctx.request));
+    if (!auth) return Response.json({ error: "Non autenticato" }, { status: 401 });
+    const user = await prisma.user.findUnique({ where: { id: auth.sub }, select: { storeId: true, store: { select: { ecigId: true } } } });
+    if (!user) return Response.json({ error: "Utente non trovato" }, { status: 404 });
+
+    const body = await ctx.request.json();
+    const items = Array.isArray(body.items) ? body.items : [];
+
+    if (items.length === 0) return Response.json({ error: "Nessun articolo" }, { status: 400 });
+
+    const products = await prisma.product.findMany({
+      where: { OR: items.flatMap((i) => [
+        i.ecigReference ? { ecigReference: String(i.ecigReference) } : {},
+        i.productId !== undefined && Number.isInteger(Number(i.productId)) ? { id: Number(i.productId) } : {},
+      ].filter(Boolean)), },
+      include: { inventory: true, store: true },
+    });
+
+    const byRef = new Map<string, typeof products[number]>(products.map((p) => [String(p.ecigReference ?? ''), p]));
+    const byId = new Map<number, typeof products[number]>(products.map((p) => [p.id, p]));
+
+    for (const item of items) {
+      const product = byRef.get(String(item.ecigReference ?? '')) || (item.productId !== undefined ? byId.get(Number(item.productId)) : null);
+      if (!product) return Response.json({ error: `Prodotto ${item.ecigReference ?? item.productId} non trovato` }, { status: 404 });
+
+      const invForStore = product.inventory?.find((inv) => inv.ecigId === user.store?.ecigId);
+      const available = (invForStore?.stock ?? 0) - (Number(item.quantity) || 1);
+      if (available < 0) {
+        return Response.json({ error: `Giacenza insufficiente per ${product.name}` }, { status: 409 });
+      }
+    }
+
+    return Response.json({ ok: true, itemsCount: items.length });
+  }
+
   // Endpoint pubblico per il frontend — elenco prodotti senza auth.
   if (path === "/api/products") {
     const { searchParams } = ctx.url;
+
     // Supporta ?where[id]=N per un fetch singolo (usato dal carrello).
     const whereId = searchParams.get("where[id]");
     if (whereId) {
@@ -238,6 +311,7 @@ export const POST: APIRoute = async (ctx) => {
       const prod = await prisma.product.findUnique({ where: { id }, include: { category: true, store: true, inventory: { include: { store: true } } } });
       return Response.json({ products: prod ? [prod] : [] });
     }
+
     return Response.json(await listProducts({
       page: Number(searchParams.get("page") ?? 1),
       limit: Math.min(200, Number(searchParams.get("limit") ?? 100)),
@@ -292,9 +366,9 @@ export const POST: APIRoute = async (ctx) => {
 
         for (const s of stores) {
           const ecigId = s.ecigId ?? 0;
-          const inv = await prisma.storeInventory.findFirst({ where: { productId: product.id, ecigId } });
-          if (inv) await prisma.storeInventory.update({ where: { productId_ecigId: { productId: product.id, ecigId } }, data: { stock } });
-          else await prisma.storeInventory.create({ data: { productId: product.id, ecigId, stock } });
+          const inv = await prisma.storeInventory.findFirst({ where: { productId_ecigId: { productId: product.ecigReference, ecigId } } });
+          if (inv) await prisma.storeInventory.update({ where: { productId_ecigId: { productId: product.ecigReference, ecigId } }, data: { stock } });
+          else await prisma.storeInventory.create({ data: { productId_ecigId: { productId: product.ecigReference, ecigId }, stock } });
         }
 
         count++;
@@ -346,9 +420,9 @@ export const POST: APIRoute = async (ctx) => {
 
         for (const s of stores) {
           const ecigId = s.ecigId ?? 0;
-          const inv = await prisma.storeInventory.findFirst({ where: { productId: product.id, ecigId } });
-          if (inv) await prisma.storeInventory.update({ where: { productId_ecigId: { productId: product.id, ecigId } }, data: { stock } });
-          else await prisma.storeInventory.create({ data: { productId: product.id, ecigId, stock } });
+          const inv = await prisma.storeInventory.findFirst({ where: { productId_ecigId: { productId: product.ecigReference, ecigId } } });
+          if (inv) await prisma.storeInventory.update({ where: { productId_ecigId: { productId: product.ecigReference, ecigId } }, data: { stock } });
+          else await prisma.storeInventory.create({ data: { productId_ecigId: { productId: product.ecigReference, ecigId }, stock } });
         }
 
         count++;
@@ -387,6 +461,15 @@ export const PUT: APIRoute = async (ctx) => {
     if (body.newPw !== body.confirm) return Response.json({ error: "Le password non corrispondono" }, { status: 400 });
     const hash = await bcrypt.hash(body.newPw, 10);
     return Response.json(await prisma.user.update({ where: { id: auth.sub }, data: { passwordHash: hash } }), { status: 201 });
+  }
+
+  // PUT /api/orders/:id — aggiungi prodotti a un ordine pending.
+  if (path.startsWith("/api/orders/")) {
+    const id = parseId(path, /^\/api\/orders\/(\d+)$/);
+    if (!id) return Response.json({ error: "ID ordine mancante" }, { status: 400 });
+    const body = await ctx.request.json();
+    try { return Response.json(await prismaDto(updateOrder(id, auth.sub, body.items)), { status: 201 }); }
+    catch (err) { return Response.json({ error: String(err) }, { status: 409 }); }
   }
 
   if (auth.role && !isAdmin(auth.role)) {

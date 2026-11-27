@@ -190,18 +190,8 @@ const cartDataJson = JSON.stringify({ stores, params: url.search });
       return 'cart_' + (el?.dataset.storeId || '');
     }
 
-    function loadCart() {
-      try {
-        const key = getCartKey();
-        const data = localStorage.getItem(key);
-        if (data) cart.push(...JSON.parse(data));
-      } catch { /* ignore corrupt data */ }
-    }
-
-    function saveCart() {
-      const key = getCartKey();
-      localStorage.setItem(key, JSON.stringify(cart));
-    }
+    function loadCart() { /* no-op: il carrello si legge dal DB (init block) */ }
+    function saveCart() { /* no-op: il carrello è persistente nel DB (ordine pending) */ }
 
     // Simple HTML escape helper (no outer deps).
     function escapeHtml(s) {
@@ -397,8 +387,8 @@ const cartDataJson = JSON.stringify({ stores, params: url.search });
       if (!ageConfirm.checked) { showToast('Conferma di avere maggiore età per prenotare.', 'error'); return; }
       if (cart.length === 0) { showToast('Il carrello è vuoto.', 'error'); return; }
 
-      // Build items payload: { productId, quantity }
-      const items = cart.map(p => ({ productId: p.id, quantity: p.qty }));
+      // Build items payload: { ecigReference, productId, quantity }
+      const items = cart.map(p => ({ ecigReference: p.ecigRef ?? null, productId: p.id, quantity: p.qty }));
 
       reserveBtn.disabled = true;
       const originalLabel = reserveBtn.innerHTML;
@@ -408,7 +398,7 @@ const cartDataJson = JSON.stringify({ stores, params: url.search });
         const res = await fetch('/api/orders', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ items }),
+          body: JSON.stringify({ items, status: 'CONFIRMED' }),
         });
 
         const data = await res.json();
@@ -420,9 +410,8 @@ const cartDataJson = JSON.stringify({ stores, params: url.search });
           return;
         }
 
-        // Successo: svuota il carrello e mostra conferma.
+        // Successo: svuota il carrello.
         cart = [];
-        saveCart();
         render();
 
         showToast(`Prenotazione registrata! Ritiro del ${d} al negozio selezionato.`, 'success');
@@ -437,44 +426,82 @@ const cartDataJson = JSON.stringify({ stores, params: url.search });
     });
 
     // ===========================================
-    // ADD TO CART: handle /carrello?add=ID.
+    // ADD TO CART: handle /carrello?ref=ECIG_REF or ?add=ID.
     // ===========================================
 
     const params = new URLSearchParams(cartData.params || '');
-    const addIds = params.getAll('add');  // supporta ?add=1&add=2 (multipli)
+    const addIds = params.getAll('add');  // legacy: supporta ?add=1&add=2 (multipli)
 
-    async function fetchProduct(id) {
-      const res = await fetch(`/api/products?where[id]=${id}`);
-      if (!res.ok) { showToast('Errore: prodotto non trovato.', 'error'); return null; }
+    async function fetchProduct(id, ref) {
+      let res;
+      if (ref) {
+        const url = new URL('/api/products', location.origin);
+        url.searchParams.set('where[ecigReference]', ref);
+        url.searchParams.set('checkStock', '1');
+        if (qty > 1) url.searchParams.set('qty', String(qty));
+        res = await fetch(url.href);
+      } else {
+        res = await fetch(`/api/products?where[id]=${id}`);
+      }
+      if (!res.ok) {
+        let body; try { body = await res.json(); } catch {}
+        const msg = (body?.stockError) ? body.stockError : 'Errore: prodotto non trovato.';
+        showToast(msg, 'error');
+        return null;
+      }
       const data = await res.json();
+      if (ref) {
+        return (data.products || []).find(p => p.ecigReference === ref) ?? null;
+      }
       return (data.products || []).find(p => String(p.id) === String(id)) ?? null;
     }
 
-    async function addToCart(productId) {
-      const prod = await fetchProduct(productId);
+    async function addToCart(productId, ref, qty = 1) {
+      const prod = await fetchProduct(productId, ref);
       if (!prod) return;
 
       const existing = cart.find(c => String(c.id) === String(prod.id));
       if (existing) {
-        existing.qty = clampQty(existing.qty, 1, 10) + 1;
+        existing.qty = clampQty(existing.qty, 1, 10) + qty;
       } else {
-        cart.push({ id: prod.id, name: prod.name, price: Number(prod.price), qty: 1, img: (prod.ecigImageUrl) || '/assets/frontend/imgs/boxmod.jpg', cat: prod.category?.name ?? 'Altro', was: null });
+        cart.push({ id: prod.id, name: prod.name, price: Number(prod.price), qty: Math.min(qty, 10), img: (prod.ecigImageUrl) || '/assets/frontend/imgs/boxmod.jpg', cat: prod.category?.name ?? 'Altro', was: null, ecigRef: prod.ecigReference ?? null });
       }
-      saveCart();
       showToast(`"${prod.name}" aggiunto al carrello.`, 'success');
     }
 
     // ===========================================
-    // INIT: fetch all ?add= IDs from API, merge with saved cart.
+    // INIT: read pending order from DB, plus handle ?ref=/add= params.
     // ===========================================
 
+    let qty = 1;  // captured at page-init for use in fetchProduct (stock check)
+
     (async () => {
-      loadCart();  // loads from localStorage (may be empty or partial)
       cartLoading?.classList.remove('hidden');
 
-      // Fetch all ?add= IDs from API and merge into cart (dedup by ID).
-      for (const id of addIds) {
-        await addToCart(Number(id));
+      // 1) Leggi l'ordine pending dal database (fonte di verità).
+      const ordRes = await fetch('/api/orders?status=PENDING', { credentials: 'include' });
+      let ordData; try { ordData = await ordRes.json(); } catch {}
+
+      if (ordData.orders && ordData.orders.length) {
+        const pending = ordData.orders[0];
+        // Mappa items DB → formato rendering.
+        pending.items.forEach((it) => {
+          const p = it.product;
+          cart.push({ id: p.id, name: p.name, price: Number(p.price), qty: it.quantity,
+            img: (p.ecigImageUrl) || '/assets/frontend/imgs/boxmod.jpg', cat: p.category?.name ?? 'Altro', was: null, ecigRef: it.productId });
+        });
+      }
+
+      // 2) Gestisci URL params (aggiunge items senza toccare DB).
+      const ref = params.get('ref');  // new: product ecigReference (e.g. 6I190PN7SP)
+      qty = Number(params.get('qty')) || 1;
+
+      if (ref) {
+        await addToCart(Number.NaN, ref, qty);  // addId NaN → fetchProduct will use ref
+      } else {
+        for (const id of addIds) {
+          await addToCart(Number(id), null, qty);
+        }
       }
 
       cartLoading?.classList.add('hidden');

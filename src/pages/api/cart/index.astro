@@ -1,0 +1,55 @@
+---
+import { prisma } from "../../../server/db.ts";
+
+const { request, cookies } = Astro;
+if (request.method !== "POST") return new Response(JSON.stringify({ error: "Metodo non consentito" }), { status: 405 });
+
+// Parse JWT from cookie (manual same as auth.ts getTokenFromCookie).
+const cookieHeader = request.headers.get("cookie") ?? "";
+const tokenMatch = cookieHeader.match(/(?:^|;\s*)token=([^;]+)/);
+if (!tokenMatch) return new Response(JSON.stringify({ error: "Non autenticato" }), { status: 401 });
+
+let authPayload = null;
+try {
+  const jwt = await import("jsonwebtoken");
+  authPayload = (jwt.default.verify(tokenMatch[1], process.env.JWT_SECRET!) as unknown) as { sub: number; role?: string; storeId?: number | null };
+} catch (_e) {
+  return new Response(JSON.stringify({ error: "Sessione non valida" }), { status: 401 });
+}
+
+const user = await prisma.user.findUnique({
+  where: { id: authPayload.sub },
+  select: { storeId: true, store: { select: { ecigId: true } } },
+});
+
+if (!user) return new Response(JSON.stringify({ error: "Utente non trovato" }), { status: 404 });
+
+const body = await request.json();
+const items = Array.isArray(body.items) ? body.items : [];
+
+if (items.length === 0) return new Response(JSON.stringify({ error: "Nessun articolo" }), { status: 400 });
+
+const products = await prisma.product.findMany({
+  where: { OR: items.flatMap((i) => [
+    i.ecigReference ? { ecigReference: String(i.ecigReference) } : {},
+    i.productId !== undefined && Number.isInteger(Number(i.productId)) ? { id: Number(i.productId) } : {},
+  ].filter(Boolean)), },
+  include: { inventory: true, store: true },
+});
+
+const byRef = new Map<string, typeof products[number]>(products.map((p) => [String(p.ecigReference ?? ''), p]));
+const byId = new Map<number, typeof products[number]>(products.map((p) => [p.id, p]));
+
+for (const item of items) {
+  const product = byRef.get(String(item.ecigReference ?? '')) || (item.productId !== undefined ? byId.get(Number(item.productId)) : null);
+  if (!product) return new Response(JSON.stringify({ error: `Prodotto ${item.ecigReference ?? item.productId} non trovato` }), { status: 404 });
+
+  const invForStore = product.inventory?.find((inv) => inv.ecigId === user.store?.ecigId);
+  const available = (invForStore?.stock ?? 0) - (Number(item.quantity) || 1);
+  if (available < 0) {
+    return new Response(JSON.stringify({ error: `Giacenza insufficiente per ${product.name}` }), { status: 409 });
+  }
+}
+
+return new Response(JSON.stringify({ ok: true, itemsCount: items.length }), { status: 200 });
+---

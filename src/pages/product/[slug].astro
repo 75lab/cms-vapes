@@ -40,10 +40,11 @@ const availableStock =
 const isOutOfStock = availableStock === 0;
 
 // Giacenza specifica dello store del cliente loggato (per il selettore quantità).
-const clientId = auth?.storeId;
-const storeStock =
-  clientId && finalProduct.inventory
-    ? (finalProduct.inventory.find((inv: any) => inv.store.id === clientId)
+const clientEcigId = auth?.storeId
+  ? (await prisma.store.findUnique({ where: { id: auth.storeId }, select: { ecigId: true } }))?.ecigId ?? null
+  : null;
+const storeStock = clientEcigId && finalProduct.inventory
+    ? (finalProduct.inventory.find((inv: any) => inv.store.ecigId === clientEcigId)
         ?.stock ?? 0)
     : 0;
 
@@ -53,7 +54,7 @@ const qtyMax = storeStock > 0 ? storeStock : availableStock || 10;
 
 <Frontend title={finalProduct.name} auth={auth}>
   <section class="max-w-7xl mx-auto px-4 py-8 sm:py-12">
-    <div id="authStoreId" data-store-id={String(clientId ?? "")} hidden></div>
+    <div id="authStoreId" data-store-id={String(clientEcigId ?? "")} hidden></div>
     <nav class="flex items-center gap-2 text-sm text-white/50 mb-6">
       <a href="/" class="hover:text-brand-yellow transition-colors">
         Home
@@ -226,12 +227,14 @@ const qtyMax = storeStock > 0 ? storeStock : availableStock || 10;
                 </button>
               </div>
 
-              <a
-                href={`/carrello?add=${finalProduct.id}`}
-                class="flex-1 min-w-0 h-11 px-6 inline-flex items-center justify-center gap-2 rounded-full bg-brand-yellow text-black font-semibold py-2.5 hover:bg-brand-gold transition-colors"
-              >
+              <button id="prenotaBtn" type="button" data-ecig-ref={finalProduct.ecigReference ?? ''}
+                data-product-id={String(finalProduct.id)}
+                data-product-name={finalProduct.name}
+                data-product-price={String(finalProduct.price)}
+                data-product-img={(finalProduct.ecigImageUrl) || '/assets/frontend/imgs/boxmod.jpg'}
+                class="flex-1 min-w-0 h-11 px-6 inline-flex items-center justify-center gap-2 rounded-full bg-brand-yellow text-black font-semibold py-2.5 hover:bg-brand-gold transition-colors">
                 <i data-lucide="store" class="w-5 h-5"></i> Prenota
-              </a>
+              </button>
             </div>
           )
         ) : (
@@ -373,6 +376,97 @@ const qtyMax = storeStock > 0 ? storeStock : availableStock || 10;
                 input.addEventListener("blur", () =>
                   updateInput(Number(input.value)),
                 );
+
+                // Aggiungi anche l'evento input per validare quando si digita manualmente
+                input.addEventListener("input", () => {
+                  const val = Number(input.value);
+                  if (val < 1) input.value = "1";
+                  if (val > Number(input.max)) input.value = input.max;
+                });
+              }
+
+              const prenotaBtn = document.getElementById("prenotaBtn");
+              if (prenotaBtn && input) {
+                prenotaBtn.addEventListener("click", async () => {
+                  const n = Number(input.value) || 1;
+                  const ref = prenotaBtn.dataset.ecigRef ?? '';
+                  if (ref) await addProductToCart(ref, n);
+                });
+              }
+
+              async function addProductToCart(ref, qty) {
+                const btn = document.getElementById("prenotaBtn");
+                if (!ref) return;
+                btn.disabled = true;
+                try {
+                  const res = await fetch(`/api/products?where[ecigReference]=${encodeURIComponent(ref)}&checkStock=1`, { credentials: 'include' });
+                  const data = await res.json();
+
+                  if (data.stockError) {
+                    showProductToast(data.stockError, 'error');
+                  } else if (data.products?.length) {
+                    const prodName = data.products[0].name || btn.dataset.productName;
+
+                    // 1) Ottieni l'ordine pending esistente (se c'è).
+                    const ordRes = await fetch('/api/orders?status=PENDING', { credentials: 'include' });
+                    let ordData; try { ordData = await ordRes.json(); } catch { ordData = {}; }
+                    const pendingOrder = (ordData.orders && ordData.orders.length) ? ordData.orders[0] : null;
+
+                    if (pendingOrder) {
+                      // 2a) Ordine pending esistente → aggiungi prodotti.
+                      const updRes = await fetch(`/api/orders/${pendingOrder.id}`, {
+                        method: 'PUT', credentials: 'include',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ items: [{ ecigReference: ref, quantity: qty }] }),
+                      });
+                      if (updRes.ok) {
+                        showProductToast(`"${prodName}" aggiunto al carrello (${qty} x)`, 'success');
+                      } else { const e = await updRes.json(); showProductToast(e.error || 'Errore di rete. Riprova.', 'error'); }
+                    } else {
+                      // 2b) Primo inserimento → crea ordine pending.
+                      const newRes = await fetch('/api/orders', {
+                        method: 'POST', credentials: 'include',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ items: [{ ecigReference: ref, quantity: qty }], status: 'PENDING' }),
+                      });
+                      if (newRes.ok) {
+                        showProductToast(`"${prodName}" aggiunto al carrello (${qty} x)`, 'success');
+                      } else { const e = await newRes.json(); showProductToast(e.error || 'Errore di rete. Riprova.', 'error'); }
+                    }
+
+                  } else {
+                    showProductToast(data.error || 'Errore: prodotto non trovato.', 'error');
+                  }
+                } catch (e) {
+                  showProductToast('Errore di rete. Riprova.', 'error');
+                } finally {
+                  btn.disabled = false;
+                }
+              }
+
+              function clampQty(q, min, max) {
+                return Math.max(min, Math.min(max, q));
+              }
+
+              function showProductToast(message, type) {
+                let area = document.getElementById('productToastArea');
+                if (!area) {
+                  area = document.createElement('div');
+                  area.id = 'productToastArea';
+                  area.className = 'fixed top-4 left-1/2 -translate-x-1/2 z-[9999] flex flex-col gap-2 pointer-events-none';
+                  document.body.appendChild(area);
+                }
+                const box = document.createElement('div');
+                box.className = 'pointer-events-auto rounded-xl px-5 py-3 text-sm font-medium shadow-lg transition-all duration-200 ' +
+                  (type === 'error' ? 'bg-red-600 text-white' : 'bg-green-600 text-white');
+                box.textContent = message;
+                area.appendChild(box);
+                requestAnimationFrame(() => { box.style.opacity = '1'; });
+                setTimeout(() => {
+                  box.style.opacity = '0';
+                  box.style.transform = 'translateY(-1rem)';
+                  setTimeout(() => { box.remove(); }, 200);
+                }, 3500);
               }
             })();
           </script>

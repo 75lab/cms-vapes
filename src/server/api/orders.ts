@@ -1,76 +1,143 @@
-import { Prisma } from "@prisma/client";
+import { Prisma, OrderStatus } from "@prisma/client";
 import { prisma } from "../db.ts";
 
 // Servizio creazione ordine — chiamato dalle route Astro.
 
 export interface OrderItemInput {
-  productId: number;
+  productId?: number;
+  ecigReference?: string | null;
   quantity: number;
 }
 
-export async function createOrder(userId: number, items: OrderItemInput[]) {
+export async function createOrder(
+  userId: number,
+  items: OrderItemInput[],
+  status: "PENDING" | "CONFIRMED" = "PENDING",
+) {
   if (!Array.isArray(items) || items.length === 0) {
     throw new Error("Nessun articolo");
   }
 
-  // Ottieni lo store dell'utente (per controllare giacenze per-store).
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { storeId: true, store: { select: { ecigId: true } } } });
   if (!user) throw new Error("Utente non trovato");
 
   const products = await prisma.product.findMany({
-    where: { id: { in: items.map((i) => i.productId) } },
-    include: { inventory: true, store: true },  // includi le giacenze per-store
+    where: {
+      OR: items.flatMap((i) => [
+        i.ecigReference ? { ecigReference: i.ecigReference } : {},
+        i.productId !== undefined && i.productId > 0 ? { id: i.productId } : {},
+      ].filter(Boolean)),
+    },
+    include: { inventory: true, store: true },
   });
-  const byId = new Map(products.map((p) => [p.id, p]));
+  const byRef = new Map<string, typeof products[number]>(products.map((p) => [String(p.ecigReference ?? ''), p]));
+  const byId = new Map<number, typeof products[number]>(products.map((p) => [p.id, p]));
 
-  // Totale calcolato con Decimal (evita errori float su Decimal(10,2)).
   let total = Prisma.Decimal(0);
   for (const item of items) {
-    const product = byId.get(item.productId);
-    if (!product) throw new Error(`Prodotto ${item.productId} non valido`);
-    // Controlla la giacenza: se esiste una voce per-store, usa quella; altrimenti errore.
-    const invForStore = product.inventory?.find((inv) => inv.ecigId === user.store?.ecigId);
-    const available = (invForStore?.stock ?? 0) - item.quantity;
-    if (available < 0) {
-      throw new Error(`Giacenza insufficiente per ${product.name} (richiesti ${item.quantity}, disponibili ${(invForStore?.stock ?? 0)})`);
-    }
+    const product = byRef.get(String(item.ecigReference ?? '')) || (item.productId !== undefined ? byId.get(item.productId) : null);
+    if (!product) throw new Error(`Prodotto ${item.ecigReference ?? item.productId} non valido`);
     total = total.add(Prisma.Decimal(String(product.price)).mul(item.quantity));
   }
 
-  const created = await prisma.order.create({
-    data: {
-      userId,
-      total,
-      items: {
-        create: items.map((item) => {
-          const product = byId.get(item.productId)!;
-          return { productId: item.productId, quantity: item.quantity, price: product.price };
-        }),
-      },
-    },
-  });
+	const created = await prisma.order.create({ data: { userId, status: OrderStatus.PENDING as OrderStatus, total } });
 
-  // Decrementa le giacenze per-store. Se non c'è una voce per-lo store dell'utente, errore (nessuna giacenza registrata).
-  for (const item of items) {
-    const product = byId.get(item.productId)!;
-    const invForStore = product.inventory?.find((inv) => inv.ecigId === user.store?.ecigId);
-    if (invForStore) {
-      await prisma.storeInventory.updateMany({
-        where: { productId: item.productId, ecigId: user.store!.ecigId! },
-        data: { stock: { decrement: item.quantity } },
-      });
-    } else {
-      throw new Error(`Nessuna giacenza registrata per ${product.name} nello store dell'utente`);
-    }
-  }
+	// Inserisce gli OrderItem via SQL grezzo (Prisma 7 WASM ha productId Int: bypassa la validazione).
+	const itemRows = items.map(item => {
+		const product = byRef.get(String(item.ecigReference ?? '')) || (item.productId !== undefined ? byId.get(item.productId) : null);
+		if (!product || !product.ecigReference) throw new Error(`Prodotto ${item.ecigReference ?? item.productId} non valido`);
+		const safeRef = product.ecigReference.replace(/'/g, "''");
+		const safePrice = String(product.price).replace(/'/g, "''");
+		return `(${created.id}, '${safeRef}', ${item.quantity}, ${safePrice})`;
+	});
 
-  return created;
+	if (itemRows.length) {
+		await prisma.$executeRawUnsafe(`INSERT INTO OrderItem (orderId, productId, quantity, price) VALUES ${itemRows.join(', ')}`);
+	}
 }
 
-export async function listOrders(userId: number) {
+export async function listOrders(userId: number, status?: OrderStatus) {
   return prisma.order.findMany({
-    where: { userId },
+    where: status ? { userId, status: (status as OrderStatus) } : { userId },
     include: { items: { include: { product: true } } },
     orderBy: { createdAt: "desc" },
   });
+}
+
+export async function confirmOrder(orderId: number, userId: number) {
+  const order = await prisma.order.findFirst({ where: { id: orderId, userId, status: OrderStatus.PENDING as OrderStatus }, include: { items: true } });
+  if (!order) throw new Error("Ordine non trovato o già confermato");
+
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { storeId: true, store: { select: { ecigId: true } } } });
+  if (!user) throw new Error("Utente non trovato");
+
+  const allItems = order.items.map(i => ({ ecigReference: i.productId, quantity: i.quantity }));
+
+  // Ricontrolla giacenza (può essere cambiata dall'aggiunta al carrello).
+  const products = await prisma.product.findMany({
+    where: { OR: allItems.flatMap((i) => [i.ecigReference ? { ecigReference: i.ecigReference } : {}]).filter(Boolean) },
+    include: { inventory: true, store: true },
+  });
+  const byRef = new Map<string, typeof products[number]>(products.map(p => [String(p.ecigReference ?? ''), p]));
+
+  for (const item of allItems) {
+    const product = byRef.get(String(item.ecigReference ?? ''));
+    if (!product) throw new Error(`Prodotto ${item.ecigReference} non valido`);
+    const invForStore = product.inventory?.find(inv => inv.ecigId === user.store?.ecigId);
+    const available = (invForStore?.stock ?? 0) - item.quantity;
+    if (available < 0) throw new Error(`Giacenza insufficiente per ${product.name}`);
+  }
+
+  const updated = await prisma.order.update({ where: { id: orderId }, data: { status: OrderStatus.PAID } });
+
+  for (const item of allItems) {
+    const product = byRef.get(String(item.ecigReference ?? ''));
+    if (!product) throw new Error(`Prodotto ${item.ecigReference} non valido`);
+    const invForStore = product.inventory?.find(inv => inv.ecigId === user.store?.ecigId);
+    if (!invForStore) throw new Error(`Nessuna giacenza registrata per ${product.name}`);
+    await prisma.storeInventory.updateMany({
+      where: { productId: product.id, ecigId: user.store!.ecigId! },
+      data: { stock: { decrement: item.quantity } },
+    });
+  }
+
+  return updated;
+}
+
+export async function updateOrder(orderId: number, userId: number, items: OrderItemInput[]) {
+  if (!Array.isArray(items) || items.length === 0) throw new Error("Nessun articolo");
+
+  const order = await prisma.order.findFirst({
+    where: { id: orderId, userId, status: OrderStatus.PENDING as OrderStatus },
+    include: { items: true },
+  });
+  if (!order) throw new Error("Ordine non trovato o già confermato");
+
+  const products = await prisma.product.findMany({
+    where: { OR: items.flatMap((i) => [
+      i.ecigReference ? { ecigReference: i.ecigReference } : {},
+      i.productId !== undefined && i.productId > 0 ? { id: i.productId } : {},
+    ].filter(Boolean)) },
+    include: { inventory: true, store: true },
+  });
+  const byRef = new Map<string, typeof products[number]>(products.map((p) => [String(p.ecigReference ?? ''), p]));
+  const byId = new Map<number, typeof products[number]>(products.map((p) => [p.id, p]));
+
+  let total = Prisma.Decimal(String(order.total));
+  for (const item of items) {
+    const product = byRef.get(String(item.ecigReference ?? '')) || (item.productId !== undefined ? byId.get(item.productId) : null);
+    if (!product) throw new Error(`Prodotto ${item.ecigReference ?? item.productId} non valido`);
+    total = total.add(Prisma.Decimal(String(product.price)).mul(item.quantity));
+  }
+
+  await prisma.order.update({ where: { id: orderId }, data: { total } });
+
+  // Inserisce gli OrderItem via SQL grezzo (Prisma 7 WASM productId Int: bypassa la validazione).
+  for (const item of items) {
+    const product = byRef.get(String(item.ecigReference ?? '')) || (item.productId !== undefined ? byId.get(item.productId) : null);
+    if (!product || !product.ecigReference) throw new Error(`Prodotto ${item.ecigReference ?? item.productId} non valido`);
+    await prisma.$executeRawUnsafe(`INSERT INTO OrderItem (orderId, productId, quantity, price) VALUES (${order.id}, ${product.ecigReference}, ${item.quantity}, ${product.price})`);
+  }
+
+  return order;
 }
