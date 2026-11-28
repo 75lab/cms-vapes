@@ -451,9 +451,11 @@ const cartDataJson = JSON.stringify({ stores, params: url.search });
         const id = String(rm.dataset.remove);
         if (confirm("Rimuovere questo prodotto dal carrello?")) {
           const i = cart.findIndex((c) => String(c.id) === id);
-          if (i > -1) cart.splice(i, 1);
-        savePendingOrder(cart);
-          render();
+          if (i > -1) {
+            cart.splice(i, 1);
+            savePendingOrder(cart);
+            render();
+          }
         }
         return;
       }
