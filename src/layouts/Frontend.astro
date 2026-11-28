@@ -82,15 +82,16 @@ const auth = (Astro.props.auth as AuthPayload | undefined) ?? undefined;
           <i data-lucide="search" class="w-5 h-5"></i>
         </button>
         {auth ? (
-          <a href="/carrello" aria-label="Prenotazioni" class="inline-flex h-10 items-center gap-2 bg-brand-yellow text-black font-semibold rounded-full hover:bg-brand-gold transition-colors px-3 sm:px-4 text-sm">
+          <a href="/carrello" aria-label="Prenotazioni" class="inline-flex h-10 items-center gap-2 bg-brand-yellow text-black font-semibold rounded-full hover:bg-brand-gold transition-colors px-3 sm:px-4 text-sm" id="headerCartBtn">
             <i data-lucide="store" class="w-4 h-4"></i>
             <span class="hidden sm:inline">Prenota</span>
+            <span id="headerCartBadge" class="-mt-1 ml-0.5 flex h-[20px] w-[20px] shrink-0 items-center justify-center rounded-full bg-red-500 text-[11px] font-bold text-white opacity-0 transition-opacity">0</span>
           </a>
         ) : null}
         {auth ? (
           <div class="flex items-center gap-2">
             <a href="/profilo" class="text-sm font-semibold text-brand-yellow hover:text-white transition-colors">
-              {auth.nome || auth.email}
+              <i class="lucide lucide-plus inline" data-lucide="user-round"></i> {auth.nome || auth.email}
             </a>
           </div>
         ) : (
@@ -254,6 +255,16 @@ const auth = (Astro.props.auth as AuthPayload | undefined) ?? undefined;
       // Init Lucide icons (deferred — CDN loads async from <head>)
       function initIcons() { if (typeof lucide !== 'undefined') lucide.createIcons(); else setTimeout(initIcons, 50); }
       initIcons();
+
+      // Header cart badge: fetch pending order items count (same JWT auth as header button).
+      (function () { var badge = document.getElementById('headerCartBadge'); if (!badge) return;
+        fetch('/api/orders?status=PENDING').then(function (r) { return r.json(); }).then(function (data) {
+          if (!Array.isArray(data.orders)) return;
+          var count = data.orders.reduce(function (n, o) { return n + (o.items || []).reduce(function (m, it) { return m + (it.quantity || 0); }, 0); }, 0);
+          if (count > 0) { badge.textContent = String(count); badge.classList.remove('opacity-0'); badge.style.opacity = '1'; }
+          if (typeof lucide !== 'undefined') lucide.createIcons();
+        }).catch(function () {});
+      })();
 
       // Load points of sale count from backend (public endpoint).
       (function () { var el = document.getElementById('pointsCount'); if (!el) return;
