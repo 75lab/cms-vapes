@@ -1,0 +1,33 @@
+---
+import jwt from "jsonwebtoken";
+import { prisma } from "../../../server/db.ts";
+import { listOrders, OrderStatus } from "@server/api/orders.ts";
+
+const { request, cookies, url } = Astro;
+if (request.method !== "GET") return new Response(JSON.stringify({ error: "Metodo non consentito" }), { status: 405 });
+
+const cookieHeader = request.headers.get("cookie") ?? "";
+const match = cookieHeader.match(/(?:^|;\s*)token=([^;]+)/);
+if (!match) return new Response(JSON.stringify({ error: "Non autenticato" }), { status: 401 });
+
+let authPayload = null;
+try {
+  const jwtMod = await import("jsonwebtoken");
+  authPayload = (jwtMod.default.verify(match[1], process.env.JWT_SECRET!) as unknown) as { sub: number; role?: string; storeId?: number | null };
+} catch (_e) {
+  return new Response(JSON.stringify({ error: "Sessione non valida" }), { status: 401 });
+}
+
+const user = await prisma.user.findUnique({ where: { id: authPayload.sub }, select: { storeId: true, store: { select: { ecigId: true } } } });
+if (!user) return new Response(JSON.stringify({ error: "Utente non trovato" }), { status: 404 });
+
+const statusParam = url.searchParams.get("status");
+let orderStatus: OrderStatus | undefined;
+if (statusParam) {
+  const mapped: Record<string, OrderStatus> = { PENDING: OrderStatus.PENDING, PAID: OrderStatus.PAID };
+  orderStatus = (mapped[statusParam.toUpperCase()] ?? undefined);
+}
+
+const orders = await listOrders(authPayload.sub, orderStatus);
+return new Response(JSON.stringify({ orders }), { status: 200 });
+---

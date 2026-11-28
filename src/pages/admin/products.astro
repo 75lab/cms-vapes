@@ -433,8 +433,8 @@ if (editSupRaw != null) {
         <input type="hidden" name="editId" value={editing ? String(editing.id) : ""} />
         <div class="grid grid-cols-3 gap-2">
           <input type="text" name="name" required value={editing ? editing.name : ""} placeholder="Nome prodotto *" class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
-          <input type="number" step="0.01" name="price" required value={editing ? String(Number(editing.price)) : ""} placeholder="Prezzo *" class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
-          <input type="number" name="minStock" required value={editing ? String(editing.minStock ?? 0) : "0"} placeholder="Min. stock *" class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
+          <input type="number" step="0.01" name="price" required value={editing ? String(Number(editing.price)) : ""} placeholder="Prezzo *" class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500 no-spinner" style="box-sizing:border-box;" />
+          <input type="number" name="minStock" required value={editing ? String(editing.minStock ?? 0) : "0"} placeholder="Min. stock *" class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500 no-spinner" style="box-sizing:border-box;" />
         </div>
 
         <div class="grid grid-cols-5 gap-2 mt-3">
@@ -463,7 +463,7 @@ if (editSupRaw != null) {
               return (
                 <div>
                   <label class="block text-xs text-slate-500 dark:text-slate-400">{s.name}</label>
-                  <input type="number" name={`stock-${s.ecigId}`} value={inv?.stock ?? ""} placeholder="—" class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
+                  <input type="number" name={`stock-${s.ecigId}`} value={inv?.stock ?? ""} placeholder="—" class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500 no-spinner" style="box-sizing:border-box;" />
                 </div>
               );
             })}
@@ -751,6 +751,11 @@ if (editSupRaw != null) {
 <style>
   /* Modale: display gestito via class flex/hidden + toggle JS (open/close). */
   details > summary::-webkit-details-marker { display: none; }
+
+  /* Nascondi spinners nativi su input[type="number"]. */
+  .no-spinner,
+  .no-spinner::-webkit-inner-spin-button,
+  .no-spinner::-webkit-outer-spin-button { -webkit-appearance: none !important; margin: 0 !important; }
 </style>
 
 <div id="store-id" data-store-id={String(STORE_ID)}></div>

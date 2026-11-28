@@ -1,7 +1,7 @@
 import type { APIRoute } from "astro";
 import { prisma, prismaDto } from "../db.ts";
 import { listProducts, getProduct, createProduct, updateProduct, deleteProduct } from "./products.ts";
-import { createOrder, listOrders } from "./orders.ts";
+import { createOrder, listOrders, updateOrder } from "./orders.ts";
 import {
   listStores,
   createStore,

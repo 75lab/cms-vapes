@@ -1,4 +1,6 @@
 import { Prisma, OrderStatus } from "@prisma/client";
+
+export { OrderStatus };
 import { prisma } from "../db.ts";
 
 // Servizio creazione ordine — chiamato dalle route Astro.
@@ -132,11 +134,12 @@ export async function updateOrder(orderId: number, userId: number, items: OrderI
 
   await prisma.order.update({ where: { id: orderId }, data: { total } });
 
-  // Inserisce gli OrderItem via SQL grezzo (Prisma 7 WASM productId Int: bypassa la validazione).
+  // Aggiorna quantity e price negli item del vecchio ordine (evita duplicati).
   for (const item of items) {
     const product = byRef.get(String(item.ecigReference ?? '')) || (item.productId !== undefined ? byId.get(item.productId) : null);
     if (!product || !product.ecigReference) throw new Error(`Prodotto ${item.ecigReference ?? item.productId} non valido`);
-    await prisma.$executeRawUnsafe(`INSERT INTO OrderItem (orderId, productId, quantity, price) VALUES (${order.id}, ${product.ecigReference}, ${item.quantity}, ${product.price})`);
+    const safeRef = product.ecigReference.replace(/'/g, "''");
+    await prisma.$executeRawUnsafe(`UPDATE OrderItem SET quantity = ${item.quantity}, price = ${product.price} WHERE orderId = ${order.id} AND productId = '${safeRef}'`);
   }
 
   return order;
