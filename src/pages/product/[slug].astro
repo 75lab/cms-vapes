@@ -452,13 +452,15 @@ const qtyMax = storeStock > 0 ? storeStock : availableStock || 10;
               function updateCartBadge() {
                 var badge = document.getElementById('headerCartBadge');
                 if (!badge) return;
-                fetch('/api/orders?status=PENDING').then(function (r) { return r.json(); }).then(function (data) {
-                  if (!Array.isArray(data.orders)) return;
-                  var count = data.orders.reduce(function (n, o) { return n + (o.items || []).reduce(function (m, it) { return m + (it.quantity || 0); }, 0); }, 0);
-                  if (count > 0) { badge.textContent = String(count); badge.classList.remove('opacity-0'); badge.style.opacity = '1'; }
-                  else { badge.textContent = '0'; badge.classList.add('opacity-0'); badge.style.opacity = '0'; }
-                  if (typeof lucide !== 'undefined') lucide.createIcons();
-                }).catch(function () {});
+                // Calcola dal dato locale: pendingOrder.items + il nuovo prodotto.
+                var base = 0;
+                if (pendingOrder && pendingOrder.items) {
+                  base = pendingOrder.items.reduce(function (n, it) { return n + (it.quantity || 0); }, 0);
+                }
+                var count = base + qty;
+                if (count > 0) { badge.textContent = String(count); badge.classList.remove('opacity-0'); badge.style.opacity = '1'; }
+                else { badge.textContent = '0'; badge.classList.add('opacity-0'); badge.style.opacity = '0'; }
+                if (typeof lucide !== 'undefined') lucide.createIcons();
               }
 
               function clampQty(q, min, max) {
