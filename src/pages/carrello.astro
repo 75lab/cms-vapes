@@ -367,6 +367,18 @@ const cartDataJson = JSON.stringify({ stores, params: url.search });
       return Math.min(max, Math.max(min, v));
     }
 
+    function updateCartBadge() {
+      var badge = document.getElementById('headerCartBadge');
+      if (!badge) return;
+      fetch('/api/orders?status=PENDING').then(function (r) { return r.json(); }).then(function (data) {
+        if (!Array.isArray(data.orders)) return;
+        var count = data.orders.reduce(function (n, o) { return n + (o.items || []).reduce(function (m, it) { return m + (it.quantity || 0); }, 0); }, 0);
+        if (count > 0) { badge.textContent = String(count); badge.classList.remove('opacity-0'); badge.style.opacity = '1'; }
+        else { badge.textContent = '0'; badge.classList.add('opacity-0'); badge.style.opacity = '0'; }
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+      }).catch(function () {});
+    }
+
     function updateTotals() {
       let subtotal = 0,
         savings = 0;
@@ -458,6 +470,7 @@ const cartDataJson = JSON.stringify({ stores, params: url.search });
           if (i > -1) {
             cart.splice(i, 1);
             savePendingOrder(cart);
+            updateCartBadge();
             render();
           }
         }
@@ -474,6 +487,7 @@ const cartDataJson = JSON.stringify({ stores, params: url.search });
           (q.dataset.qty.startsWith("plus-") ? 1 : -1);
         input.value = p.qty;
         savePendingOrder(cart);
+        updateCartBadge();
         render();
       }
     });
@@ -486,6 +500,7 @@ const cartDataJson = JSON.stringify({ stores, params: url.search });
         if (p) {
           p.qty = clampQty(e.target.value);
         savePendingOrder(cart);
+        updateCartBadge();
           render();
         }
       }
@@ -496,6 +511,7 @@ const cartDataJson = JSON.stringify({ stores, params: url.search });
       if (confirm("Svuotare l'intero carrello?")) {
         cart.length = 0;
         savePendingOrder(cart);
+        updateCartBadge();
         render();
       }
     });

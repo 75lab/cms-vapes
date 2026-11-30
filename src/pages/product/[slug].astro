@@ -413,14 +413,18 @@ const qtyMax = storeStock > 0 ? storeStock : availableStock || 10;
                     const pendingOrder = (ordData.orders && ordData.orders.length) ? ordData.orders[0] : null;
 
                     if (pendingOrder) {
-                      // 2a) Ordine pending esistente → aggiungi prodotti.
+                      const allItems = [
+                        ...pendingOrder.items.map(it => ({ecigReference: it.productId, quantity: it.quantity})),
+                        { ecigReference: ref, quantity: qty }
+                      ];
                       const updRes = await fetch(`/api/orders/${pendingOrder.id}`, {
                         method: 'PUT', credentials: 'include',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ items: [{ ecigReference: ref, quantity: qty }] }),
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({items: allItems}),
                       });
                       if (updRes.ok) {
                         showProductToast(`"${prodName}" aggiunto al carrello (${qty} x)`, 'success');
+                        updateCartBadge();  // aggiorna badge header.
                       } else { const e = await updRes.json(); showProductToast(e.error || 'Errore di rete. Riprova.', 'error'); }
                     } else {
                       // 2b) Primo inserimento → crea ordine pending.
@@ -431,6 +435,7 @@ const qtyMax = storeStock > 0 ? storeStock : availableStock || 10;
                       });
                       if (newRes.ok) {
                         showProductToast(`"${prodName}" aggiunto al carrello (${qty} x)`, 'success');
+                        updateCartBadge();  // aggiorna badge header.
                       } else { const e = await newRes.json(); showProductToast(e.error || 'Errore di rete. Riprova.', 'error'); }
                     }
 
@@ -442,6 +447,18 @@ const qtyMax = storeStock > 0 ? storeStock : availableStock || 10;
                 } finally {
                   btn.disabled = false;
                 }
+              }
+
+              function updateCartBadge() {
+                var badge = document.getElementById('headerCartBadge');
+                if (!badge) return;
+                fetch('/api/orders?status=PENDING').then(function (r) { return r.json(); }).then(function (data) {
+                  if (!Array.isArray(data.orders)) return;
+                  var count = data.orders.reduce(function (n, o) { return n + (o.items || []).reduce(function (m, it) { return m + (it.quantity || 0); }, 0); }, 0);
+                  if (count > 0) { badge.textContent = String(count); badge.classList.remove('opacity-0'); badge.style.opacity = '1'; }
+                  else { badge.textContent = '0'; badge.classList.add('opacity-0'); badge.style.opacity = '0'; }
+                  if (typeof lucide !== 'undefined') lucide.createIcons();
+                }).catch(function () {});
               }
 
               function clampQty(q, min, max) {

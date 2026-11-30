@@ -159,13 +159,5 @@ export async function updateOrder(orderId: number, userId: number, items: OrderI
     }
   }
 
-  // Elimina gli item del vecchio ordine che non sono più nel payload (rimossi dal carrello).
-  const incomingIds = new Set(items.map(i => i.ecigReference));
-  for (const oi of order.items) {
-    if (!incomingIds.has(oi.productId)) {
-      await prisma.$executeRawUnsafe(`DELETE FROM OrderItem WHERE orderId = ${order.id} AND productId = '${oi.productId}'`);
-    }
-  }
-
   return order;
 }
