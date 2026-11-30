@@ -1,0 +1,54 @@
+---
+import jwt from "jsonwebtoken";
+import { prisma } from "../../../server/db.ts";
+import { updateOrder, OrderStatus } from "@server/api/orders.ts";
+
+const { request, cookies } = Astro;
+if (request.method !== "PUT") return new Response(JSON.stringify({ error: "Metodo non consentito" }), { status: 405 });
+
+const cookieHeader = request.headers.get("cookie") ?? "";
+const match = cookieHeader.match(/(?:^|;\s*)token=([^;]+)/);
+if (!match) return new Response(JSON.stringify({ error: "Non autenticato" }), { status: 401 });
+
+const jwtMod = await import("jsonwebtoken");
+let authPayload;
+try {
+  authPayload = (jwtMod.default.verify(match[1], process.env.JWT_SECRET!) as unknown) as { sub: number; role?: string; storeId?: number | null };
+} catch (_e) {
+  return new Response(JSON.stringify({ error: "Sessione non valida" }), { status: 401 });
+}
+
+const userId = authPayload.sub;
+const orderIdNumber = Number(Astro.params.orderId);
+if (isNaN(orderIdNumber)) return new Response(JSON.stringify({ error: "Ordine non valido" }), { status: 400 });
+
+let body;
+try {
+  body = await request.json();
+} catch {
+  return new Response(JSON.stringify({ error: "Corpo richiesta non valido" }), { status: 400 });
+}
+
+if (!Array.isArray(body.items)) {
+  return new Response(JSON.stringify({ error: "Nessun articolo" }), { status: 400 });
+}
+
+// Items vuoto → svuota l'ordine (elimina tutti gli OrderItem).
+if (body.items.length === 0) {
+  const items = await prisma.orderItem.findMany({ where: { orderId: orderIdNumber } });
+  for (const it of items) {
+    await prisma.orderItem.delete({ where: { id: it.id } });
+  }
+  const updatedOrder = await prisma.order.findFirst({
+    where: { id: orderIdNumber, userId },
+  });
+  return new Response(JSON.stringify({ ok: true, order: updatedOrder }), { status: 200 });
+}
+
+try {
+  const updatedOrder = await updateOrder(orderIdNumber, userId, body.items);
+  return new Response(JSON.stringify({ ok: true, order: updatedOrder }), { status: 200 });
+} catch (e) {
+  return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "Errore" }), { status: 400 });
+}
+---
