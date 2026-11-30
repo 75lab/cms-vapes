@@ -107,13 +107,22 @@ export async function confirmOrder(orderId: number, userId: number) {
 }
 
 export async function updateOrder(orderId: number, userId: number, items: OrderItemInput[]) {
-  if (!Array.isArray(items) || items.length === 0) throw new Error("Nessun articolo");
+  if (!Array.isArray(items)) throw new Error("Nessun articolo");
 
   const order = await prisma.order.findFirst({
     where: { id: orderId, userId, status: OrderStatus.PENDING as OrderStatus },
     include: { items: true },
   });
   if (!order) throw new Error("Ordine non trovato o già confermato");
+
+  // Se il payload è vuoto: svuota l'ordine (elimina OrderItem + riga ordine).
+  if (items.length === 0) {
+    for (const oi of order.items) {
+      await prisma.$executeRawUnsafe(`DELETE FROM OrderItem WHERE orderId = ${order.id} AND productId = '${oi.productId}'`);
+    }
+    await prisma.$executeRawUnsafe(`DELETE FROM \`Order\` WHERE id = ${order.id}`);
+    return order;
+  }
 
   const products = await prisma.product.findMany({
     where: { OR: items.flatMap((i) => [
@@ -134,12 +143,28 @@ export async function updateOrder(orderId: number, userId: number, items: OrderI
 
   await prisma.order.update({ where: { id: orderId }, data: { total } });
 
-  // Aggiorna quantity e price negli item del vecchio ordine (evita duplicati).
+  // Aggiorna quantity/price per gli items presenti nel nuovo payload.
+  const existingIds = new Set(order.items.map(i => i.productId));
+
   for (const item of items) {
     const product = byRef.get(String(item.ecigReference ?? '')) || (item.productId !== undefined ? byId.get(item.productId) : null);
     if (!product || !product.ecigReference) throw new Error(`Prodotto ${item.ecigReference ?? item.productId} non valido`);
     const safeRef = product.ecigReference.replace(/'/g, "''");
-    await prisma.$executeRawUnsafe(`UPDATE OrderItem SET quantity = ${item.quantity}, price = ${product.price} WHERE orderId = ${order.id} AND productId = '${safeRef}'`);
+
+    if (existingIds.has(safeRef)) {
+      await prisma.$executeRawUnsafe(`UPDATE OrderItem SET quantity = ${item.quantity}, price = ${product.price} WHERE orderId = ${order.id} AND productId = '${safeRef}'`);
+    } else {
+      const safePrice = String(product.price).replace(/'/g, "''");
+      await prisma.$executeRawUnsafe(`INSERT INTO OrderItem (orderId, productId, quantity, price) VALUES (${order.id}, '${safeRef}', ${item.quantity}, ${safePrice})`);
+    }
+  }
+
+  // Elimina gli item del vecchio ordine che non sono più nel payload (rimossi dal carrello).
+  const incomingIds = new Set(items.map(i => i.ecigReference));
+  for (const oi of order.items) {
+    if (!incomingIds.has(oi.productId)) {
+      await prisma.$executeRawUnsafe(`DELETE FROM OrderItem WHERE orderId = ${order.id} AND productId = '${oi.productId}'`);
+    }
   }
 
   return order;

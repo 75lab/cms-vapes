@@ -1,13 +1,13 @@
 ---
 import jwt from "jsonwebtoken";
 import { prisma } from "../../../server/db.ts";
-import { listOrders, OrderStatus } from "@server/api/orders.ts";
+import { listOrders, OrderStatus, createOrder, updateOrder } from "@server/api/orders.ts";
+import { prismaDto } from "../../../server/db.ts";
 
-const { request, cookies, url } = Astro;
-if (request.method !== "GET") return new Response(JSON.stringify({ error: "Metodo non consentito" }), { status: 405 });
-
+const { request, url } = Astro;
 const cookieHeader = request.headers.get("cookie") ?? "";
 const match = cookieHeader.match(/(?:^|;\s*)token=([^;]+)/);
+
 if (!match) return new Response(JSON.stringify({ error: "Non autenticato" }), { status: 401 });
 
 let authPayload = null;
@@ -21,13 +21,35 @@ try {
 const user = await prisma.user.findUnique({ where: { id: authPayload.sub }, select: { storeId: true, store: { select: { ecigId: true } } } });
 if (!user) return new Response(JSON.stringify({ error: "Utente non trovato" }), { status: 404 });
 
-const statusParam = url.searchParams.get("status");
-let orderStatus: OrderStatus | undefined;
-if (statusParam) {
-  const mapped: Record<string, OrderStatus> = { PENDING: OrderStatus.PENDING, PAID: OrderStatus.PAID };
-  orderStatus = (mapped[statusParam.toUpperCase()] ?? undefined);
+const path = url.pathname;
+
+// GET /api/orders — elenco ordini utente (eventualmente filtrato per status).
+if (request.method === "GET") {
+  const statusParam = url.searchParams.get("status");
+  let orderStatus: OrderStatus | undefined;
+  if (statusParam) {
+    const mapped: Record<string, OrderStatus> = { PENDING: OrderStatus.PENDING, PAID: OrderStatus.PAID };
+    orderStatus = (mapped[statusParam.toUpperCase()] ?? undefined);
+  }
+  const orders = await listOrders(authPayload.sub, orderStatus);
+  return new Response(JSON.stringify({ orders }), { status: 200 });
 }
 
-const orders = await listOrders(authPayload.sub, orderStatus);
-return new Response(JSON.stringify({ orders }), { status: 200 });
+// POST /api/orders — crea un nuovo ordine.
+if (request.method === "POST") {
+  const body = await request.json();
+  try { return new Response(JSON.stringify(await prismaDto(createOrder(authPayload.sub, body.items, (body.status ?? "PENDING") as "PENDING" | "CONFIRMED"))), { status: 201 }); }
+  catch (err) { return new Response(JSON.stringify({ error: String(err) }), { status: 400 }); }
+}
+
+// PUT /api/orders/:id — aggiungi prodotti a un ordine pending.
+if (request.method === "PUT" && path !== "/api/orders") {
+  const orderId = parseInt(path.replace("/api/orders/", ""), 10);
+  if (isNaN(orderId)) return new Response(JSON.stringify({ error: "ID ordine mancante" }), { status: 400 });
+  const body = await request.json();
+  try { return new Response(JSON.stringify(await prismaDto(updateOrder(orderId, authPayload.sub, body.items))), { status: 200 }); }
+  catch (err) { return new Response(JSON.stringify({ error: String(err) }), { status: 409 }); }
+}
+
+return new Response(JSON.stringify({ error: "Metodo non consentito" }), { status: 405 });
 ---

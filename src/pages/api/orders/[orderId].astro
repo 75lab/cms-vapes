@@ -33,16 +33,14 @@ if (!Array.isArray(body.items)) {
   return new Response(JSON.stringify({ error: "Nessun articolo" }), { status: 400 });
 }
 
-// Items vuoto → svuota l'ordine (elimina tutti gli OrderItem).
+// Items vuoto → svuota l'ordine (elimina tutti gli OrderItem E la riga ordine).
 if (body.items.length === 0) {
   const items = await prisma.orderItem.findMany({ where: { orderId: orderIdNumber } });
   for (const it of items) {
     await prisma.orderItem.delete({ where: { id: it.id } });
   }
-  const updatedOrder = await prisma.order.findFirst({
-    where: { id: orderIdNumber, userId },
-  });
-  return new Response(JSON.stringify({ ok: true, order: updatedOrder }), { status: 200 });
+  await prisma.order.deleteMany({ where: { id: orderIdNumber, userId } });
+  return new Response(JSON.stringify({ ok: true }), { status: 200 });
 }
 
 try {

@@ -279,17 +279,21 @@ const cartDataJson = JSON.stringify({ stores, params: url.search });
     // Salva il carrello sul DB (PUT ordine pending).
     let _saveTimer = null;
     function savePendingOrder(items) {
-      if (!pendingOrder || !items.length) return;
+      if (!pendingOrder) return;
       clearTimeout(_saveTimer);
       _saveTimer = setTimeout(async () => {
         try {
-          await fetch(`/api/orders/${pendingOrder.id}`, {
+          const res = await fetch(`/api/orders/${pendingOrder.id}`, {
             method: 'PUT',
             headers: {'Content-Type': 'application/json'},
             credentials: 'include',
             body: JSON.stringify({items: items.map(c => ({ecigReference: c.ecigRef, quantity: c.qty}))}),
           });
-        } catch {}
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            console.error('Errore svuota carrello:', err);
+          }
+        } catch (e) { console.error('Errore svuota:', e); }
       }, 500);
     }
 
