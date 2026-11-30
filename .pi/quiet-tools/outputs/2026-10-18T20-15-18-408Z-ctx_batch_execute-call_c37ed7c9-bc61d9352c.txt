@@ -1,0 +1,495 @@
+Executed 3 commands (195 lines, 7.0KB). Indexed 3 sections. Searched 3 queries.
+
+## Commands
+
+- index (catalogo): `cat -n /Users/kravmac-max/Documents/cms-vape/src/pages/index.astro`
+- product detail: `cat -n "/Users/kravmac-max/Documents/cms-vape/src/pages/product/[id].astro"`
+- carrello page: `cat -n /Users/kravmac-max/Documents/cms-vape/src/pages/carrello.astro`
+
+## Indexed Sections
+
+- index (catalogo) (1.6KB)
+- product detail (1.4KB)
+- carrello page (4.0KB)
+
+## where product price/quantity/add-to-cart rendered
+
+### product detail
+# product detail
+
+$ cat -n "/Users/kravmac-max/Documents/cms-vape/src/pages/product/[id].astro"
+
+     1	---
+     2	import Layout from "@layouts/Layout.astro";
+     3	import { getProduct, formatPrice } from "@server/api/products.ts";
+     4	import { getTokenFromCookie } from "@server/auth.ts";
+     5	
+     6	const { params, request } = Astro;
+     7	const auth = getTokenFromCookie(request.headers.get("cookie") ?? undefined);
+     8	const id = Number(params.id);
+     9	const product = await getProduct(id);
+    10	if (!product) {
+    11	  return new Response("Prodotto non trovato", { status: 404 });
+    12	}
+    13	---
+    14	
+    15	<Layout title={product.name} auth={auth} />
+    16	
+    17	<article class="card">
+    18	  {product.imageUrl ? <img src={product.imageUrl} alt={product.name} /> : null}
+    19	  <h1>{product.name}</h1>
+    20	  <p class="price">{formatPrice(product.price)} €</p>
+    21	  {product.description ? <p>{product.description}</p> : null}
+    22	  {product.category ? <p class="cat">Categoria: {product.category.name}</p> : null}
+    23	
+    24	  <form method="post" action="/carrello?add">
+    25	    <label>Quantità
+    26	      <input type="number" name="quantity" value="1" min="1" />
+    27	    </label>
+    28	    <input type="hidden" name="productId" value={String(id)} />
+    29	    <button class="btn" type="submit">Aggiungi al carrello</button>
+    30	  </form>
+    31	</article>
+
+### index (catalogo)
+# index (catalogo)
+
+$ cat -n /Users/kravmac-max/Documents/cms-vape/src/pages/index.astro
+
+     1	---
+     2	import Layout from "../layouts/Layout.astro";
+     3	import { listProducts, formatPrice } from "../server/api/products.ts";
+     4	import { getTokenFromCookie } from "../server/auth.ts";
+     5	
+     6	const { request } = Astro;
+     7	const auth = getTokenFromCookie(request.headers.get("cookie") ?? undefined);
+     8	const page = Number(new URL(request.url).searchParams.get("page") ?? 1);
+     9	const { products, pagination } = await listProducts({ page });
+    10	---
+    11	
+    12	<Layout title="Catalogo" auth={auth} />
+    13	
+    14	<h1>Catalogo prodotti</h1>
+    15	
+    16	{products.length === 0 ? (
+    17	  <p class="card">Nessun prodotto disponibile.</p>
+    18	) : (
+    19	  <div class="grid">
+    20	    {products.map((p) => (
+    21	      <div class="card">
+    22	        {p.imageUrl ? <img src={p.imageUrl} alt={p.name} /> : null}
+    23	        <h3>{p.name}</h3>
+    24	        <p>{formatPrice(p.price)} €</p>
+    25	        <a class="btn" href={`/product/${p.id}`}>Apri</a>
+    26	      </div>
+    27	    ))}
+    28	  </div>
+    29	)}
+    30	
+    31	{pagination.totalPages > 1 ? (
+    32	  <nav>
+    33	    {pagination.page > 1 ? (
+    34	      <a class="btn secondary" href={`/?page=${pagination.page - 1}`}>Precedente</a>
+    35	    ) : null}
+    36	    <span>Pagina {pagination.page} di {pagination.totalPages}</span>
+    37	    {pagination.page < pagination.totalPages ? (
+    38	      <a class="btn" href={`/?page=${pagination.page + 1}`}>Successive</a>
+    39	    ) : null}
+    40	  </nav>
+    41	) : null}
+
+### carrello page
+…   40	  } else {
+    41	    const qty = Number(quantity) || 1;
+    42	    cart[id] = (cart[id] || 0) + qty;
+    43	  }
+    44	
+    45	  const headers = setCartCookie(cart);
+    46	  // Ricalcola prodotti con prezzi/stock aggiornati.
+    47	  const ids = Object.keys(cart).map(Number);
+    48	  const products = ids.length
+    49	    ? await prisma.product.findMany({ where: { id: { in: ids } } })
+    50	    : [];
+    51	  const map = new Map(products.map((p) => [p.id, p]));
+    52	
+    53	  const items = Object.entries(cart)
+    54	    .map(([idStr, qty]) => {
+    55	      const p = map.get(Number(idStr));
+    56	      return p ? { ...p, quantity: qty } : null;
+    57	    })
+    58	    .filter(Boolean);
+    59	
+    60	  return new Response(JSON.stringify({ items }), { status: 200, headers });
+    61	}
+    62	
+    63	const cart = readCart(request);
+    64	const ids = Object.keys(cart).map(Number);
+    65	const products = ids.length
+    66	  ? await prisma.product.findMany({ where: { id: { in: ids } } })
+    67	  : [];
+    68	const map = new Map(products.map((p) => [p.id, p]));
+    69	
+    70	const items = Object.entries(cart)
+    71	  .map(([idStr, qty]) => {
+    72	    const p = map.get(Number(idStr));
+    73	    return p ? { ...p, quantity: qty } : null;
+    74	  })
+    75	  .filter(Boolean);
+    76	
+    77	import { Prisma } from "@prisma/client";
+    78	import { formatPrice } from "@server/api/products.ts";
+    79	
+    80	let total = Prisma.Decimal(0);
+    81	for (const it of items) {
+    82	  if (it) total = total.add(Prisma.Decimal(String(it.price)).mul(it.quantity));
+    83	}
+    84	---
+    85	
+    86	<Layout title="Carrello" auth={auth} />
+    87	
+    88	<h1>Carrello</h1>
+    89	
+    …
+
+## carrello menu link in Layout
+
+### carrello page
+# carrello page
+
+$ cat -n /Users/kravmac-max/Documents/cms-vape/src/pages/carrello.astro
+
+     1	---
+     2	import Layout from "../layouts/Layout.astro";
+     3	import { prisma } from "../server/db.ts";
+     4	import { getTokenFromCookie } from "../server/auth.ts";
+     5	
+     6	const { request } = Astro;
+     7	const auth = getTokenFromCookie(request.headers.get("cookie") ?? undefined);
+     8	
+     9	// Carrello salvato in un cookie JSON stateless: { [productId]: quantity }.
+    10	function readCart(req: Request): Record<string, number> {
+    11	  const cookieHeader = req.headers.get("cookie") ?? "";
+    12	  const match = cookieHeader.match(/(?:^|;\s*)cart=([^;]+)/);
+    13	  if (!match) return {};
+    14	  try {
+…
+
+…22	  const headers = new Headers();
+    23	  const json = JSON.stringify(cart);
+    24	  const encoded = encodeURIComponent(json);
+    25	  headers.set("Set-Cookie", `cart=${encoded}; HttpOnly; SameSite=Lax`);
+    26	  return headers;
+    27	}
+    28	
+    29	// Gestione POST: aggiungi / rimuovi dal carrello.
+    30	if (request.method === "POST") {
+    31	  const cart = readCart(request);
+    32	  const fd = await request.formData();
+    33	  const action = fd.get("action") ? String(fd.get("action")) : undefined;
+    34	  const productId = Number(fd.get("productId"));
+    35	  const quantity = …
+
+… = (cart[id] || 0) + qty;
+    43	  }
+    44	
+    45	  const headers = setCartCookie(cart);
+    46	  // Ricalcola prodotti con prezzi/stock aggiornati.
+    47	  const ids = Object.keys(cart).map(Number);
+    48	  const products = ids.length
+    49	    ? await prisma.product.findMany({ where: { id: { in: ids } } })
+    50	    : [];
+    51	  const map = new Map(products.map((p) => [p.id, p]));
+    52	
+    53	  const items = Object.entries(cart)
+    54	    .map(([idStr, qty]) => {
+    55	      const p = map.get(Number(idStr));
+    56	      return p ? { ...p, quantity: qty } : null;
+    57	    })
+ …
+
+…Boolean);
+    59	
+    60	  return new Response(JSON.stringify({ items }), { status: 200, headers });
+    61	}
+    62	
+    63	const cart = readCart(request);
+    64	const ids = Object.keys(cart).map(Number);
+    65	const products = ids.length
+    66	  ? await prisma.product.findMany({ where: { id: { in: ids } } })
+    67	  : [];
+    68	const map = new Map(products.map((p) => [p.id, p]));
+    69	
+    70	const items = Object.entries(cart)
+    71	  .map(([idStr, qty]) => {
+    72	    const p = map.get(Number(idStr));
+    73	    return p ? { ...p, quantity: qty } : null;
+    74	  })
+    75	  .filte…
+
+…t { Prisma } from "@prisma/client";
+    78	import { formatPrice } from "@server/api/products.ts";
+    79	
+    80	let total = Prisma.Decimal(0);
+    81	for (const it of items) {
+    82	  if (it) total = total.add(Prisma.Decimal(String(it.price)).mul(it.quantity));
+    83	}
+    84	---
+    85	
+    86	<Layout title="Carrello" auth={auth} />
+    87	
+    88	<h1>Carrello</h1>
+    89	
+    90	{items.length === 0 ? (
+    91	  <p class="card">Carrello vuoto.</p>
+    92	) : (
+    
+
+### index (catalogo)
+# index (catalogo)
+
+$ cat -n /Users/kravmac-max/Documents/cms-vape/src/pages/index.astro
+
+     1	---
+     2	import Layout from "../layouts/Layout.astro";
+     3	import { listProducts, formatPrice } from "../server/api/products.ts";
+     4	import { getTokenFromCookie } from "../server/auth.ts";
+     5	
+     6	const { request } = Astro;
+     7	const auth = getTokenFromCookie(request.headers.get("cookie") ?? undefined);
+     8	const page = Number(new URL(request.url).searchParams.get("page") ?? 1);
+     9	const { products, pagination } = await listProducts({ page });
+    10	---
+    11	
+    12	<Layout title="Catalogo" auth={auth} />
+    13	
+    14	<h1>Catalogo prodotti</h1>
+    15	
+    16	{products.length === 0 ? (
+    17	  <p class="card">Nessun prodotto disponibile.</p>
+    18	) : (
+    19	  <div class="grid">
+    20	    {products.map((p) => (
+    21	      <div class="card">
+    22	        {p.imageUrl ? <img src={p.imageUrl} alt={p.name} /> : null}
+    23	        <h3>{p.name}</h3>
+    24	        <p>{formatPrice(p.price)} €</p>
+    25	        <a class="btn" href={`/product/${p.id}`}>Apri</a>
+    26	      </div>
+    27	    ))}
+    28	  </div>
+    29	)}
+    30	
+    31	{pagination.totalPages > 1 ? (
+    32	  <nav>
+    33	    {pagination.page > 1 ? (
+    34	      <a class="btn secondary" href={`/?page=${pagination.page - 1}`}>Precedente</a>
+    35	    ) : null}
+    36	    <span>Pagina {pagination.page} di {pagination.totalPages}</span>
+    37	    {pagination.page < pagination.totalPages ? (
+    38	      <a class="btn" href={`/?page=${pagination.page + 1}`}>Successive</a>
+    39	    ) : null}
+    40	  </nav>
+    41	) : null}
+
+### product detail
+# product detail
+
+$ cat -n "/Users/kravmac-max/Documents/cms-vape/src/pages/product/[id].astro"
+
+     1	---
+     2	import Layout from "@layouts/Layout.astro";
+     3	import { getProduct, formatPrice } from "@server/api/products.ts";
+     4	import { getTokenFromCookie } from "@server/auth.ts";
+     5	
+     6	const { params, request } = Astro;
+     7	const auth = getTokenFromCookie(request.headers.get("cookie") ?? undefined);
+     8	const id = Number(params.id);
+     9	const product = await getProduct(id);
+    10	if (!product) {
+    11	  return new Response("Prodotto non trovato", { status: 404 });
+    12	}
+    13	---
+    14	
+    15	<Layout title={product.name} auth={auth} />
+    16	
+    17	<article class="card">
+    18	  {product.imageUrl ? <img src={product.imageUrl} alt={product.name} /> : null}
+    19	  <h1>{product.name}</h1>
+    20	  <p class="price">{formatPrice(product.price)} €</p>
+    21	  {product.description ? <p>{product.description}</p> : null}
+    22	  {product.category ? <p class="cat">Categoria: {product.category.name}</p> : null}
+    23	
+    24	  <form method="post" action="/carrello?add">
+    25	    <label>Quantità
+    26	      <input type="number" name="quantity" value="1" min="1" />
+    27	    </label>
+    28	    <input type="hidden" name="productId" value={String(id)} />
+    29	    <button class="btn" type="submit">Aggiungi al carrello</button>
+    30	  </form>
+    31	</article>
+
+## auth variable passed to index and product pages
+
+### index (catalogo)
+# index (catalogo)
+
+$ cat -n /Users/kravmac-max/Documents/cms-vape/src/pages/index.astro
+
+     1	---
+     2	import Layout from "../layouts/Layout.astro";
+     3	import { listProducts, formatPrice } from "../server/api/products.ts";
+     4	import { getTokenFromCookie } from "../server/auth.ts";
+     5	
+     6	const { request } = Astro;
+     7	const auth = getTokenFromCookie(request.headers.get("cookie") ?? undefined);
+     8	const page = Number(new URL(request.url).searchParams.get("page") ?? 1);
+     9	const { products, pagination } = await listProducts({ page });
+    10	---
+    11	
+    12	<Layout title="Catalogo" auth={auth} />
+    13	
+    14	<h1>Catalogo prodotti</h1>
+    15	
+    16	{products.length === 0 ? (
+    17	  <p class="card">Nessun prodotto disponibile.</p>
+    18	) : (
+    19	  <div class="grid">
+    20	    {products.map((p) => (
+    21	      <div class="card">
+    22	        {p.imageUrl ? <img src={p.imageUrl} alt={p.name} /> : null}
+    23	        <h3>{p.name}</h3>
+    24	        <p>{formatPrice(p.price)} €</p>
+    25	        <a class="btn" href={`/product/${p.id}`}>Apri</a>
+    26	      </div>
+    27	    ))}
+    28	  </div>
+    29	)}
+    30	
+    31	{pagination.totalPages > 1 ? (
+    32	  <nav>
+    33	    {pagination.page > 1 ? (
+    34	      <a class="btn secondary" href={`/?page=${pagination.page - 1}`}>Precedente</a>
+    35	    ) : null}
+    36	    <span>Pagina {pagination.page} di {pagination.totalPages}</span>
+    37	    {pagination.page < pagination.totalPages ? (
+    38	      <a class="btn" href={`/?page=${pagination.page + 1}`}>Successive</a>
+    39	    ) : null}
+    40	  </nav>
+    41	) : null}
+
+### product detail
+# product detail
+
+$ cat -n "/Users/kravmac-max/Documents/cms-vape/src/pages/product/[id].astro"
+
+     1	---
+     2	import Layout from "@layouts/Layout.astro";
+     3	import { getProduct, formatPrice } from "@server/api/products.ts";
+     4	import { getTokenFromCookie } from "@server/auth.ts";
+     5	
+     6	const { params, request } = Astro;
+     7	const auth = getTokenFromCookie(request.headers.get("cookie") ?? undefined);
+     8	const id = Number(params.id);
+     9	const product = await getProduct(id);
+    10	if (!product) {
+    11	  return new Response("Prodotto non trovato", { status: 404 });
+    12	}
+    13	---
+    14	
+    15	<Layout title={product.name} auth={auth} />
+    16	
+    17	<article class="card">
+    18	  {product.imageUrl ? <img src={product.imageUrl} alt={product.name} /> : null}
+    19	  <h1>{product.name}</h1>
+    20	  <p class="price">{formatPrice(product.price)} €</p>
+    21	  {product.description ? <p>{product.description}</p> : null}
+    22	  {product.category ? <p class="cat">Categoria: {product.category.name}</p> : null}
+    23	
+    24	  <form method="post" action="/carrello?add">
+    25	    <label>Quantità
+    26	      <input type="number" name="quantity" value="1" min="1" />
+    27	    </label>
+    28	    <input type="hidden" name="productId" value={String(id)} />
+    29	    <button class="btn" type="submit">Aggiungi al carrello</button>
+    30	  </form>
+    31	</article>
+
+### carrello page
+# carrello page
+
+$ cat -n /Users/kravmac-max/Documents/cms-vape/src/pages/carrello.astro
+
+     1	---
+     2	import Layout from "../layouts/Layout.astro";
+     3	import { prisma } from "../server/db.ts";
+     4	import { getTokenFromCookie } from "../server/auth.ts";
+     5	
+     6	const { request } = Astro;
+     7	const auth = getTokenFromCookie(request.headers.get("cookie") ?? undefined);
+     8	
+     9	// Carrello salvato in un cookie JSON stateless: { [productId]: quantity }.
+    10	function readCart(req: Request): Record<string, number> {
+    11	  const cookieHeader = req.headers.get("cookie") ?? "";
+    12	  c…
+
+…   40	  } else {
+    41	    const qty = Number(quantity) || 1;
+    42	    cart[id] = (cart[id] || 0) + qty;
+    43	  }
+    44	
+    45	  const headers = setCartCookie(cart);
+    46	  // Ricalcola prodotti con prezzi/stock aggiornati.
+    47	  const ids = Object.keys(cart).map(Number);
+    48	  const products = ids.length
+    49	    ? await prisma.product.findMany({ where: { id: { in: ids } } })
+    50	    : [];
+    51	  const map = new Map(products.map((p) => [p.id, p]));
+    52	
+    53	  const items = Object.entries(cart)
+    54	    .map(([idStr, qty]) => {
+    55	      const p = map.get(Number(idStr));
+    56	      return p ? { ...p, quantity: qty } : null;
+    57	    })
+    58	    .filter(Boolean);
+    59	
+    60	  return new Response(JSON.stringify({ items }), { status: 200, headers });
+    61	}
+    62	
+    63	const cart = readCart(request);
+    64	const ids = Object.keys(cart).map(Number);
+    65	const products = ids.length
+    66	  ? await prisma.product.findMany({ where: { id: { in: ids } } })
+    67	  : [];
+    68	const map = new Map(products.map((p) => [p.id, p]));
+    69	
+    70	const items = Object.entries(cart)
+    71	  .map(([idStr, qty]) => {
+    72	    const p = map.get(Number(idStr));
+    73	    return p ? { ...p, quantity: qty } : null;
+    74	  })
+    75	  .filter(Boolean);
+    76	
+    77	import { Prisma } from "@prisma/client";
+    78	import { formatPrice } from "@server/api/products.ts";
+    79	
+    80	let total = Prisma.Decimal(0);
+    81	for (const it of items) {
+    82	  if (it) total = total.add(Prisma.Decimal(String(it.price)).mul(it.quantity));
+    83	}
+    84	---
+    85	
+    86	<Layout title="Carrello" auth={auth} />
+    87	
+    88	<h1>Carrello</h1>
+    89	
+    90	{items.length === 0 ? (
+    91	  <p class="card">Carrello vuoto.</p>
+    92	) : (
+    93	  <div class="card">
+    94	    {items.map((it) => (
+    95	      <div style="display:flex; justify-content:space-between; padding:.4rem 0; border-bottom:…
+
+
+> **Tip:** Results are scoped to this batch only. To search across all indexed sources, use `ctx_search(queries: [...])` or call ctx_batch_execute with `query_scope: "global"`.
+
+Searchable terms for follow-up: gettokenfromcookie, productid, prodotti, prodotto, imageurl, response, carrello, quantity, aggiungi, length, return, status, method, action, string, button, submit, page, span, form, post, type, div, map, img, alt, kravmac-max, formatprice, documents, undefined, cms-vape, products, layouts, request, headers, product, import, layout, server, cookie

@@ -1,0 +1,456 @@
+========== src/pages/product/[id].astro ==========
+---
+import Layout from "@layouts/Layout.astro";
+import { getProduct, formatPrice } from "@server/api/products.ts";
+import { getTokenFromCookie } from "@server/auth.ts";
+
+const { params, request } = Astro;
+const auth = getTokenFromCookie(request.headers.get("cookie") ?? undefined);
+const id = Number(params.id);
+const product = await getProduct(id);
+if (!product) {
+  return new Response("Prodotto non trovato", { status: 404 });
+}
+---
+
+<Layout title={product.name} auth={auth} />
+
+<article class="card">
+  {product.imageUrl ? <img src={product.imageUrl} alt={product.name} /> : null}
+  <h1>{product.name}</h1>
+  {auth && <p class="price">{formatPrice(product.price)} €</p>}
+  {product.description ? <p>{product.description}</p> : null}
+  {product.category ? <p class="cat">Categoria: {product.category.name}</p> : null}
+
+  {auth && (
+    <form method="post" action="/carrello?add">
+      <label>Quantità
+        <input type="number" name="quantity" value="1" min="1" />
+      </label>
+      <input type="hidden" name="productId" value={String(id)} />
+      <button class="btn" type="submit">Aggiungi al carrello</button>
+    </form>
+  )}
+</article>
+
+========== src/pages/profilo.astro ==========
+---
+import Layout from "../layouts/Layout.astro";
+import { prisma } from "../server/db.ts";
+import { getTokenFromCookie } from "../server/auth.ts";
+import jwt from "jsonwebtoken";
+
+const { request } = Astro;
+const auth = getTokenFromCookie(request.headers.get("cookie") ?? undefined);
+
+// Richiede token valido (cookie).
+const cookieHeader = request.headers.get("cookie") ?? "";
+const match = cookieHeader.match(/(?:^|;\s*)token=([^;]+)/);
+if (!match) {
+  return new Response("Non autenticato", { status: 401 });
+}
+
+let payload: { sub: number; email: string; role: string };
+try {
+  // jwt.verify() ritorna già il payload decodificato.
+  payload = jwt.verify(match[1], process.env.JWT_SECRET!) as unknown as { sub: number; email: string; role: string };
+} catch {
+  return new Response("Sessione non valida", { status: 401 });
+}
+const orders = await prisma.order.findMany({
+  where: { userId: payload.sub },
+  include: { items: { include: { product: true } } },
+  orderBy: { createdAt: "desc" },
+});
+---
+
+<Layout title="Profilo" auth={auth} />
+
+<h1>Ciao, {payload.email}</h1>
+<p>Ruolo: {payload.role}</p>
+
+<h2>Storia ordini</h2>
+{orders.length === 0 ? (
+  <p class="card">Nessun ordine.</p>
+) : (
+  orders.map((o) => (
+    <div class="card">
+      <strong>Ordine #{o.id}</strong> — {String(o.total)} € — {o.status}
+      <ul>
+        {o.items.map((it) => (
+          <li>{it.product.name} × {it.quantity}</li>
+        ))}
+      </ul>
+    </div>
+  ))
+)}
+
+========== src/pages/logout.astro ==========
+---
+// Invalida la sessione cancellando il cookie token e reindirizza alla home.
+const headers = new Headers();
+headers.set("Set-Cookie", "token=; HttpOnly; SameSite=Lax; Max-Age=0");
+headers.set("Location", "/");
+return new Response(null, { status: 303, headers });
+---
+
+<main></main>
+
+========== src/pages/register/thanks.astro ==========
+---
+import Layout from "../../layouts/Layout.astro";
+---
+
+<Layout title="Registrazione completata" />
+
+<div class="card">
+  <h1>Grazie per la registrazione</h1>
+  <p>La tua registrazione è stata registrata ed è ora <strong>in fase di controllo</strong>.</p>
+  <p>Riceverai una <strong>email</strong> non appena l'accesso verrà <strong>abilitato</strong> dall'Amministrazione.</p>
+  <p style="margin-top:1rem"><a href="/" class="btn">Torna al catalogo</a></p>
+</div>
+
+========== src/layouts/Layout.astro ==========
+---
+import type { AstroLayoutProps } from "astro";
+import type { AuthPayload } from "../server/auth.ts";
+
+// auth = utente autenticato (opzionale): decide i link dell'header.
+const auth = (Astro.props.auth as AuthPayload | undefined) ?? undefined;
+---
+
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{Astro.props.title ?? "cms-vape"}</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, sans-serif; margin: 0; color: #1a1a1a; background: #f7f7f8; }
+    header { background: #111; color: #fff; padding: 1rem 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .5rem; }
+    header a { color: #fff; text-decoration: none; margin-left: 1rem; }
+    main { max-width: 960px; margin: 2rem auto; padding: 0 1.5rem; }
+    .card { background: #fff; border-radius: 8px; padding: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,.08); margin-bottom: 1rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; }
+    .btn { background: #2563eb; color: #fff; border: 0; padding: .6rem 1rem; border-radius: 6px; cursor: pointer; text-decoration: none; display: inline-block; }
+    .btn.secondary { background: #444; }
+    .btn.danger { background: #dc2626; }
+    input, textarea, select { width: 100%; padding: .5rem; margin: .3rem 0; border: 1px solid #ccc; border-radius: 6px; }
+    .error { color: #dc2626; }
+    footer { text-align: center; padding: 2rem; color: #888; }
+    img { max-width: 100%; height: auto; }
+
+    /* --- Login modal --- */
+    .modal-backdrop {
+      position: fixed; inset: 0;
+      background: rgba(15, 23, 42, .55);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+    .modal-backdrop.open {
+      display: flex;
+      animation: modalFadeIn .2s ease;
+    }
+    @keyframes modalFadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .modal {
+      position: relative;
+      background: #fff;
+      border-radius: 16px;
+      width: min(420px, 92vw);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, .35);
+      padding: 2.2rem 2rem 1.8rem;
+      animation: modalPop .22s ease;
+    }
+    @keyframes modalPop {
+      from { opacity: 0; transform: translateY(12px) scale(.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-brand {
+      font-weight: 800; font-size: 1.15rem; text-align: center;
+      background: linear-gradient(90deg, #2563eb, #7c3aed);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .modal h2 { text-align: center; margin: .35rem 0 .1rem; color: #0f172a; }
+    .modal-sub { text-align: center; color: #64748b; margin: 0 0 1.4rem; font-size: .85rem; }
+    .modal-field { display: block; margin-bottom: 1rem; }
+    .modal-label { display: block; font-size: .78rem; color: #475569; margin-bottom: .3rem; font-weight: 600; }
+    .modal-field input { border-radius: 10px; }
+    .btn-block { width: 100%; margin-top: .6rem; padding: .7rem 1rem; border-radius: 10px; font-size: 1rem; }
+    .modal-error { color: #dc2626; font-size: .85rem; min-height: 1.1em; margin: .4rem 0; }
+    .modal-foot { text-align: center; margin-top: 1.2rem; font-size: .88rem; }
+    .modal-foot a { color: #2563eb; }
+    .modal-close {
+      position: absolute; top: .7rem; right: .8rem;
+      background: none; border: 0; color: #94a3b8; font-size: 1.6rem; line-height: 1;
+      cursor: pointer; padding: .2rem .5rem; border-radius: 8px;
+    }
+    .modal-close:hover { color: #0f172a; background: #f1f5f9; }
+  </style>
+  <style @type="tailwindcss">@import "tailwindcss";</style>
+</head>
+<body>
+  <header>
+    <strong style="font-size:1.2rem">cms-vape</strong>
+    <nav>
+      {auth?.role !== "SUPERADMIN" && <a href="/">Catalogo</a>}
+      {auth && auth.role !== "SUPERADMIN" && <a href="/carrello">Carrello</a>}
+      {auth ? (
+        <>
+          {auth.role === "ADMIN" && <a href="/admin/products">Gestione prodotti</a>}
+          {auth.role === "SUPERADMIN" && (
+            <>
+              <a href="/admin">Dashboard</a>
+              <a href="/admin/users">Amministratori</a>
+              <a href="/admin/customers">Clienti</a>
+              <a href="/admin/stores">Store</a>
+              <a href="/admin/products">Prodotti</a>
+            </>
+          )}
+          <a href="/profilo">Ciao, {auth.email}</a>
+          <a href="/logout" class="btn secondary">Esci</a>
+        </>
+      ) : (
+        <>
+          <button type="button" class="btn" onclick="window.openLoginModal()">Accedi</button>
+          <button type="button" class="btn secondary" onclick="window.openRegisterModal()">Registrati</button>
+        </>
+      )}
+    </nav>
+  </header>
+
+  {!auth && (
+    <div class="modal-backdrop" id="loginModalBackdrop">
+      <div class="modal" id="loginModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <button class="modal-close" type="button" aria-label="Chiudi" onclick="window.closeLoginModal()">&times;</button>
+        <div class="modal-brand">cms-vape</div>
+        <h2 id="modalTitle">Accedi</h2>
+        <p class="modal-sub">Accedi per continuare</p>
+        <form id="loginModalForm" class="modal-form">
+          <input type="hidden" name="returnTo" id="modalReturnTo" />
+          <label class="modal-field"><span class="modal-label">Email</span><input type="email" id="modalEmail" name="email" autocomplete="username" required /></label>
+          <label class="modal-field"><span class="modal-label">Password</span><input type="password" id="modalPassword" name="password" autocomplete="current-password" required /></label>
+          <p class="modal-error" id="modalError" role="alert"></p>
+          <button type="submit" class="btn btn-block" id="modalSubmit">Accedi</button>
+        </form>
+        <p class="modal-foot"><a href="#" onclick="window.closeLoginModal(); window.openRegisterModal(); return false;">Ancora nessun account? Registrati</a></p>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="registerModalBackdrop">
+      <div class="modal" id="registerModal" role="dialog" aria-modal="true" aria-labelledby="registerModalTitle">
+        <button class="modal-close" type="button" aria-label="Chiudi" onclick="window.closeRegisterModal()">&times;</button>
+        <div class="modal-brand">cms-vape</div>
+        <h2 id="registerModalTitle">Crea account</h2>
+        <p class="modal-sub">Registrati per continuare</p>
+        <form id="registerModalForm" class="modal-form">
+          <label class="modal-field"><span class="modal-label">Email</span><input type="email" id="registerEmail" name="email" autocomplete="username" required /></label>
+          <label class="modal-field"><span class="modal-label">Password</span><input type="password" id="registerPassword" name="password" autocomplete="new-password" required /></label>
+          <label class="modal-field"><span class="modal-label">Nome</span><input type="text" id="registerNome" name="nome" required /></label>
+          <label class="modal-field"><span class="modal-label">Cognome</span><input type="text" id="registerCognome" name="cognome" required /></label>
+          <label class="modal-field"><span class="modal-label">Telefono</span><input type="tel" id="registerTelefono" name="telefono" required /></label>
+          <label class="modal-field"><span class="modal-label">Card fidelità</span><input type="text" id="registerFidelity" name="fidelityCard" required /></label>
+          <p class="modal-error" id="registerError" role="alert"></p>
+          <button type="submit" class="btn btn-block" id="registerSubmit">Registrati</button>
+        </form>
+        <p class="modal-foot"><a href="#" onclick="window.closeRegisterModal(); window.openLoginModal(); return false;">Hai già un account? Accedi</a></p>
+      </div>
+    </div>
+  )}
+
+  <main><slot /></main>
+  <footer>© cms-vape</footer>
+
+  <script>
+    // Helper tipizzata: getElementById restituisce HTMLElement | null; castiamo a any
+    // (il runtime fa i guard con `if (el)`). Fixa ts(2339/2531/18047).
+    const q = (id: string) => (document as any).getElementById(id) as unknown as any;
+
+    // Apertura/chiusura modale di login (globale per onclick inline).
+    window.openLoginModal = function () {
+      var returnTo = q('modalReturnTo');
+      if (returnTo) returnTo.value = window.location.pathname + window.location.search;
+      var backdrop = q('loginModalBackdrop');
+      if (!backdrop) return;
+      backdrop.classList.add('open');
+      var email = q('modalEmail');
+      if (email) setTimeout(function () { email.focus(); }, 60);
+    };
+
+    window.closeLoginModal = function () {
+      var backdrop = q('loginModalBackdrop');
+      if (backdrop) backdrop.classList.remove('open');
+      document.body.style.overflow = '';
+      var err = q('modalError');
+      if (err) err.textContent = '';
+      var form = q('loginModalForm');
+      if (form) form.reset();
+    };
+
+    document.addEventListener('DOMContentLoaded', function () {
+      var backdrop = q('loginModalBackdrop');
+      if (!backdrop) return;
+
+      // Chiude cliccando sul backdrop esterno o con ESC.
+      backdrop.addEventListener('click', function (e) {
+        if (e.target === backdrop) window.closeLoginModal();
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') window.closeLoginModal();
+      });
+
+      var form = q('loginModalForm');
+      if (!form) return;
+
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var errEl = q('modalError');
+        if (errEl) errEl.textContent = '';
+        var submitBtn = q('modalSubmit');
+        if (submitBtn) submitBtn.disabled = true;
+
+        var payload = {
+          email: q('modalEmail').value,
+          password: q('modalPassword').value,
+        };
+
+        fetch('/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        })
+        .then(async function (res) {
+          var data: any = {};
+          try { data = await res.json(); } catch (err) { data = {}; }
+          if (res.ok && data.ok) {
+            window.closeLoginModal();
+            // Se il server indica una destinazione (es. superadmin → /admin), vai lì;
+            // altrimenti ricarica la pagina in focus: l'header si aggiorna con lo stato di login.
+            if (data.location) {
+              window.location.href = data.location;
+            } else {
+              window.location.reload();
+            }
+          } else {
+            if (errEl) errEl.textContent = data.error || 'Errore durante l’accesso.';
+            if (submitBtn) submitBtn.disabled = false;
+          }
+        })
+        .catch(function () {
+          if (errEl) errEl.textContent = 'Errore di connessione.';
+          if (submitBtn) submitBtn.disabled = false;
+        });
+      });
+    });
+
+    // Modale di registrazione.
+    window.openRegisterModal = function () {
+      var backdrop = q('registerModalBackdrop');
+      if (!backdrop) return;
+      backdrop.classList.add('open');
+      var email = q('registerEmail');
+      if (email) setTimeout(function () { email.focus(); }, 60);
+    };
+
+    window.closeRegisterModal = function () {
+      var backdrop = q('registerModalBackdrop');
+      if (backdrop) backdrop.classList.remove('open');
+      document.body.style.overflow = '';
+      var err = q('registerError');
+      if (err) err.textContent = '';
+      var form = q('registerModalForm');
+      if (form) form.reset();
+    };
+
+    document.addEventListener('DOMContentLoaded', function () {
+      var form = q('registerModalForm');
+      if (!form) return;
+
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var errEl = q('registerError');
+        if (errEl) errEl.textContent = '';
+        var submitBtn = q('registerSubmit');
+        if (submitBtn) submitBtn.disabled = true;
+
+        var payload = {
+          email: q('registerEmail').value,
+          password: q('registerPassword').value,
+          nome: q('registerNome').value,
+          cognome: q('registerCognome').value,
+          telefono: q('registerTelefono').value,
+          fidelityCard: q('registerFidelity').value,
+        };
+
+        fetch('/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        })
+        .then(async function (res) {
+          var data: any = {};
+          try { data = await res.json(); } catch (err) { data = {}; }
+          if (res.ok && data.ok) {
+            window.closeRegisterModal();
+            window.location.href = '/register/thanks';
+          } else {
+            if (errEl) errEl.textContent = data.error || 'Errore durante la registrazione.';
+            if (submitBtn) submitBtn.disabled = false;
+          }
+        })
+        .catch(function () {
+          if (errEl) errEl.textContent = 'Errore di connessione.';
+          if (submitBtn) submitBtn.disabled = false;
+        });
+      });
+    });
+  </script>
+</body>
+</html>
+
+========== src/globals.d.ts ==========
+// Dichiarazioni globali per le funzioni esposte su window dai modali di login/registrazione
+// e dalla modale categorie. Non importata: TS la tratta come file globale che si merge
+// con lib.dom.Window, rendendola visibile sia nello script che nel markup (onclick inline).
+interface Window {
+  openLoginModal: () => void;
+  closeLoginModal: () => void;
+  openRegisterModal: () => void;
+  closeRegisterModal: () => void;
+  editCategory: (id: number) => void;
+  openCategoryModal: () => void;
+  closeCategoryModal: () => void;
+}
+
+========== src/components/AdminNav.astro ==========
+---
+// Navigazione interna alle pagine admin. `current` evidenzia la pagina attiva.
+const current: string = Astro.props.current ?? "";
+const links = [
+  { href: "/admin/index", label: "Dashboard" },
+  { href: "/admin/products", label: "Prodotti" },
+  { href: "/admin/customers", label: "Clienti" },
+  { href: "/admin/stores", label: "Store" },
+  { href: "/admin/users", label: "Utenti" },
+];
+---
+
+<nav class="my-6 flex flex-wrap gap-2" aria-label="Navigazione admin">
+  {links.map((l) => (
+    <a
+      href={l.href}
+      class={[
+        "rounded-lg px-3 py-2 text-sm font-medium transition",
+        current === l.href
+          ? "bg-gradient-to-br from-blue-600 to-violet-600 text-white shadow-sm"
+          : "text-slate-600 hover:bg-slate-100",
+      ].join(" ")}
+    >
+      {l.label}
+    </a>
+  ))}
+</nav>
+

@@ -1,0 +1,266 @@
+############ PRODUCTS markup (L1-265) ############
+---
+import Layout from "../../layouts/Layout.astro";
+import { prisma } from "../../server/db.ts";
+import { formatPrice } from "../../server/api/products.ts";
+import { getTokenFromCookie, isAdmin } from "../../server/auth.ts";
+import { productWhere, customerWhere, listStores } from "../../server/api/stores.ts";
+import jwt from "jsonwebtoken";
+
+const { request } = Astro;
+const auth = getTokenFromCookie(request.headers.get("cookie") ?? undefined);
+if (!auth) {
+  return new Response("Non autenticato", { status: 401 });
+}
+
+// Richiede token ADMIN o SUPERADMIN valido.
+const cookieHeader = request.headers.get("cookie") ?? "";
+const match = cookieHeader.match(/(?:^|;\s*)token=([^;]+)/);
+if (!match) {
+  return new Response("Non autenticato", { status: 401 });
+}
+
+let payload: { sub: number; role: string };
+try {
+  // jwt.verify() ritorna già il payload decodificato (non la stringa del token).
+  payload = jwt.verify(match[1], process.env.JWT_SECRET!) as unknown as { sub: number; role: string };
+} catch {
+  return new Response("Sessione non valida", { status: 401 });
+}
+
+if (!isAdmin(payload.role)) {
+  return new Response("Admin richiesto", { status: 403 });
+}
+
+const url = new URL(request.url);
+const editIdRaw = url.searchParams.get("edit");
+
+// Genera uno slug a partire da un nome (per le categorie di prodotti).
+function slugify(s: string) {
+  return s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+// POST: crea / aggiorna / elimina prodotto (tutto via form POST a /admin).
+if (request.method === "POST") {
+  const fd = await request.formData();
+
+  // --- Categorie prodotto (crea/aggiorna/elimina) ---
+  const categoryDeleteId = String(fd.get("categoryDeleteId") ?? "").trim();
+  if (categoryDeleteId) {
+    try {
+      await prisma.category.delete({ where: { id: Number(categoryDeleteId) } });
+    } catch {
+      // Categoria legata a prodotti: non eliminabile (vincolo FK). Ricincalla senza crash.
+    }
+    return new Response(null, { status: 303, headers: { Location: "/admin/products" } });
+  }
+
+  const categoryEditId = String(fd.get("categoryEditId") ?? "").trim();
+  const categoryName = (fd.get("categoryName") ?? "").toString().trim();
+  if (categoryEditId || categoryName) {
+    if (!categoryName) {
+      return new Response(JSON.stringify({ error: "Nome categoria obbligatorio" }), { status: 400 });
+    }
+    if (categoryEditId) {
+      await prisma.category.update({
+        where: { id: Number(categoryEditId) },
+        data: { name: categoryName, slug: slugify(categoryName) },
+      });
+    } else {
+      await prisma.category.create({ data: { name: categoryName, slug: slugify(categoryName) } });
+    }
+    return new Response(null, { status: 303, headers: { Location: `/admin/products?editCat=${categoryEditId}` } });
+  }
+
+  const editId = String(fd.get("editId") ?? "").trim();
+  const deleteId = String(fd.get("deleteId") ?? "").trim();
+  const name = (fd.get("name") ?? "").toString().trim();
+  const description = fd.get("description") && String(fd.get("description")).trim() ? String(fd.get("description")) : null;
+  const price = Number(fd.get("price"));
+  const stock = Number(fd.get("stock") ?? 0);
+  const imageUrl = fd.get("imageUrl") && String(fd.get("imageUrl")).trim() ? String(fd.get("imageUrl")) : null;
+  const categoryIdRaw = String(fd.get("categoryId") ?? "").trim();
+  const categoryId = categoryIdRaw ? Number(categoryIdRaw) : null;
+
+  // Super admin: può scegliere lo store. Admin single: il proprio store (non modificabile).
+  const isSuper = auth.role === "SUPERADMIN";
+  const myStoreId = isSuper ? null : auth.storeId ?? null;
+
+  // ELIMINA (via campo deleteId sul form).
+  if (deleteId) {
+    const id = Number(deleteId);
+    // Un admin single può eliminare solo prodotti del proprio store.
+    const where = isSuper ? { id } : { id, storeId: myStoreId };
+    try {
+      await prisma.product.delete({ where });
+    } catch {
+      // Producto legato a ordini: non eliminabile (vincolo FK). Si ricoduce alla dashboard senza crash.
+    }
+    // Reindirizza alla dashboard dopo l'eliminazione.
+    return new Response(null, { status: 303, headers: { Location: "/admin/products" } });
+  }
+
+  if (!name) {
+    return new Response(JSON.stringify({ error: "Nome obbligatorio" }), { status: 400 });
+  }
+
+  if (editId) {
+    // AGGIORNA prodotto esistente. Admin single: solo se del proprio store.
+    const id = Number(editId);
+    const where = isSuper ? { id } : { id, storeId: myStoreId };
+    await prisma.product.update({
+      where,
+      data: { name, description, price: Number(price), stock: Number(stock ?? 0), imageUrl: imageUrl ?? null, categoryId: categoryId ? Number(categoryId) : null },
+    });
+    // Reindirizza alla pagina di modifica dopo l'aggiornamento.
+    return new Response(null, { status: 303, headers: { Location: "/admin/products?edit=" + String(editId) } });
+  }
+
+  // CREA nuovo prodotto. L'admin single lo assegna automaticamente al proprio store;
+  // il super admin può scegliere lo store dal select del form.
+  const targetStoreId = isSuper ? (fd.get("storeId") ? Number(fd.get("storeId")) : null) : myStoreId;
+  await prisma.product.create({
+    data: { name, description, price: Number(price), stock: Number(stock ?? 0), imageUrl: imageUrl ?? null, categoryId: categoryId ? Number(categoryId) : null, storeId: targetStoreId },
+  });
+  // Reindirizza alla dashboard dopo la creazione.
+  return new Response(null, { status: 303, headers: { Location: "/admin/products" } });
+}
+
+// --- Dati dashboard (filtrati per store) ---
+const isSuper = auth.role === "SUPERADMIN";
+const stores = await listStores();
+// Prodotti/ordini di un admin single limitati al proprio store.
+const ordersProductWhere = isSuper ? {} : { product: { storeId: auth.storeId } };
+const [products, categories, userCount, orders] = await Promise.all([
+  prisma.product.findMany({ where: productWhere(auth), include: { category: true, store: true } }),
+  prisma.category.findMany(),
+  prisma.user.count({ where: customerWhere(auth) }),
+  prisma.order.findMany({
+    where: { items: { some: ordersProductWhere } },
+    include: { user: true, items: { include: { product: true } } },
+    orderBy: { createdAt: "desc" },
+  }),
+]);
+
+// Ricchezza realizzata = somma dei totali degli ordini completati (pagati/spediti).
+const revenue = await prisma.order.aggregate({
+  where: { status: { in: ["PAID", "SHIPPED"] }, items: { some: ordersProductWhere } },
+  _sum: { total: true },
+});
+const revenueTotal = revenue._sum.total ? Number(revenue._sum.total) : 0;
+
+const lowStock = products.filter((p) => p.stock <= 5);
+const recentOrders = orders.slice(0, 6);
+
+// Vendite per categoria (valore = prezzo * quantità per ogni articolo).
+const categorySales = new Map<string, number>();
+for (const order of orders) {
+  for (const item of order.items) {
+    const cat = item.product.category?.name ?? "Nessuna categoria";
+    categorySales.set(cat, (categorySales.get(cat) ?? 0) + Number(item.price) * item.quantity);
+  }
+}
+const categorySalesArr = [...categorySales.entries()].sort((a, b) => b[1] - a[1]);
+const maxCatSale = categorySalesArr.length ? categorySalesArr[0][1] : 0;
+
+const statusMeta: Record<string, { label: string; cls: string }> = {
+  PENDING: { label: "In attesa", cls: "status-pending" },
+  PAID: { label: "Pagato", cls: "status-paid" },
+  SHIPPED: { label: "Spedito", cls: "status-shipped" },
+  CANCELLED: { label: "Annullato", cls: "status-cancelled" },
+};
+
+const kpis = [
+  { label: "Prodotti", value: products.length, icon: "📦", accent: "#2563eb" },
+  { label: "Categorie", value: categories.length, icon: "🏷️", accent: "#7c3aed" },
+  { label: "Utenti", value: userCount, icon: "👥", accent: "#059669" },
+  { label: "Ordini", value: orders.length, icon: "🧾", accent: "#db2777" },
+  { label: "Ricchezza", value: formatPrice(revenueTotal), icon: "💰", accent: "#0891b2" },
+];
+
+function orderQty(items) {
+  return items.reduce((s, i) => s + i.quantity, 0);
+}
+
+// Prodotto da modificare (se presente ?edit=).
+let editing = null;
+if (editIdRaw) {
+  editing = await prisma.product.findUnique({ where: { id: Number(editIdRaw) }, include: { category: true } });
+}
+
+// --- Categorie: stato della modale (?editCat= apre la modale).
+const editCatRaw = url.searchParams.get("editCat");
+let editingCategory = null;
+let categoryModalOpen = false;
+if (editCatRaw != null) {
+  categoryModalOpen = true;
+  if (editCatRaw) {
+    editingCategory = await prisma.category.findUnique({ where: { id: Number(editCatRaw) } });
+  }
+}
+
+// Per SUPERADMIN: prodotti raggruppati per store per l'elenco di gestione.
+const groupedByStore = isSuper
+  ? stores.reduce((acc, s) => {
+      acc[s.id] = products.filter((p) => p.storeId === s.id);
+      return acc;
+    }, {})
+  : {};
+const unassignedProducts = isSuper ? products.filter((p) => !p.storeId) : [];
+---
+
+<Layout title="Dashboard" auth={auth} />
+
+<h1>{isSuper ? "Gestione prodotti" : "Dashboard"}</h1>
+<p class="muted">{isSuper
+  ? "Gestisci i prodotti di ogni punto de vendita."
+  : `Panorama del negozio — ${products.length} prodotti, ${orders.length} ordini, ${formatPrice(revenueTotal)} € di ricchezza.`}</p>
+
+{!isSuper && (
+  <nav class="admin-nav">
+    <a href="/admin/products" class="active">Dashboard</a>
+    <a href="/admin/customers">Clienti</a>
+    {isSuper && <a href="/admin/stores">Store</a>}
+  </nav>
+)}
+{!isSuper && (
+  <>
+    {/* KPI */}
+    <div class="dashboard">
+  <div class="kpi-grid">
+    {kpis.map((k) => (
+      <div class="kpi" style={"--accent:" + k.accent}>
+        <div class="kpi-icon">{k.icon}</div>
+        <div>
+          <div class="kpi-value">{k.value}</div>
+          <div class="kpi-label">{k.label}</div>
+        </div>
+      </div>
+    ))}
+  </div>
+</div>
+
+{/* Stock basso + Ultini ordini */}
+<div class="cols">
+  <div class="panel">
+    <h3>📉 Prodotti in stock basso</h3>
+    {lowStock.length === 0 ? (
+      <p class="muted">Tutti i prodotti sono in stock.</p>
+    ) : (
+      <div class="stock-list">
+        {lowStock.slice(0, 6).map((p) => (
+          <div class="low-item">
+            <span>{p.name}</span>
+            <span class="badge-stock">{p.stock} pz</span>
+          </div>
+        ))}
+      </div>
+    )}
+  </div>
+
+  <div class="panel">

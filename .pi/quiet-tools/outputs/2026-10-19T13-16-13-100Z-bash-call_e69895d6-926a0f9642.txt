@@ -1,0 +1,594 @@
+############ stores.astro ############
+---
+import Layout from "@layouts/Layout.astro";
+import { prisma } from "../../server/db.ts";
+import { getTokenFromCookie, isSuperAdmin } from "../../server/auth.ts";
+import { listStores, createStore, updateStore, deleteStore } from "../../server/api/stores.ts";
+
+const { request } = Astro;
+const auth = getTokenFromCookie(request.headers.get("cookie") ?? undefined);
+
+// La gestione degli store è riservata al SUPERADMIN.
+if (!auth || !isSuperAdmin(auth.role)) {
+  return new Response("Solo super admin", { status: 403 });
+}
+
+const url = new URL(request.url);
+const editIdRaw = url.searchParams.get("edit");
+
+// POST: crea / aggiorna / elimina store (via form POST a /admin/stores).
+if (request.method === "POST") {
+  const fd = await request.formData();
+  const editId = String(fd.get("editId") ?? "").trim();
+  const deleteId = String(fd.get("deleteId") ?? "").trim();
+  const name = (fd.get("name") ?? "").toString().trim();
+  const city = (fd.get("city") ?? "").toString().trim();
+
+  if (deleteId) {
+    try {
+      await prisma.store.delete({ where: { id: Number(deleteId) } });
+    } catch {
+      // Store legato a utenti/prodotti: la FK è ON DELETE SET NULL, l'eliminazione va lo stesso.
+    }
+    return new Response(null, { status: 303, headers: { Location: "/admin/stores" } });
+  }
+
+  if (!name) {
+    return new Response(JSON.stringify({ error: "Nome obbligatorio" }), { status: 400 });
+  }
+
+  if (editId) {
+    await updateStore(Number(editId), { name, city: city || null });
+    return new Response(null, { status: 303, headers: { Location: "/admin/stores?edit=" + editId } });
+  }
+
+  await createStore({ name, city: city || null });
+  return new Response(null, { status: 303, headers: { Location: "/admin/stores" } });
+}
+
+const stores = await listStores();
+let editing = null;
+if (editIdRaw) editing = await prisma.store.findUnique({ where: { id: Number(editIdRaw) } });
+---
+
+<Layout title="Store" auth={auth} />
+
+<div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+  <!-- Header -->
+  <div class="mb-8">
+    <h1 class="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Store — Punti di vendita</h1>
+    <p class="mt-1 text-sm text-slate-500">Gestisci i punti de vendita. Super admin: vede tutti gli store, utenti e prodotti.</p>
+  </div>
+
+  <!-- Form novo/modifica store -->
+  <div class="mb-8 rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+    <h3 class="mb-4 text-sm font-semibold text-slate-900">{editing ? `Modifica store (#${editing.id})` : "Nuovo store"}</h3>
+    <form method="post" action="/admin/stores" class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <input type="hidden" name="editId" value={editing ? String(editing.id) : ""} />
+      <div>
+        <label class="mb-1 block text-sm font-medium text-slate-700">Nome</label>
+        <input type="text" name="name" value={editing ? editing.name : ""} required class="w-full rounded-lg border border-slate-200 px-2.5 py-2" />
+      </div>
+      <div>
+        <label class="mb-1 block text-sm font-medium text-slate-700">Cità</label>
+        <input type="text" name="city" value={editing ? editing.city : ""} placeholder="Es. Milano" class="w-full rounded-lg border border-slate-200 px-2.5 py-2" />
+      </div>
+      <div class="sm:col-span-2">
+        <button class="btn" type="submit">Salva</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Elenco store -->
+  <h2 class="mb-4 text-lg font-semibold text-slate-900">Elenco store</h2>
+  {stores.length === 0 ? (
+    <div class="rounded-xl bg-white p-6 text-sm text-slate-500 shadow-sm ring-1 ring-slate-200">Nessun store.</div>
+  ) : (
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {stores.map((s) => (
+        <div class="group rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200 transition hover:shadow-md">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <p class="text-sm font-semibold text-slate-900">{s.name}</p>
+              <p class="text-xs text-slate-500">{s.city ? s.city : '—'}</p>
+            </div>
+            <span class="shrink-0 rounded-full bg-slate-100 px-2 py-1 text-[0.65rem] font-semibold text-slate-500">
+              {s._count.products} prodotti · {s._count.users} utenti
+            </span>
+          </div>
+          <div class="mt-4 flex items-center gap-2">
+            <a href={`/admin/stores?edit=${s.id}`} class="btn secondary">Modifica</a>
+            <form method="post" action="/admin/stores">
+              <input type="hidden" name="deleteId" value={String(s.id)} />
+              <button class="btn danger" type="submit">Elimina</button>
+            </form>
+          </div>
+        </div>
+      ))}
+    </div>
+  )}
+</div>
+############ products.astro ############
+---
+import Layout from "../../layouts/Layout.astro";
+import { prisma } from "../../server/db.ts";
+import { formatPrice } from "../../server/api/products.ts";
+import { getTokenFromCookie, isAdmin } from "../../server/auth.ts";
+import { productWhere, customerWhere, listStores } from "../../server/api/stores.ts";
+import jwt from "jsonwebtoken";
+
+const { request } = Astro;
+const auth = getTokenFromCookie(request.headers.get("cookie") ?? undefined);
+if (!auth) {
+  return new Response("Non autenticato", { status: 401 });
+}
+
+// Richiede token ADMIN o SUPERADMIN valido.
+const cookieHeader = request.headers.get("cookie") ?? "";
+const match = cookieHeader.match(/(?:^|;\s*)token=([^;]+)/);
+if (!match) {
+  return new Response("Non autenticato", { status: 401 });
+}
+
+let payload: { sub: number; role: string };
+try {
+  // jwt.verify() ritorna già il payload decodificato (non la stringa del token).
+  payload = jwt.verify(match[1], process.env.JWT_SECRET!) as unknown as { sub: number; role: string };
+} catch {
+  return new Response("Sessione non valida", { status: 401 });
+}
+
+if (!isAdmin(payload.role)) {
+  return new Response("Admin richiesto", { status: 403 });
+}
+
+const url = new URL(request.url);
+const editIdRaw = url.searchParams.get("edit");
+
+// Genera uno slug a partire da un nome (per le categorie di prodotti).
+function slugify(s: string) {
+  return s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+// POST: crea / aggiorna / elimina prodotto (tutto via form POST a /admin).
+if (request.method === "POST") {
+  const fd = await request.formData();
+
+  // --- Categorie prodotto (crea/aggiorna/elimina) ---
+  const categoryDeleteId = String(fd.get("categoryDeleteId") ?? "").trim();
+  if (categoryDeleteId) {
+    try {
+      await prisma.category.delete({ where: { id: Number(categoryDeleteId) } });
+    } catch {
+      // Categoria legata a prodotti: non eliminabile (vincolo FK). Ricincalla senza crash.
+    }
+    return new Response(null, { status: 303, headers: { Location: "/admin/products" } });
+  }
+
+  const categoryEditId = String(fd.get("categoryEditId") ?? "").trim();
+  const categoryName = (fd.get("categoryName") ?? "").toString().trim();
+  if (categoryEditId || categoryName) {
+    if (!categoryName) {
+      return new Response(JSON.stringify({ error: "Nome categoria obbligatorio" }), { status: 400 });
+    }
+    if (categoryEditId) {
+      await prisma.category.update({
+        where: { id: Number(categoryEditId) },
+        data: { name: categoryName, slug: slugify(categoryName) },
+      });
+    } else {
+      await prisma.category.create({ data: { name: categoryName, slug: slugify(categoryName) } });
+    }
+    return new Response(null, { status: 303, headers: { Location: `/admin/products?editCat=${categoryEditId}` } });
+  }
+
+  const editId = String(fd.get("editId") ?? "").trim();
+  const deleteId = String(fd.get("deleteId") ?? "").trim();
+  const name = (fd.get("name") ?? "").toString().trim();
+  const description = fd.get("description") && String(fd.get("description")).trim() ? String(fd.get("description")) : null;
+  const price = Number(fd.get("price"));
+  const stock = Number(fd.get("stock") ?? 0);
+  const imageUrl = fd.get("imageUrl") && String(fd.get("imageUrl")).trim() ? String(fd.get("imageUrl")) : null;
+  const categoryIdRaw = String(fd.get("categoryId") ?? "").trim();
+  const categoryId = categoryIdRaw ? Number(categoryIdRaw) : null;
+
+  // Super admin: può scegliere lo store. Admin single: il proprio store (non modificabile).
+  const isSuper = auth.role === "SUPERADMIN";
+  const myStoreId = isSuper ? null : auth.storeId ?? null;
+
+  // ELIMINA (via campo deleteId sul form).
+  if (deleteId) {
+    const id = Number(deleteId);
+    // Un admin single può eliminare solo prodotti del proprio store.
+    const where = isSuper ? { id } : { id, storeId: myStoreId };
+    try {
+      await prisma.product.delete({ where });
+    } catch {
+      // Prodotto legato a ordini: non eliminabile (vincolo FK). Ricincalla senza crash.
+    }
+    return new Response(null, { status: 303, headers: { Location: "/admin/products" } });
+  }
+
+  if (!name) {
+    return new Response(JSON.stringify({ error: "Nome obbligatorio" }), { status: 400 });
+  }
+
+  if (price < 0) {
+    return new Response(JSON.stringify({ error: "Prezzo non negativo" }), { status: 400 });
+  }
+
+  // CREA / AGGIORNA prodotto.
+  if (editId) {
+    const id = Number(editId);
+    const where = isSuper ? { id } : { id, storeId: myStoreId };
+    await prisma.product.update({
+      where,
+      data: {
+        name,
+        description,
+        price,
+        stock,
+        imageUrl: imageUrl || null,
+        categoryId: categoryId || null,
+      },
+    });
+    return new Response(null, { status: 303, headers: { Location: "/admin/products" } });
+  }
+
+  await prisma.product.create({
+    data: {
+      name,
+      description,
+      price,
+      stock,
+      imageUrl: imageUrl || null,
+      categoryId: categoryId || null,
+      storeId: myStoreId,
+    },
+  });
+  return new Response(null, { status: 303, headers: { Location: "/admin/products" } });
+}
+
+// --- Dati dashboard (filtrati per store) ---
+const isSuper = auth.role === "SUPERADMIN";
+const stores = await listStores();
+// Prodotti/ordini di un admin single limitati al proprio store.
+const ordersProductWhere = isSuper ? {} : { product: { storeId: auth.storeId } };
+const [products, categories, userCount, orders] = await Promise.all([
+  prisma.product.findMany({ where: productWhere(auth), include: { category: true, store: true } }),
+  prisma.category.findMany(),
+  prisma.user.count({ where: customerWhere(auth) }),
+  prisma.order.findMany({
+    where: { items: { some: ordersProductWhere } },
+    include: { user: true, items: { include: { product: true } } },
+    orderBy: { createdAt: "desc" },
+  }),
+]);
+
+// Ricchezza realizzata = somma dei totali degli ordini completati (pagati/spediti).
+const revenue = await prisma.order.aggregate({
+  where: { status: { in: ["PAID", "SHIPPED"] }, items: { some: ordersProductWhere } },
+  _sum: { total: true },
+});
+const revenueTotal = revenue._sum.total ? Number(revenue._sum.total) : 0;
+
+const lowStock = products.filter((p) => p.stock <= 5);
+const recentOrders = orders.slice(0, 6);
+
+// Vendite per categoria (valore = prezzo * quantità per ogni articolo).
+const categorySales = new Map<string, number>();
+for (const order of orders) {
+  for (const item of order.items) {
+    const cat = item.product.category?.name ?? "Nessuna categoria";
+    categorySales.set(cat, (categorySales.get(cat) ?? 0) + Number(item.price) * item.quantity);
+  }
+}
+const categorySalesArr = [...categorySales.entries()].sort((a, b) => b[1] - a[1]);
+const maxCatSale = categorySalesArr.length ? categorySalesArr[0][1] : 0;
+
+const statusMeta: Record<string, { label: string; cls: string }> = {
+  PENDING: { label: "In attesa", cls: "status-pending" },
+  PAID: { label: "Pagato", cls: "status-paid" },
+  SHIPPED: { label: "Spedito", cls: "status-shipped" },
+  CANCELLED: { label: "Annullato", cls: "status-cancelled" },
+};
+
+const kpis = [
+  { label: "Prodotti", value: products.length, icon: "📦", accent: "#2563eb" },
+  { label: "Categorie", value: categories.length, icon: "🏷️", accent: "#7c3aed" },
+  { label: "Utenti", value: userCount, icon: "👥", accent: "#059669" },
+  { label: "Ordini", value: orders.length, icon: "🧾", accent: "#db2777" },
+  { label: "Ricchezza", value: formatPrice(revenueTotal), icon: "💰", accent: "#0891b2" },
+];
+
+function orderQty(items) {
+  return items.reduce((s, i) => s + i.quantity, 0);
+}
+
+// Prodotto da modificare (se presente ?edit=).
+let editing = null;
+if (editIdRaw) {
+  editing = await prisma.product.findUnique({ where: { id: Number(editIdRaw) }, include: { category: true } });
+}
+
+// --- Categorie: stato della modale (?editCat= apre la modale).
+const editCatRaw = url.searchParams.get("editCat");
+let editingCategory = null;
+let categoryModalOpen = false;
+if (editCatRaw != null) {
+  categoryModalOpen = true;
+  if (editCatRaw) {
+    editingCategory = await prisma.category.findUnique({ where: { id: Number(editCatRaw) } });
+  }
+}
+
+// Per SUPERADMIN: prodotti raggruppati per store per l'elenco di gestione.
+const groupedByStore = isSuper
+  ? stores.reduce((acc, s) => {
+      acc[s.id] = products.filter((p) => p.storeId === s.id);
+      return acc;
+    }, {})
+  : {};
+const unassignedProducts = isSuper ? products.filter((p) => !p.storeId) : [];
+---
+
+<Layout title="Prodotti" auth={auth} />
+
+<div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+  <div class="mb-8">
+    <h1 class="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{isSuper ? "Gestione prodotti" : "Dashboard negozio"}</h1>
+    <p class="mt-1 text-sm text-slate-500">{isSuper
+      ? "Gestisci i prodotti di ogni punto de vendita."
+      : `Panorama — ${products.length} prodotti, ${orders.length} ordini, ${formatPrice(revenueTotal)} € di ricchezza.`}</p>
+  </div>
+
+  {/* DASHBOARD ADMIN SINGLE */}
+  {!isSuper && (
+    <>
+      <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        {kpis.map((k) => (
+          <div class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200" style={"border-top:3px solid " + k.accent}>
+            <div class="flex items-center gap-3">
+              <div class="text-2xl" aria-hidden="true">{k.icon}</div>
+              <div>
+                <div class="text-xl font-bold text-slate-900">{k.value}</div>
+                <div class="text-xs font-medium uppercase tracking-wide text-slate-500">{k.label}</div>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div class="mt-8 grid gap-6 lg:grid-cols-2">
+        {/* Stock basso */}
+        <div class="rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+          <h2 class="mb-3 text-lg font-semibold text-slate-900">📉 Prodotti in stock basso</h2>
+          {lowStock.length === 0 ? (
+            <p class="text-sm text-slate-500">Tutti i prodotti sono in stock.</p>
+          ) : (
+            <div class="space-y-2">
+              {lowStock.slice(0, 6).map((p) => (
+                <div class="flex justify-between items-center border-t border-slate-100 pt-2 text-sm">
+                  <span class="font-medium text-slate-800 truncate pr-2">{p.name}</span>
+                  <span class="shrink-0 rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-600">{p.stock} pz</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Ultimi ordini */}
+        <div class="rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+          <h2 class="mb-3 text-lg font-semibold text-slate-900">🧾 Ultini ordini</h2>
+          {recentOrders.length === 0 ? (
+            <p class="text-sm text-slate-500">Nessun ordine.</p>
+          ) : (
+            <div class="overflow-x-auto">
+              <table class="min-w-full text-sm">
+                <thead>
+                  <tr><th class="py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">#</th><th class="py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Cliente</th><th class="py-2 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Art.</th><th class="py-2 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Totale</th><th class="py-2 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Stato</th></tr></thead>
+                <tbody class="divide-y divide-slate-100">
+                  {recentOrders.map((o) => {
+                    const meta = statusMeta[o.status] ?? { label: o.status, cls: "" };
+                    return (
+                      <tr>
+                        <td class="py-2 text-slate-500">#${o.id}</td>
+                        <td class="py-2 font-medium text-slate-800">{o.user?.email ?? "—"}</td>
+                        <td class="py-2 text-right text-slate-500">{orderQty(o.items)}</td>
+                        <td class="py-2 text-right text-slate-900">{formatPrice(o.total)} €</td>
+                        <td class="py-2 text-right">
+                          <span class={"rounded-full px-2 py-0.5 text-xs font-semibold text-white " + (o.status === "PENDING" ? "bg-amber-500" : o.status === "PAID" ? "bg-emerald-600" : o.status === "SHIPPED" ? "bg-blue-600" : "bg-slate-500")}>{meta.label}</span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Vendite per categoria */}
+      <div class="mt-6 rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+        <h2 class="mb-4 text-lg font-semibold text-slate-900">💹 Vendite per categoria</h2>
+        {categorySalesArr.length === 0 ? (
+          <p class="text-sm text-slate-500">Nessuna vendita registrata.</p>
+        ) : (
+          <div class="space-y-3">
+            {categorySalesArr.map(([cat, amt]) => (
+              <div>
+                <div class="flex justify-between text-sm mb-1">
+                  <span class="text-slate-700">{cat}</span>
+                  <strong class="text-slate-900">{formatPrice(amt)} €</strong>
+                </div>
+                <div class="h-2 overflow-hidden rounded-full bg-slate-100">
+                  <span class="block h-2 rounded-full bg-gradient-to-r from-violet-600 to-purple-400" style={{ width: maxCatSale ? (amt / maxCatSale) * 100 + "%" : "0%" }}></span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </>
+  )}
+
+  {/* DASHBOARD SUPERADMIN: CRUD prodotti per store */}
+  {isSuper && (
+    <div class="space-y-8">
+      {/* Form crea/modifica prodotto */}
+      <div class="rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+        <h2 class="mb-4 text-lg font-semibold text-slate-900">{editing ? `Modifica prodotto (#${editing.id})` : "Novo prodotto"}</h2>
+        <form method="post" action="/admin/products" class="grid gap-4 sm:grid-cols-2">
+          <input type="hidden" name="editId" value={editing ? String(editing.id) : ""} />
+          <div class="sm:col-span-2">
+            <label class="block text-sm font-medium text-slate-700 mb-1">Nome *</label>
+            <input type="text" name="name" value={editing ? editing.name : ""} required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-sm font-medium text-slate-700 mb-1">Descrizione</label>
+            <textarea name="description" rows="2" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500">{editing ? editing.description : ""}</textarea>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Prezzo *</label>
+            <input type="number" step="0.01" name="price" value={editing ? String(Number(editing.price)) : ""} required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Stock</label>
+            <input type="number" name="stock" value={editing ? editing.stock : 0} class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">URL immagine</label>
+            <input type="url" name="imageUrl" value={editing ? editing.imageUrl : ""} class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Categoria</label>
+            <select name="categoryId" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500">
+              <option value="">— nessuna —</option>
+              {categories.map((c) => <option value={String(c.id)} selected={editing && editing.categoryId === c.id}>{c.name}</option>)}
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Store</label>
+            <select name="storeId" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500">
+              <option value="">— nessuno —</option>
+              {stores.map((s) => <option value={String(s.id)} selected={editing && editing.storeId === s.id}>{s.name}{s.city ? ` (${s.city})` : ""}</option>)}
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <button type="submit" class="w-full rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800">Salva</button>
+          </div>
+        </form>
+      </div>
+
+      {/* Elenco prodotti per store */}
+      {stores.map((s) => {
+        const list = groupedByStore[s.id] ?? [];
+        return (
+          <section class="rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+            <h2 class="mb-4 text-lg font-semibold text-slate-900">{s.name}{s.city ? ` (${s.city})` : ""} <span class="rounded-full bg-slate-100 px-2 py-0.5 text-sm font-medium text-slate-600">{list.length}</span></h2>
+            {list.length === 0 ? (
+              <p class="text-sm text-slate-500">Nessun prodotto.</p>
+            ) : (
+              <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {list.map((p) => (
+                  <div class="flex flex-col rounded-lg border border-slate-200 p-4">
+                    <div class="flex items-start justify-between gap-2">
+                      <h3 class="font-semibold text-slate-900">{p.name}</h3>
+                      {p.stock <= 5 ? <span class="shrink-0 rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-600">{p.stock} pz</span> : <span class="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">stock {p.stock}</span>}
+                    </div>
+                    <p class="mt-1 text-sm text-blue-600 font-medium">{formatPrice(p.price)} €</p>
+                    <p class="mt-0.5 text-xs text-slate-500">{p.category ? p.category.name : "—"} · {p.store ? p.store.name : <span class="text-slate-400">non assegnato</span>}</p>
+                    <div class="mt-4 flex gap-2">
+                      <a href={`/admin/products?edit=${p.id}`} class="rounded-lg bg-slate-100 px-3 py-1.5 text-sm font-semibold text-slate-800 transition hover:bg-slate-200">Modifica</a>
+                      <form method="post" action="/admin/products">
+                        <input type="hidden" name="deleteId" value={String(p.id)} />
+                        <button class="rounded-lg bg-red-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-red-700" type="submit">Elimina</button>
+                      </form>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        );
+      })}
+
+      {/* Categorie */}
+      <div class="rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+        <div class="mb-4 flex items-center justify-between">
+          <h2 class="text-lg font-semibold text-slate-900">🏷️ Categorie prodotti</h2>
+          <button type="button" class="rounded-lg bg-violet-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-violet-700" onclick="openCategoryModal()">Nuova categoria</button>
+        </div>
+        {categories.length === 0 ? (
+          <p class="text-sm text-slate-500">Nessuna categoria.</p>
+        ) : (
+          <div class="grid gap-3 sm:grid-cols-2">
+            {categories.map((c) => (
+              <div class="flex items-center justify-between rounded-lg border border-slate-200 p-3">
+                <div>
+                  <span class="font-medium text-slate-800">{c.name}</span>
+                  <span class="ml-1 text-xs text-slate-400">/{c.slug}</span>
+                </div>
+                <div class="flex gap-2">
+                  <button type="button" class="rounded-lg bg-slate-100 px-3 py-1.5 text-sm font-semibold text-slate-800 transition hover:bg-slate-200" onclick={() => window.editCategory(c.id)}>Modifica</button>
+                  <form method="post" action="/admin/products">
+                    <input type="hidden" name="categoryDeleteId" value={String(c.id)} />
+                    <button class="rounded-lg bg-red-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-red-700" type="submit">Elimina</button>
+                  </form>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  )}
+</div>
+
+{/* Modale categoria (inserimento / modifica) */}
+<div id="categoryModal" class={"fixed inset-0 z-50 items-center justify-center bg-slate-900/50 backdrop-blur-sm" + (categoryModalOpen ? " flex" : " hidden")}>
+  <div class="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl sm:m-4" role="dialog" aria-modal="true">
+    <button type="button" class="absolute right-3 top-3 text-lg text-slate-400 hover:text-slate-600" onclick="closeCategoryModal()">×</button>
+    <h3 class="mb-4 text-lg font-semibold text-slate-900">{editingCategory ? "Modifica categoria" : "Nuova categoria"}</h3>
+    <form method="post" action="/admin/products">
+      <input type="hidden" name="categoryEditId" value={editingCategory ? String(editingCategory.id) : ""} />
+      <label class="block text-sm font-medium text-slate-700 mb-1">Nome</label>
+      <input type="text" id="categoryNameInput" name="categoryName" value={editingCategory ? editingCategory.name : ""} required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500" />
+      <button type="submit" class="mt-4 w-full rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-violet-700">Salva categoria</button>
+    </form>
+  </div>
+</div>
+
+<style>
+  /* Modale: display gestito via class flex/hidden + toggle JS (open/close). */
+</style>
+
+<script>
+  // Helper: getElementById restituisce HTMLElement | null; castiamo a any (guard runtime con `if`).
+  const q = (id: string) => (document as any).getElementById(id) as unknown as any;
+
+  // --- Gestione modale categorie ---
+  window.openCategoryModal = function () {
+    var m = q('categoryModal');
+    if (m) m.classList.remove('hidden'), m.classList.add('flex');
+  };
+  window.closeCategoryModal = function () {
+    var m = q('categoryModal');
+    if (m) { m.classList.remove('flex'), m.classList.add('hidden'); }
+  };
+  window.editCategory = function (id: number) {
+    window.location.href = '/admin/products?editCat=' + id;
+  };
+  // Apri automaticamente la modale se la pagina è aperta per modifica (?editCat=).
+  (function () {
+    if (window.location.search.indexOf('editCat=') !== -1) {
+      window.openCategoryModal();
+    }
+  })();
+</script>

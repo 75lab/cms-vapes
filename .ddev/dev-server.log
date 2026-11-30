@@ -1,0 +1,2189 @@
+
+> dev
+> astro dev --host --port 4321
+
+11:41:14 [@astrojs/node] Enabling sessions with filesystem storage
+11:41:14 [vite] connected.
+11:41:14 [types] Generated 0ms
+11:41:14 [vite] connected.
+ astro  v7.4.12 ready in 154 ms
+┃ Local    http://localhost:4321/
+┃ Network  http://127.51.68.120:4321/
+           http://192.168.1.23:4321/
+           http://192.168.64.1:4321/
+11:41:14 watching for file changes...
+11:41:20 [200] /product/NV24580390 117ms
+11:41:21 [404] /robots.txt 2ms
+11:41:21 [200] /api/public-stores 26ms
+11:41:21 [200] /api/orders 72ms
+11:41:25 [200] /api/products 17ms
+11:41:25 [200] /api/orders 10ms
+11:41:25 [405] POST /api/orders 1ms
+11:41:27 [200] /carrello 17ms
+11:41:27 [404] /robots.txt 0ms
+11:41:28 [200] /api/public-stores 5ms
+11:41:28 [200] /api/orders 12ms
+11:41:28 [200] /api/orders 10ms
+11:41:31 [200] /prodotti 58ms
+11:41:31 [404] /robots.txt 1ms
+11:41:32 [200] /api/public-stores 3ms
+11:41:32 [200] /api/orders 12ms
+11:42:15 Configuration file removed. Restarting...
+11:42:15 [@astrojs/node] Enabling sessions with filesystem storage
+11:42:15 [watch] /src/styles/frontend.css
+11:42:15 [watch] /src/styles/frontend.css
+11:42:15 [watch] /src/styles/frontend.css
+11:42:15 [vite] connected.
+11:42:15 [vite] connected.
+11:42:15 [vite] server restarted.
+11:42:16 [200] /prodotti 67ms
+11:42:16 [404] /robots.txt 2ms
+11:42:17 [200] /api/public-stores 5ms
+11:42:17 [200] /api/orders 24ms
+11:42:21 Configuration file added. Restarting...
+11:42:21 [@astrojs/node] Enabling sessions with filesystem storage
+11:42:21 [vite] changed tsconfig file detected: /Users/kravmac-max/Documents/cms-vape/tsconfig.json - Clearing cache and forcing full-reload to ensure TypeScript is compiled with updated config values.
+11:42:21 [vite] program reload
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] .reference/TEMPLATE/carrello.html
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] .reference/TEMPLATE/index.html
+11:42:21 [watch] .reference/TEMPLATE/prodotti.html
+11:42:21 [watch] .reference/TEMPLATE/product.html
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] src/layouts/Frontend.astro
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [watch] /src/styles/frontend.css
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:21 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:21 [vite] connected.
+11:42:21 [ERROR] ENOENT: no such file or directory, open '/Users/kravmac-max/Documents/cms-vape/src/pages/prodotti.astro'
+  Stack trace:
+    at Object.openSync (node:fs:778:18)
+    [...] See full stack trace in the browser, or rerun with --verbose.
+11:42:21 [vite] connected.
+11:42:21 [vite] server restarted.
+11:42:22 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:22 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:25 [404] /prodotti 12ms
+11:42:25 [404] /robots.txt 0ms
+11:42:27 [404] /prodotti 0ms
+11:42:27 [404] /robots.txt 0ms
+11:42:31 Configuration file removed. Restarting...
+11:42:31 [@astrojs/node] Enabling sessions with filesystem storage
+11:42:31 [vite] connected.
+11:42:31 [ERROR] [router] Failed to update routes via HMR:
+ Error: transport was disconnected, cannot call "fetchModule"
+11:42:31 [vite] connected.
+11:42:31 [vite] server restarted.
+11:42:31 [vite] changed tsconfig file detected: /Users/kravmac-max/Documents/cms-vape/tsconfig.json - Clearing cache and forcing full-reload to ensure TypeScript is compiled with updated config values.
+11:42:31 [vite] program reload
+11:42:31 Configuration file updated. Restarting...
+11:42:31 [@astrojs/node] Enabling sessions with filesystem storage
+11:42:31 [vite] connected.
+11:42:31 [ERROR] Failed to create the dev server app: transport was disconnected, cannot call "fetchModule"
+11:42:31 [vite] connected.
+11:42:31 [vite] server restarted.
+11:42:35 [200] /prodotti 54ms
+11:42:35 [404] /robots.txt 2ms
+11:42:36 [200] /api/orders 24ms
+11:42:36 [200] /api/public-stores 4ms
+11:42:39 [200] /prodotti 38ms
+11:42:39 [404] /robots.txt 1ms
+11:42:40 [200] /api/public-stores 9ms
+11:42:40 [200] /api/orders 21ms
+11:42:42 [200] /product/NV24580390 22ms
+11:42:42 [404] /robots.txt 0ms
+11:42:43 [200] /api/public-stores 12ms
+11:42:43 [200] /api/orders 19ms
+11:42:45 [200] /api/products 12ms
+11:42:45 [200] /api/orders 15ms
+11:42:45 [405] POST /api/orders 1ms
+11:42:47 [200] /carrello 19ms
+11:42:47 [404] /robots.txt 0ms
+11:42:48 [200] /api/public-stores 7ms
+11:42:48 [200] /api/orders 14ms
+11:42:48 [200] /api/orders 7ms
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 Configuration file added. Restarting...
+11:42:56 [@astrojs/node] Enabling sessions with filesystem storage
+11:42:56 [vite] changed tsconfig file detected: /Users/kravmac-max/Documents/cms-vape/tsconfig.json - Clearing cache and forcing full-reload to ensure TypeScript is compiled with updated config values.
+11:42:56 [vite] program reload
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] .reference/TEMPLATE/carrello.html
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] .reference/TEMPLATE/index.html
+11:42:56 [watch] .reference/TEMPLATE/prodotti.html
+11:42:56 [watch] .reference/TEMPLATE/product.html
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] src/layouts/Frontend.astro
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] src/pages/carrello.astro
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [watch] /src/styles/frontend.css
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [watch] src/layouts/Layout.astro
+11:42:56 [watch] src/components/AdminNav.astro
+11:42:56 [watch] src/pages/admin/products.astro
+11:42:56 [watch] src/pages/carrello.astro
+11:42:56 [watch] src/pages/admin/stores.astro
+11:42:56 [watch] src/pages/index.astro
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:42:56 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:42:56 [vite] connected.
+11:42:56 [ERROR] Error: Vite module runner has been closed.
+    at ModuleRunner.getModuleInformation (file:///Users/kravmac-max/Documents/cms-vape/node_modules/.pnpm/vite@8.3.8_@types+node@26.6.6_esbuild@0.28.2_jiti@2.7.0_tsx@4.23.15_yaml@2.9.1/node_modules/vite/dist/node/module-runner.js:1197:26)
+    at ModuleRunner.cachedModule (file:///Users/kravmac-max/Documents/cms-vape/node_modules/.pnpm/vite@8.3.8_@types+node@26.6.6_esbuild@0.28.2_jiti@2.7.0_tsx@4.23.15_yaml@2.9.1/node_modules/vite/dist/node/module-runner.js:1179:18)
+    at request (file:///Users/kravmac-max/Documents/cms-vape/node_modules/.pnpm/vite@8.3.8_@types+node@26.6.6_esbuild@0.28.2_jiti@2.7.0_tsx@4.23.15_yaml@2.9.1/node_modules/vite/dist/node/module-runner.js:1219:94)
+    at dynamicRequest (file:///Users/kravmac-max/Documents/cms-vape/node_modules/.pnpm/vite@8.3.8_@types+node@26.6.6_esbuild@0.28.2_jiti@2.7.0_tsx@4.23.15_yaml@2.9.1/node_modules/vite/dist/node/module-runner.js:1221:122)
+    at Object.headElements (/Users/kravmac-max/Documents/cms-vape/node_modules/.pnpm/astro@7.4.12_@types+node@26.6.6_esbuild@0.28.2_jiti@2.7.0_tsx@4.23.15_yaml@2.9.1/node_modules/astro/dist/vite-plugin-app/environment.js:186:32)
+    at FetchState.createResult (/Users/kravmac-max/Documents/cms-vape/node_modules/.pnpm/astro@7.4.12_@types+node@26.6.6_esbuild@0.28.2_jiti@2.7.0_tsx@4.23.15_yaml@2.9.1/node_modules/astro/dist/core/fetch/fetch-state.js:340:48)
+    at handlePages (/Users/kravmac-max/Documents/cms-vape/node_modules/.pnpm/astro@7.4.12_@types+node@26.6.6_esbuild@0.28.2_jiti@2.7.0_tsx@4.23.15_yaml@2.9.1/node_modules/astro/dist/core/pages/handler.js:50:31)
+    at async callMiddleware (/Users/kravmac-max/Documents/cms-vape/node_modules/.pnpm/astro@7.4.12_@types+node@26.6.6_esbuild@0.28.2_jiti@2.7.0_tsx@4.23.15_yaml@2.9.1/node_modules/astro/dist/core/middleware/callMiddleware.js:51:9)
+    at async handleMiddleware (/Users/kravmac-max/Documents/cms-vape/node_modules/.pnpm/astro@7.4.12_@types+node@26.6.6_esbuild@0.28.2_jiti@2.7.0_tsx@4.23.15_yaml@2.9.1/node_modules/astro/dist/core/middleware/astro-middleware.js:66:14)
+    at async render (/Users/kravmac-max/Documents/cms-vape/node_modules/.pnpm/astro@7.4.12_@types+node@26.6.6_esbuild@0.28.2_jiti@2.7.0_tsx@4.23.15_yaml@2.9.1/node_modules/astro/dist/core/routing/handler.js:189:15)
+11:42:56 [ERROR] Vite module runner has been closed.
+  Stack trace:
+    at /Users/kravmac-max/Documents/cms-vape/node_modules/.pnpm/vite@8.3.8_@types+node@26.6.6_esbuild@0.28.2_jiti@2.7.0_tsx@4.23.15_yaml@2.9.1/node_modules/vite/dist/node/module-runner.js:1197:26
+    [...] See full stack trace in the browser, or rerun with --verbose.
+11:42:56 [vite] connected.
+11:42:56 [vite] server restarted.
+11:42:57 [404] /src/styles/frontend.css 11ms
+11:42:57 [404] /src/styles/frontend.css 0ms
+11:42:57 [404] /src/styles/frontend.css 0ms
+11:42:57 [404] /src/styles/frontend.css 0ms
+11:42:57 [404] /src/styles/frontend.css 0ms
+11:42:57 [404] /src/styles/frontend.css 0ms
+11:42:57 [404] /src/styles/frontend.css 0ms
+11:42:57 [404] /src/styles/frontend.css 0ms
+11:42:57 [ERROR] [CompilerError] Unexpected token (The stacktrace appears to be already rewritten by something else, but was passed to vite.ssrFixStacktrace. This may cause incorrect stacktraces.)
+  Stack trace:
+    at /Users/kravmac-max/Documents/cms-vape/src/pages/carrello.astro:99:2
+    [...] See full stack trace in the browser, or rerun with --verbose.
+11:42:57 [404] /src/styles/frontend.css 0ms
+11:42:57 [404] /robots.txt 0ms
+11:44:11 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:44:11 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:44:22 Configuration file updated. Restarting...
+11:44:22 [@astrojs/node] Enabling sessions with filesystem storage
+11:44:22 [vite] connected.
+11:44:22 [ERROR] [router] Failed to update routes via HMR:
+ Error: transport was disconnected, cannot call "fetchModule"
+11:44:22 [vite] connected.
+11:44:22 [vite] server restarted.
+11:44:23 [200] /carrello 35ms
+11:44:23 [200] /carrello 36ms
+11:44:23 [404] /robots.txt 2ms
+11:44:26 [200] /carrello 14ms
+11:44:26 [404] /robots.txt 0ms
+11:44:29 [200] / 19ms
+11:44:29 [404] /robots.txt 0ms
+11:44:38 [200] / 11ms
+11:44:38 [404] /robots.txt 1ms
+11:44:41 Configuration file updated. Restarting...
+11:44:41 [@astrojs/node] Enabling sessions with filesystem storage
+11:44:41 [watch] /src/layouts/Layout.astro?astro&type=style&index=1&lang.css
+11:44:41 [watch] /src/layouts/Layout.astro?astro&type=style&index=1&lang.css
+11:44:41 [watch] /src/layouts/Layout.astro?astro&type=style&index=1&lang.css
+11:44:41 [watch] /src/layouts/Layout.astro?astro&type=style&index=1&lang.css
+11:44:41 [watch] /src/layouts/Layout.astro?astro&type=style&index=1&lang.css
+11:44:41 [watch] /src/layouts/Layout.astro?astro&type=style&index=1&lang.css
+11:44:41 [watch] /src/layouts/Layout.astro?astro&type=style&index=1&lang.css
+11:44:41 [watch] /src/layouts/Layout.astro?astro&type=style&index=1&lang.css
+11:44:41 [watch] /src/layouts/Layout.astro?astro&type=style&index=1&lang.css
+11:44:41 [watch] /src/layouts/Layout.astro?astro&type=style&index=1&lang.css
+11:44:41 [watch] /src/layouts/Layout.astro?astro&type=style&index=1&lang.css
+11:44:41 [watch] /src/layouts/Layout.astro?astro&type=style&index=1&lang.css
+11:44:41 [watch] /src/layouts/Layout.astro?astro&type=style&index=1&lang.css
+11:44:41 [watch] /src/layouts/Layout.astro?astro&type=style&index=1&lang.css
+11:44:41 [watch] src/layouts/Layout.astro
+11:44:41 [watch] /src/layouts/Layout.astro?astro&type=style&index=1&lang.css
+11:44:41 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:44:41 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:44:41 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:44:41 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:44:41 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:44:41 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:44:41 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:44:41 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:44:41 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:44:41 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:44:41 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:44:41 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:44:41 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:44:41 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:44:41 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:44:41 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:44:41 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:44:41 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:44:41 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:44:41 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:44:41 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:44:41 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:44:41 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:44:41 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:44:41 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:44:41 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:44:41 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:44:41 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:44:41 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:44:41 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:44:41 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:44:41 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:44:41 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:44:41 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:44:41 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:44:41 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:44:41 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:44:41 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:44:41 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:44:41 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:44:41 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:44:41 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:44:41 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+11:44:41 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+11:44:41 [vite] connected.
+11:44:41 [ERROR] [router] Failed to update routes via HMR:
+ Error: transport was disconnected, cannot call "fetchModule"
+11:44:41 [vite] connected.
+11:44:41 [vite] server restarted.
+11:44:42 [200] / 36ms
+11:44:42 [200] / 5ms
+11:44:42 [404] /robots.txt 2ms
+11:44:49 Configuration file removed. Restarting...
+11:44:49 [@astrojs/node] Enabling sessions with filesystem storage
+11:44:49 [watch] /src/layouts/Layout.astro?astro&type=style&index=1&lang.css
+11:44:49 [watch] /src/layouts/Layout.astro?astro&type=style&index=1&lang.css
+11:44:49 [watch] /src/layouts/Layout.astro?astro&type=style&index=1&lang.css
+11:44:49 [vite] connected.
+11:44:49 [ERROR] [router] Failed to update routes via HMR:
+ Error: transport was disconnected, cannot call "fetchModule"
+11:44:49 [vite] connected.
+11:44:49 [vite] server restarted.
+11:44:49 [vite] changed tsconfig file detected: /Users/kravmac-max/Documents/cms-vape/tsconfig.json - Clearing cache and forcing full-reload to ensure TypeScript is compiled with updated config values.
+11:44:49 [vite] program reload
+11:44:49 Configuration file updated. Restarting...
+11:44:49 [@astrojs/node] Enabling sessions with filesystem storage
+11:44:50 [watch] src/layouts/Layout.astro
+11:44:50 [vite] connected.
+11:44:50 [ERROR] Failed to create the dev server app: transport was disconnected, cannot call "fetchModule"
+11:44:50 [vite] connected.
+11:44:50 [vite] server restarted.
+11:44:51 [200] / 42ms
+11:44:51 [404] /robots.txt 3ms
+11:44:52 [200] /api/public-stores 5ms
+11:44:52 [200] /api/orders 65ms
+11:44:54 [200] /carrello 17ms
+11:44:54 [404] /robots.txt 6ms
+11:44:55 [200] /api/public-stores 8ms
+11:44:55 [200] /api/orders 19ms
+11:44:56 [200] /api/orders 10ms
+11:44:58 [200] /prodotti 43ms
+11:44:58 [404] /robots.txt 0ms
+11:44:59 [200] /api/public-stores 8ms
+11:44:59 [200] /api/orders 16ms
+11:45:02 [200] /prodotti 32ms
+11:45:02 [404] /robots.txt 0ms
+11:45:03 [200] /api/public-stores 7ms
+11:45:03 [200] /api/orders 17ms
+11:45:04 [200] /product/NV24580390 27ms
+11:45:05 [404] /robots.txt 0ms
+11:45:06 [200] /api/public-stores 8ms
+11:45:06 [200] /api/orders 17ms
+11:45:08 [200] /api/products 12ms
+11:45:08 [200] /api/orders 11ms
+11:45:08 [405] POST /api/orders 2ms
+11:45:31 [watch] /src/styles/frontend.css
+11:45:31 [watch] src/layouts/Frontend.astro
+11:45:31 [watch] /src/styles/frontend.css
+11:45:31 [watch] src/pages/carrello.astro
+11:45:32 [200] /product/NV24580390 26ms
+11:45:32 [200] /product/NV24580390 26ms
+11:45:32 [404] /robots.txt 16ms
+11:45:32 [watch] /src/styles/frontend.css
+11:45:32 [watch] src/pages/carrello.astro
+11:45:32 [200] /api/public-stores 6ms
+11:45:33 [200] /product/NV24580390 22ms
+11:45:33 [404] /robots.txt 2ms
+11:45:34 [200] /api/public-stores 15ms
+11:45:36 [200] /api/products 15ms
+11:45:37 [200] /api/orders 18ms
+11:45:37 [405] POST /api/orders 2ms
+11:45:43 [watch] /src/styles/frontend.css
+11:45:43 [watch] src/pages/api/orders/[orderId].astro
+11:45:43 [watch] src/pages/carrello.astro
+11:45:43 [watch] src/layouts/Frontend.astro
+11:45:43 [watch] /src/styles/frontend.css
+11:45:43 [watch] src/pages/carrello.astro
+11:45:44 [200] /product/NV24580390 17ms
+11:45:44 [404] /robots.txt 2ms
+11:45:44 [200] /api/public-stores 8ms
+11:45:45 [200] /api/orders 15ms
+11:45:45 [200] /product/NV24580390 9ms
+11:45:46 [404] /robots.txt 0ms
+11:45:47 [200] /api/public-stores 6ms
+11:45:47 [200] /api/orders 14ms
+11:46:15 [watch] src/pages/carrello.astro
+11:46:15 [watch] /src/styles/frontend.css
+11:46:15 [200] /product/NV24580390 19ms
+11:46:15 [404] /robots.txt 2ms
+11:46:16 [200] /api/public-stores 4ms
+11:46:16 [200] /api/orders 11ms
+11:46:16 [watch] src/pages/carrello.astro
+11:46:17 [200] /product/NV24580390 24ms
+11:46:18 [404] /robots.txt 4ms
+11:46:19 [200] /api/orders 19ms
+11:46:19 [200] /api/public-stores 5ms
+11:46:20 [200] /api/products 11ms
+11:46:21 [200] /api/orders 18ms
+11:46:21 [405] POST /api/orders 1ms
+11:47:19 [watch] src/pages/carrello.astro
+11:47:19 [200] /product/NV24580390 18ms
+11:47:19 [404] /robots.txt 1ms
+11:47:19 [watch] src/pages/carrello.astro
+11:47:20 [200] /api/public-stores 12ms
+11:47:20 [200] /api/orders 17ms
+11:47:20 [200] /product/NV24580390 25ms
+11:47:22 [404] /robots.txt 2ms
+11:47:22 [200] /api/public-stores 4ms
+11:47:22 [200] /api/orders 12ms
+11:47:27 [200] /api/products 12ms
+11:47:27 [200] /api/orders 6ms
+11:47:27 [405] POST /api/orders 1ms
+11:58:25 [watch] /src/styles/frontend.css
+11:58:27 [200] /product/NV24580390 270ms
+11:58:28 [404] /robots.txt 2ms
+11:58:29 [200] /api/public-stores 64ms
+11:58:29 [200] /api/orders 2ms
+11:58:38 [200] /api/products 108ms
+11:58:38 [200] /api/orders 6ms
+11:58:39 [201] POST /api/orders 42ms
+11:58:41 [200] /carrello 45ms
+11:58:41 [404] /robots.txt 2ms
+11:58:42 [200] /api/orders 1ms
+11:58:42 [200] /api/public-stores 15ms
+11:58:42 [200] /api/orders 1ms
+11:58:44 [watch] /src/styles/frontend.css
+11:58:46 [200] /carrello 59ms
+11:58:47 [404] /robots.txt 2ms
+11:58:47 [200] /api/public-stores 32ms
+11:58:47 [200] /api/orders 49ms
+11:58:47 [200] /api/orders 15ms
+11:58:54 [201] PUT /api/orders/8 12ms
+11:59:08 [watch] /src/styles/frontend.css
+11:59:08 [watch] /src/styles/frontend.css
+11:59:09 [200] /prodotti 178ms
+11:59:09 [404] /robots.txt 0ms
+11:59:10 [200] /api/public-stores 11ms
+11:59:10 [200] /api/orders 20ms
+11:59:15 [200] /prodotti 415ms
+11:59:16 [404] /robots.txt 50ms
+11:59:19 [200] /api/public-stores 73ms
+11:59:19 [200] /api/orders 164ms
+11:59:22 [200] /product/6I190PN7SP 87ms
+11:59:22 [404] /robots.txt 13ms
+11:59:24 [200] /api/public-stores 16ms
+11:59:24 [200] /api/orders 41ms
+11:59:26 [200] /api/products 35ms
+11:59:26 [200] /api/orders 24ms
+11:59:26 [201] PUT /api/orders/8 7ms
+11:59:28 [200] /carrello 43ms
+11:59:28 [404] /robots.txt 18ms
+11:59:30 [200] /api/public-stores 61ms
+11:59:30 [200] /api/orders 147ms
+11:59:30 [200] /api/orders 27ms
+11:59:45 [200] /carrello 16ms
+11:59:45 [404] /robots.txt 0ms
+11:59:46 [200] /api/public-stores 10ms
+11:59:46 [200] /api/orders 18ms
+11:59:46 [200] /api/orders 26ms
+11:59:54 [200] /prodotti 77ms
+11:59:54 [404] /robots.txt 0ms
+11:59:55 [200] /api/public-stores 7ms
+11:59:55 [200] /api/orders 15ms
+11:59:58 [200] /prodotti 57ms
+11:59:58 [404] /robots.txt 0ms
+11:59:59 [200] /api/public-stores 8ms
+11:59:59 [200] /api/orders 20ms
+12:00:02 [200] /product/GEBJ21P4L4 26ms
+12:00:02 [404] /robots.txt 1ms
+12:00:03 [200] /api/public-stores 9ms
+12:00:03 [200] /api/orders 19ms
+12:00:05 [200] /prodotti 46ms
+12:00:05 [404] /robots.txt 0ms
+12:00:06 [200] /api/public-stores 10ms
+12:00:06 [200] /api/orders 22ms
+12:00:08 [200] /product/8YW3TUC201 18ms
+12:00:09 [404] /robots.txt 1ms
+12:00:10 [200] /api/public-stores 10ms
+12:00:10 [200] /api/orders 26ms
+12:00:12 [200] /api/products 10ms
+12:00:12 [200] /api/orders 13ms
+12:00:12 [201] PUT /api/orders/8 4ms
+12:00:13 [200] /carrello 11ms
+12:00:13 [404] /robots.txt 1ms
+12:00:14 [200] /api/public-stores 8ms
+12:00:14 [200] /api/orders 17ms
+12:00:14 [200] /api/orders 14ms
+12:01:46 [watch] /src/styles/frontend.css
+12:01:52 [200] /carrello 283ms
+12:01:54 [404] /robots.txt 7ms
+12:02:04 [200] /api/public-stores 100ms
+12:02:04 [200] /api/orders 175ms
+12:02:05 [200] /api/orders 43ms
+12:02:12 [watch] /src/styles/frontend.css
+12:02:12 [watch] /src/styles/frontend.css
+12:03:01 [200] /prodotti 94ms
+12:03:01 [404] /robots.txt 0ms
+12:03:02 [200] /api/public-stores 15ms
+12:03:02 [200] /api/orders 22ms
+12:03:04 [200] /prodotti 35ms
+12:03:04 [404] /robots.txt 0ms
+12:03:05 [200] /api/public-stores 5ms
+12:03:05 [200] /api/orders 21ms
+12:03:08 [200] /product/L668JREJUN 15ms
+12:03:08 [404] /robots.txt 1ms
+12:03:09 [200] /api/public-stores 11ms
+12:03:09 [200] /api/orders 13ms
+12:03:10 [200] /api/products 13ms
+12:03:11 [200] /api/orders 24ms
+12:03:11 [201] PUT /api/orders/8 2ms
+12:03:12 [200] /carrello 11ms
+12:03:12 [404] /robots.txt 1ms
+12:03:13 [200] /api/public-stores 10ms
+12:03:13 [200] /api/orders 20ms
+12:03:13 [200] /api/orders 9ms
+12:03:17 [201] PUT /api/orders/8 1ms
+12:03:28 [200] /carrello 11ms
+12:03:28 [404] /robots.txt 1ms
+12:03:29 [200] /api/public-stores 5ms
+12:03:29 [200] /api/orders 19ms
+12:03:29 [200] /api/orders 7ms
+12:05:44 [watch] /src/styles/frontend.css
+12:05:52 [200] /carrello 173ms
+12:06:03 [watch] /src/styles/frontend.css
+12:06:03 [watch] /src/styles/frontend.css
+12:06:38 [200] /api/public-stores 40ms
+12:06:38 [200] /api/orders 77ms
+12:06:38 [200] /api/orders 10ms
+12:07:32 [200] /carrello 19ms
+12:07:32 [404] /robots.txt 1ms
+12:07:33 [200] /api/public-stores 15ms
+12:07:33 [200] /api/orders 28ms
+12:07:33 [200] /api/orders 15ms
+12:07:35 [200] /prodotti 124ms
+12:07:35 [404] /robots.txt 1ms
+12:07:36 [200] /api/public-stores 12ms
+12:07:36 [200] /api/orders 25ms
+12:07:44 [200] /prodotti 92ms
+12:07:44 [404] /robots.txt 1ms
+12:07:45 [200] /api/orders 21ms
+12:07:45 [200] /product/NV24580390 13ms
+12:07:45 [404] /robots.txt 2ms
+12:07:46 [200] /api/public-stores 9ms
+12:07:46 [200] /api/orders 13ms
+12:07:49 [200] /api/products 32ms
+12:07:49 [200] /api/orders 11ms
+12:07:49 [201] PUT /api/orders/8 2ms
+12:07:53 [404] /robots.txt 2ms
+12:07:56 [200] /product/8YW3TUC201 45ms
+12:07:57 [404] /robots.txt 4ms
+12:07:58 [200] /api/public-stores 14ms
+12:07:58 [200] /api/orders 35ms
+12:08:01 [200] /api/products 20ms
+12:08:01 [200] /api/orders 14ms
+12:08:01 [201] PUT /api/orders/8 2ms
+12:08:06 [200] /carrello 20ms
+12:08:06 [404] /robots.txt 2ms
+12:08:08 [200] /api/public-stores 8ms
+12:08:08 [200] /api/orders 24ms
+12:08:08 [200] /api/orders 13ms
+12:08:10 [201] PUT /api/orders/8 1ms
+12:08:10 [ERROR] [UnhandledRejection] Astro detected an unhandled rejection. Here's the stack trace:
+PrismaClientKnownRequestError: 
+Invalid `prisma.$executeRawUnsafe()` invocation:
+
+
+Raw query failed. Code: `1064`. Message: `You have an error in your SQL syntax; check the manual that corresponds to your MariaDB server version for the right syntax to use near 'UPDATE OrderItem SET quantity = 3, price = 4.5 WHERE orderId = 8 AND productI...' at line 1`
+    at vn.handleRequestError (/Users/kravmac-max/Documents/cms-vape/node_modules/.pnpm/@prisma+client@7.10.1_prisma@7.10.1_@types+node@26.6.6_@types+react@19.3.0_magicast@0.5_ecde137926c14ad3acd0c0494f7b1f5d/node_modules/@prisma/client/src/runtime/RequestHandler.ts:238:13)
+    at vn.handleAndLogRequestError (/Users/kravmac-max/Documents/cms-vape/node_modules/.pnpm/@prisma+client@7.10.1_prisma@7.10.1_@types+node@26.6.6_@types+react@19.3.0_magicast@0.5_ecde137926c14ad3acd0c0494f7b1f5d/node_modules/@prisma/client/src/runtime/RequestHandler.ts:184:12)
+    at vn.request (/Users/kravmac-max/Documents/cms-vape/node_modules/.pnpm/@prisma+client@7.10.1_prisma@7.10.1_@types+node@26.6.6_@types+react@19.3.0_magicast@0.5_ecde137926c14ad3acd0c0494f7b1f5d/node_modules/@prisma/client/src/runtime/RequestHandler.ts:153:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async a (/Users/kravmac-max/Documents/cms-vape/node_modules/.pnpm/@prisma+client@7.10.1_prisma@7.10.1_@types+node@26.6.6_@types+react@19.3.0_magicast@0.5_ecde137926c14ad3acd0c0494f7b1f5d/node_modules/@prisma/client/src/runtime/getPrismaClient.ts:1012:24)
+    at async updateOrder (/Users/kravmac-max/Documents/cms-vape/src/server/api/orders.ts:154:5)
+  Hint:
+    Make sure your promises all have an `await` or a `.catch()` handler.
+  Error reference:
+    https://docs.astro.build/en/reference/errors/unhandled-rejection/
+  Stack trace:
+    at /Users/kravmac-max/Documents/cms-vape/node_modules/.pnpm/@prisma+client@7.10.1_prisma@7.10.1_@types+node@26.6.6_@types+react@19.3.0_magicast@0.5_ecde137926c14ad3acd0c0494f7b1f5d/node_modules/@prisma/client/src/runtime/RequestHandler.ts:238:13
+    [...] See full stack trace in the browser, or rerun with --verbose.
+12:09:23 [watch] /src/styles/frontend.css
+12:09:26 [200] /carrello 153ms
+12:09:28 [404] /robots.txt 6ms
+12:09:30 [200] /api/public-stores 39ms
+12:09:30 [200] /api/orders 64ms
+12:09:30 [200] /api/orders 25ms
+12:09:39 [201] PUT /api/orders/8 65ms
+12:09:50 [200] /carrello 249ms
+12:09:50 [404] /robots.txt 8ms
+12:09:52 [200] /api/public-stores 25ms
+12:09:52 [200] /api/orders 49ms
+12:09:52 [200] /api/orders 19ms
+12:10:06 [watch] /src/styles/frontend.css
+12:10:06 [watch] /src/styles/frontend.css
+12:15:46 [201] PUT /api/orders/8 33ms
+12:15:48 [201] PUT /api/orders/8 2ms
+12:15:49 [201] PUT /api/orders/8 2ms
+12:15:51 [200] /carrello 11ms
+12:15:51 [404] /robots.txt 0ms
+12:15:52 [200] /api/public-stores 16ms
+12:15:52 [200] /api/orders 17ms
+12:15:52 [200] /api/orders 15ms
+14:24:55 [watch] src/pages/api/orders/[orderId].astro
+14:24:55 [watch] /src/styles/frontend.css
+14:24:55 [watch] /src/styles/frontend.css
+14:24:55 [200] /carrello 14ms
+14:24:55 [404] /robots.txt 1ms
+14:24:56 [200] /api/public-stores 18ms
+14:24:56 [200] /api/orders 27ms
+14:24:56 [200] /api/orders 13ms
+14:25:09 [200] /carrello 9ms
+14:25:09 [404] /robots.txt 1ms
+14:25:10 [200] /api/public-stores 13ms
+14:25:10 [200] /api/orders 22ms
+14:25:10 [200] /api/orders 8ms
+14:25:13 [200] PUT /api/orders/8 22ms
+14:25:16 [200] PUT /api/orders/8 17ms
+14:25:17 [200] /carrello 5ms
+14:25:17 [404] /robots.txt 0ms
+14:25:17 [200] /api/public-stores 5ms
+14:25:17 [200] /api/orders 13ms
+14:25:18 [200] /api/orders 9ms
+14:25:24 [200] PUT /api/orders/8 22ms
+14:25:25 [200] PUT /api/orders/8 25ms
+14:25:26 [200] /carrello 9ms
+14:25:26 [404] /robots.txt 0ms
+14:25:27 [200] /api/public-stores 6ms
+14:25:27 [200] /api/orders 12ms
+14:25:27 [200] /api/orders 7ms
+14:25:40 [200] /carrello 10ms
+14:25:40 [404] /robots.txt 0ms
+14:25:41 [200] /api/public-stores 23ms
+14:25:41 [200] /api/orders 31ms
+14:25:41 [200] /api/orders 9ms
+14:26:06 Configuration file added. Restarting...
+14:26:06 [@astrojs/node] Enabling sessions with filesystem storage
+14:26:06 [vite] changed tsconfig file detected: /Users/kravmac-max/Documents/cms-vape/tsconfig.json - Clearing cache and forcing full-reload to ensure TypeScript is compiled with updated config values.
+14:26:06 [vite] program reload
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] src/pages/carrello.astro
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] .reference/TEMPLATE/carrello.html
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] .reference/TEMPLATE/index.html
+14:26:06 [watch] .reference/TEMPLATE/prodotti.html
+14:26:06 [watch] .reference/TEMPLATE/product.html
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] src/layouts/Frontend.astro
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [watch] /src/styles/frontend.css
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [WARN] [router] The route "/product/[id]" is defined in both "src/pages/product/[id].astro" and "src/pages/product/[slug].astro" using SSR mode. A dynamic SSR route cannot be defined more than once.
+14:26:06 [WARN] [router] A collision will result in a hard error in following versions of Astro.
+14:26:06 [vite] connected.
+14:26:06 [ERROR] Vite module runner has been closed.
+  Stack trace:
+    at /Users/kravmac-max/Documents/cms-vape/node_modules/.pnpm/vite@8.3.8_@types+node@26.6.6_esbuild@0.28.2_jiti@2.7.0_tsx@4.23.15_yaml@2.9.1/node_modules/vite/dist/node/module-runner.js:1197:26
+    [...] See full stack trace in the browser, or rerun with --verbose.
+14:26:06 [vite] connected.
+14:26:06 [vite] server restarted.
+14:26:15 [ERROR] [CompilerError] Unexpected token (The stacktrace appears to be already rewritten by something else, but was passed to vite.ssrFixStacktrace. This may cause incorrect stacktraces.)
+  Stack trace:
+    at /Users/kravmac-max/Documents/cms-vape/src/pages/carrello.astro:99:2
+    [...] See full stack trace in the browser, or rerun with --verbose.
+14:26:15 [404] /robots.txt 23ms
+14:26:20 [vite] changed tsconfig file detected: /Users/kravmac-max/Documents/cms-vape/tsconfig.json - Clearing cache and forcing full-reload to ensure TypeScript is compiled with updated config values.
+14:26:20 [vite] program reload
+14:26:20 Configuration file updated. Restarting...
+14:26:20 [@astrojs/node] Enabling sessions with filesystem storage
+14:26:20 [watch] .reference/TEMPLATE/carrello.html
+14:26:20 [watch] .reference/TEMPLATE/index.html
+14:26:20 [watch] .reference/TEMPLATE/prodotti.html
+14:26:20 [watch] .reference/TEMPLATE/product.html
+14:26:20 [vite] connected.
+14:26:20 [ERROR] Vite module runner has been closed.
+  Stack trace:
+    at /Users/kravmac-max/Documents/cms-vape/node_modules/.pnpm/vite@8.3.8_@types+node@26.6.6_esbuild@0.28.2_jiti@2.7.0_tsx@4.23.15_yaml@2.9.1/node_modules/vite/dist/node/module-runner.js:1197:26
+    [...] See full stack trace in the browser, or rerun with --verbose.
+14:26:20 [vite] connected.
+14:26:20 [vite] server restarted.
+14:26:22 [200] /carrello 57ms
+14:26:22 [404] /robots.txt 6ms
+14:26:23 [200] /api/public-stores 4ms
+14:26:23 [200] /api/orders 29ms
+14:26:24 [200] /api/orders 9ms
+14:28:54 [200] PUT /api/orders/8 248ms
+14:28:54 [200] PUT /api/orders/8 53ms
+14:29:14 [watch] /src/styles/frontend.css
+14:29:16 [watch] /src/styles/frontend.css
+14:29:16 [200] /carrello 69ms
+14:29:17 [404] /robots.txt 13ms
+14:29:19 [200] /api/public-stores 19ms
+14:29:19 [200] /api/orders 34ms
+14:29:19 [200] /carrello 5ms
+14:29:20 [404] /robots.txt 2ms
+14:29:22 [200] /api/public-stores 53ms
+14:29:22 [200] /api/orders 129ms
+14:29:23 [200] /api/orders 78ms
+14:29:28 [200] PUT /api/orders/8 141ms
+14:29:33 [watch] /src/styles/frontend.css
+14:29:33 [watch] /src/styles/frontend.css
+14:29:33 [200] /carrello 19ms
+14:29:34 [404] /robots.txt 1ms
+14:29:35 [200] /api/public-stores 16ms
+14:29:35 [200] /api/orders 27ms
+14:29:35 [200] /api/orders 13ms
+14:31:07 [200] /carrello 35ms
+14:31:07 [404] /robots.txt 1ms
+14:31:08 [200] /api/public-stores 7ms
+14:31:08 [200] /api/orders 19ms
+14:31:08 [200] /api/orders 9ms
+14:33:02 [watch] src/pages/carrello.astro
+14:33:02 [watch] src/pages/carrello.astro
+14:33:03 [watch] src/pages/carrello.astro
+14:33:04 [200] /carrello 288ms
+14:33:05 [404] /robots.txt 5ms
+14:33:07 [200] /api/public-stores 31ms
+14:33:07 [200] /api/orders 52ms
+14:33:07 [200] /carrello 8ms
+14:33:07 [404] /robots.txt 1ms
+14:33:08 [200] /api/public-stores 11ms
+14:33:08 [200] /api/orders 23ms
+14:33:09 [200] /api/orders 32ms
+14:33:17 [200] PUT /api/orders/8 374ms
+14:33:25 [200] /carrello 30ms
+14:33:25 [404] /robots.txt 3ms
+14:33:27 [200] /api/public-stores 17ms
+14:33:27 [200] /api/orders 34ms
+14:33:27 [200] /api/orders 12ms
+14:33:35 [200] /prodotti 212ms
+14:33:36 [404] /robots.txt 2ms
+14:33:37 [200] /api/public-stores 10ms
+14:33:37 [200] /api/orders 50ms
+14:33:41 [200] /prodotti 126ms
+14:33:41 [404] /robots.txt 2ms
+14:33:42 [200] /api/public-stores 20ms
+14:33:42 [200] /api/orders 39ms
+14:33:44 [200] /product/NV24580390 148ms
+14:33:45 [404] /robots.txt 4ms
+14:33:46 [200] /api/public-stores 46ms
+14:33:46 [200] /api/orders 59ms
+14:33:48 [watch] /src/styles/frontend.css
+14:33:49 [200] /product/NV24580390 93ms
+14:33:49 [404] /robots.txt 1ms
+14:33:51 [watch] /src/styles/frontend.css
+14:33:52 [200] /api/public-stores 132ms
+14:33:52 [200] /api/orders 206ms
+14:33:53 [200] /product/NV24580390 80ms
+14:33:53 [404] /robots.txt 0ms
+14:33:54 [200] /api/public-stores 26ms
+14:33:54 [200] /api/orders 40ms
+14:33:56 [200] /api/products 44ms
+14:33:57 [200] /api/orders 22ms
+14:33:57 [200] PUT /api/orders/8 53ms
+14:33:59 [200] /carrello 25ms
+14:33:59 [404] /robots.txt 0ms
+14:34:00 [200] /api/public-stores 24ms
+14:34:00 [200] /api/orders 63ms
+14:34:00 [200] /api/orders 28ms
+14:34:12 [watch] /src/styles/frontend.css
+14:34:12 [watch] /src/styles/frontend.css
+14:34:49 [200] /carrello 25ms
+14:34:49 [404] /robots.txt 1ms
+14:34:51 [200] /api/public-stores 8ms
+14:34:51 [200] /api/orders 18ms
+14:34:51 [200] /api/orders 11ms
+14:34:54 [200] PUT /api/orders/8 35ms
+14:36:08 [watch] /src/styles/frontend.css
+14:36:09 [200] /carrello 106ms
+14:36:09 [404] /robots.txt 8ms
+14:36:10 [watch] /src/styles/frontend.css
+14:36:12 [200] /api/public-stores 53ms
+14:36:12 [200] /api/orders 141ms
+14:36:12 [200] /carrello 7ms
+14:36:13 [404] /robots.txt 0ms
+14:36:15 [200] /api/public-stores 153ms
+14:36:15 [200] /api/orders 209ms
+14:36:15 [200] /api/orders 94ms
+14:36:25 [watch] /src/styles/frontend.css
+14:36:25 [watch] /src/styles/frontend.css
+14:36:42 [200] /carrello 20ms
+14:36:42 [404] /robots.txt 0ms
+14:36:43 [200] /api/public-stores 13ms
+14:36:43 [200] /api/orders 65ms
+14:36:43 [200] /api/orders 66ms
+14:37:19 [200] /carrello 24ms
+14:37:20 [404] /robots.txt 2ms
+14:37:21 [200] /api/public-stores 17ms
+14:37:21 [200] /api/orders 38ms
+14:37:21 [200] /api/orders 39ms
+14:41:55 [watch] src/pages/carrello.astro
+14:41:55 [watch] src/pages/carrello.astro
+14:41:56 [watch] src/pages/carrello.astro
+14:41:56 [200] /carrello 166ms
+14:41:57 [404] /robots.txt 19ms
+14:42:01 [200] /api/public-stores 399ms
+14:42:01 [200] /api/orders 867ms
+14:42:03 [200] /carrello 513ms
+14:42:05 [404] /robots.txt 2ms
+14:42:15 [200] /api/public-stores 85ms
+14:42:16 [200] /api/orders 272ms
+14:42:16 [200] /api/orders 38ms
+14:42:38 [watch] /src/styles/frontend.css
+14:42:43 [200] /carrello 2041ms
+14:42:44 [404] /robots.txt 29ms
+14:42:46 [200] /api/public-stores 37ms
+14:42:46 [200] /api/orders 88ms
+14:42:47 [200] /api/orders 97ms
+14:43:28 [watch] /src/styles/frontend.css
+14:43:28 [watch] /src/styles/frontend.css
+14:44:21 [200] /carrello 55ms
+14:44:22 [404] /robots.txt 2ms
+14:44:26 [200] /api/public-stores 15ms
+14:44:26 [200] /api/orders 32ms
+14:44:26 [200] /api/orders 9ms
+14:44:40 [200] /carrello 19ms
+14:44:40 [404] /robots.txt 3ms
+14:44:41 [200] /api/public-stores 14ms
+14:44:42 [200] /api/orders 25ms
+14:44:42 [200] /api/orders 9ms
+14:44:44 [200] /prodotti 120ms
+14:44:44 [404] /robots.txt 1ms
+14:44:45 [200] /api/public-stores 4ms
+14:44:45 [200] /api/orders 15ms
+14:44:47 [200] /prodotti 42ms
+14:44:47 [404] /robots.txt 1ms
+14:44:48 [200] /api/public-stores 6ms
+14:44:48 [200] /api/orders 19ms
+14:44:49 [200] /product/NV24580390 35ms
+14:44:50 [404] /robots.txt 1ms
+14:44:51 [200] /api/public-stores 9ms
+14:44:51 [200] /api/orders 14ms
+14:44:53 [200] /api/products 21ms
+14:44:53 [200] /api/orders 9ms
+14:44:53 [405] POST /api/orders 2ms
+14:45:02 [200] /api/products 56ms
+14:45:02 [200] /api/orders 11ms
+14:45:02 [405] POST /api/orders 1ms
+14:47:01 [watch] /src/styles/frontend.css
+14:47:01 [watch] /src/styles/frontend.css
+14:47:04 [200] /product/NV24580390 284ms
+14:47:05 [404] /robots.txt 4ms
+14:47:06 [200] /api/orders 47ms
+14:47:07 [200] /api/public-stores 32ms
+14:47:25 [watch] /src/styles/frontend.css
+14:47:25 [watch] /src/styles/frontend.css
+14:49:14 [200] /api/products 70ms
+14:49:15 [200] /api/orders 16ms
+14:49:15 [201] POST /api/orders 22ms
+14:49:16 [200] /carrello 9ms
+14:49:16 [404] /robots.txt 0ms
+14:49:18 [200] /api/public-stores 9ms
+14:49:18 [200] /api/orders 17ms
+14:49:18 [200] /api/orders 11ms
+14:49:21 [200] PUT /api/orders/9 26ms
+14:49:31 [200] PUT /api/orders/9 34ms
+14:49:39 [200] PUT /api/orders/9 36ms
+14:49:53 [200] /carrello 17ms
+14:49:53 [404] /robots.txt 1ms
+14:49:54 [200] /api/public-stores 6ms
+14:49:54 [200] /api/orders 20ms
+14:49:54 [200] /api/orders 11ms
+14:49:58 [200] /prodotti 50ms
+14:49:58 [404] /robots.txt 1ms
+14:49:59 [200] /api/public-stores 12ms
+14:49:59 [200] /api/orders 25ms
+14:50:01 [200] /product/W7L35RGDT7 20ms
+14:50:01 [404] /robots.txt 0ms
+14:50:01 [200] /api/public-stores 3ms
+14:50:01 [200] /api/orders 9ms
+14:50:05 [404] /robots.txt 5ms
+14:50:08 [200] /prodotti 61ms
+14:50:09 [404] /robots.txt 2ms
+14:50:10 [200] /api/public-stores 12ms
+14:50:10 [200] /api/orders 25ms
+14:50:11 [200] /product/8YW3TUC201 15ms
+14:50:12 [404] /robots.txt 5ms
+14:50:13 [200] /api/public-stores 33ms
+14:50:13 [200] /api/orders 57ms
+14:50:15 [200] /api/products 25ms
+14:50:16 [200] /api/orders 18ms
+14:50:16 [201] POST /api/orders 15ms
+14:50:17 [200] /carrello 13ms
+14:50:17 [404] /robots.txt 1ms
+14:50:19 [200] /api/public-stores 15ms
+14:50:19 [200] /api/orders 36ms
+14:50:19 [200] /api/orders 14ms
+14:54:31 Configuration file added. Restarting...
+14:54:32 [@astrojs/node] Enabling sessions with filesystem storage
+14:54:32 [vite] changed tsconfig file detected: /Users/kravmac-max/Documents/cms-vape/tsconfig.json - Clearing cache and forcing full-reload to ensure TypeScript is compiled with updated config values.
+14:54:33 [vite] program reload
+14:54:34 [vite] changed tsconfig file detected: /Users/kravmac-max/Documents/cms-vape/tsconfig.json - Clearing cache and forcing full-reload to ensure TypeScript is compiled with updated config values.
+14:54:34 [watch] /src/styles/frontend.css
+14:54:34 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] src/pages/carrello.astro
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] .reference/TEMPLATE/carrello.html
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] .reference/TEMPLATE/index.html
+14:54:35 [watch] .reference/TEMPLATE/prodotti.html
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] .reference/TEMPLATE/product.html
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] src/layouts/Frontend.astro
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] /src/styles/frontend.css
+14:54:35 [watch] .astro/types.d.ts
+14:54:35 [watch] README.md
+14:54:35 [watch] prisma/schema.prisma
+14:54:35 [watch] src/components/AdminNav.astro
+14:54:35 [watch] src/layouts/Layout.astro
+14:54:35 [watch] src/pages/admin/customers.astro
+14:54:35 [watch] src/pages/admin/index.astro
+14:54:35 [watch] src/pages/admin/products.astro
+14:54:35 [watch] src/pages/admin/stores.astro
+14:54:35 [watch] src/pages/admin/users.astro
+14:54:35 [watch] src/pages/carrello.astro
+14:54:35 [watch] src/pages/index.astro
+14:54:35 [watch] src/pages/login.astro
+14:54:35 [watch] src/pages/profilo.astro
+14:54:35 [watch] src/pages/register.astro
+14:54:35 [watch] src/pages/register/thanks.astro
+14:54:35 [watch] src/server/api/dashboard.ts
+14:54:35 [watch] src/server/api/handlers.ts
+14:54:35 [watch] src/server/api/orders.ts
+14:54:35 [watch] src/server/api/products.ts
+14:54:35 [watch] src/server/api/stores.ts
+14:54:35 [watch] src/server/auth.ts
+14:54:35 [watch] src/server/db.ts
+14:54:35 [watch] tsconfig.json
+14:54:38 [vite] connected.
+14:54:38 [vite] connected.
+14:54:38 [vite] server restarted.
+14:55:11 [vite] changed tsconfig file detected: /Users/kravmac-max/Documents/cms-vape/tsconfig.json - Clearing cache and forcing full-reload to ensure TypeScript is compiled with updated config values.
+14:55:11 [vite] program reload
+14:55:11 Configuration file updated. Restarting...
+14:55:11 [@astrojs/node] Enabling sessions with filesystem storage
+14:55:11 [vite] changed tsconfig file detected: /Users/kravmac-max/Documents/cms-vape/tsconfig.json - Clearing cache and forcing full-reload to ensure TypeScript is compiled with updated config values.
+14:55:11 [watch] .reference/TEMPLATE/carrello.html
+14:55:11 [watch] .reference/TEMPLATE/index.html
+14:55:11 [watch] .reference/TEMPLATE/prodotti.html
+14:55:11 [watch] .reference/TEMPLATE/product.html
+14:55:13 [vite] connected.
+14:55:14 [vite] connected.
+14:55:14 [vite] server restarted.
+14:59:54 [200] /carrello 173ms
+15:00:30 [200] /api/orders 108ms
+15:00:30 [200] /api/public-stores 14ms
+15:00:30 [200] /api/orders 8ms
+15:01:43 [200] /carrello 54ms
+15:01:44 [404] /robots.txt 3ms
+15:01:45 [200] /api/public-stores 20ms
+15:01:45 [200] /api/orders 42ms
+15:01:45 [200] /api/orders 14ms
+15:01:49 [200] PUT /api/orders/10 39ms
+15:01:56 [200] /prodotti 87ms
+15:01:56 [404] /robots.txt 1ms
+15:01:57 [200] /api/public-stores 13ms
+15:01:57 [200] /api/orders 26ms
+15:07:08 [watch] /src/styles/frontend.css
+15:07:50 [watch] /src/styles/frontend.css
+15:07:50 [watch] /src/styles/frontend.css
+15:08:51 [200] /product/B0C9563125 187ms
+15:08:51 [404] /robots.txt 1ms
+15:08:52 [200] /api/public-stores 16ms
+15:08:52 [200] /api/orders 34ms
+15:08:55 [200] /prodotti 55ms
+15:08:55 [404] /robots.txt 0ms
+15:08:56 [200] /api/public-stores 11ms
+15:08:56 [200] /api/orders 30ms
+15:08:58 [200] /prodotti 115ms
+15:08:58 [404] /robots.txt 1ms
+15:08:59 [200] /api/public-stores 9ms
+15:08:59 [200] /api/orders 19ms
+15:09:01 [200] /product/NV24580390 14ms
+15:09:02 [404] /robots.txt 1ms
+15:09:03 [200] /api/public-stores 17ms
+15:09:03 [200] /api/orders 30ms
+15:09:05 [200] /api/products 27ms
+15:09:05 [200] /api/orders 23ms
+15:09:05 [201] POST /api/orders 15ms
+15:09:06 [200] /api/orders 21ms
+15:09:11 [200] /carrello 19ms
+15:09:11 [404] /robots.txt 1ms
+15:09:12 [200] /api/public-stores 10ms
+15:09:12 [200] /api/orders 25ms
+15:09:12 [200] /api/orders 27ms
+15:09:14 [200] PUT /api/orders/11 41ms
+15:11:13 [watch] src/pages/carrello.astro
+15:11:13 [watch] src/pages/carrello.astro
+15:11:13 [watch] src/pages/carrello.astro
+15:11:19 [200] /carrello 189ms
+15:11:19 [404] /robots.txt 3ms
+15:11:33 [200] /api/public-stores 663ms
+15:11:33 [200] /api/orders 1163ms
+15:11:35 [200] /api/orders 343ms
+15:11:49 [watch] src/pages/carrello.astro
+15:11:50 [watch] src/pages/carrello.astro
+15:11:55 [200] /carrello 697ms
+15:11:55 [200] PUT /api/orders/11 234ms
+15:11:56 [404] /robots.txt 10ms
+15:11:58 [200] /api/public-stores 83ms
+15:11:58 [200] /api/orders 120ms
+15:11:58 [200] /carrello 30ms
+15:12:04 [404] /robots.txt 79ms
+15:12:08 [200] /api/public-stores 62ms
+15:12:08 [200] /api/orders 189ms
+15:12:09 [200] /api/orders 27ms
+15:12:12 [200] /api/orders 36ms
+15:12:13 [200] PUT /api/orders/11 52ms
+15:12:18 [watch] /src/styles/frontend.css
+15:12:18 [watch] /src/styles/frontend.css
+15:12:26 [200] /api/orders 295ms
+15:12:26 [200] PUT /api/orders/11 63ms
+15:12:29 [200] /api/orders 577ms
+15:12:29 [200] PUT /api/orders/11 114ms
+15:12:32 [200] /api/orders 354ms
+15:12:33 [200] PUT /api/orders/11 268ms
+15:12:36 [200] /api/orders 394ms
+15:12:36 [200] PUT /api/orders/11 221ms
+15:12:43 [200] /carrello 67ms
+15:12:44 [404] /robots.txt 5ms
+15:12:52 [200] /api/public-stores 252ms
+15:12:52 [200] /api/orders 415ms
+15:12:53 [200] /api/orders 124ms
+15:13:09 [200] /api/orders 465ms
+15:13:09 [200] PUT /api/orders/11 1206ms
+15:13:09 [200] /api/orders 117ms
+15:13:11 [200] PUT /api/orders/11 198ms
+15:14:25 [200] /api/orders 321ms
+15:14:25 [200] PUT /api/orders/11 134ms
+15:14:29 [200] /carrello 69ms
+15:14:30 [404] /robots.txt 6ms
+15:14:33 [watch] src/pages/carrello.astro
+15:14:33 [200] /api/public-stores 27ms
+15:14:33 [200] /api/orders 57ms
+15:14:34 [200] /api/orders 15ms
+15:14:34 [watch] src/pages/carrello.astro
+15:14:36 [200] /carrello 161ms
+15:14:37 [404] /robots.txt 23ms
+15:14:39 [200] /api/public-stores 43ms
+15:14:39 [200] /api/orders 69ms
+15:14:40 [200] /carrello 30ms
+15:14:41 [404] /robots.txt 3ms
+15:14:43 [200] /api/public-stores 21ms
+15:14:43 [200] /api/orders 78ms
+15:14:43 [200] /api/orders 18ms
+15:15:02 [200] /prodotti 559ms
+15:15:03 [404] /robots.txt 2ms
+15:15:04 [200] /api/public-stores 29ms
+15:15:04 [200] /api/orders 41ms
+15:15:07 [200] /prodotti 124ms
+15:15:07 [404] /robots.txt 2ms
+15:15:08 [200] /api/public-stores 20ms
+15:15:08 [200] /api/orders 37ms
+15:15:11 [200] /product/NV24580390 91ms
+15:15:11 [404] /robots.txt 1ms
+15:15:12 [200] /api/public-stores 16ms
+15:15:12 [200] /api/orders 118ms
+15:15:15 [200] /api/products 81ms
+15:15:16 [200] /api/orders 30ms
+15:15:16 [201] POST /api/orders 15ms
+15:15:16 [200] /api/orders 16ms
+15:15:19 [200] /carrello 78ms
+15:15:19 [404] /robots.txt 9ms
+15:15:21 [200] /api/public-stores 34ms
+15:15:21 [200] /api/orders 82ms
+15:15:22 [200] /api/orders 50ms
+15:15:25 [200] /api/orders 93ms
+15:15:26 [200] PUT /api/orders/12 168ms
+15:15:28 [200] /api/orders 172ms
+15:15:28 [200] PUT /api/orders/12 66ms
+15:15:31 [200] /api/orders 98ms
+15:15:32 [200] PUT /api/orders/12 199ms
+15:15:40 [watch] src/pages/carrello.astro
+15:15:40 [watch] src/pages/carrello.astro
+15:15:41 [200] /carrello 180ms
+15:15:42 [404] /robots.txt 7ms
+15:15:42 [watch] src/pages/carrello.astro
+15:15:45 [200] /api/public-stores 158ms
+15:15:45 [200] /api/orders 201ms
+15:15:45 [200] /carrello 38ms
+15:15:45 [404] /robots.txt 5ms
+15:15:47 [200] /api/public-stores 19ms
+15:15:47 [200] /api/orders 33ms
+15:15:47 [200] /api/orders 14ms
+15:15:57 [200] /api/orders 65ms
+15:15:57 [200] PUT /api/orders/12 43ms
+15:16:47 [200] /api/orders 64ms
+15:16:48 [200] PUT /api/orders/12 27ms
+15:16:51 [200] /api/orders 16ms
+15:16:51 [200] PUT /api/orders/12 38ms
+15:16:55 [200] /api/orders 15ms
+15:16:56 [200] PUT /api/orders/12 56ms
+15:17:11 [200] /prodotti 106ms
+15:17:11 [404] /robots.txt 1ms
+15:17:12 [200] /api/public-stores 11ms
+15:17:12 [200] /api/orders 37ms
+15:17:15 [200] /prodotti 37ms
+15:17:15 [404] /robots.txt 3ms
+15:17:16 [200] /api/public-stores 10ms
+15:17:16 [200] /api/orders 27ms
+15:17:18 [200] /product/B96RH5L4ZU 31ms
+15:17:18 [404] /robots.txt 1ms
+15:17:19 [200] /api/public-stores 15ms
+15:17:19 [200] /api/orders 28ms
+15:17:22 [200] /api/products 34ms
+15:17:22 [200] /api/orders 11ms
+15:17:22 [200] PUT /api/orders/12 24ms
+15:17:22 [200] /api/orders 9ms
+15:17:25 [200] /carrello 19ms
+15:17:25 [404] /robots.txt 1ms
+15:17:26 [200] /api/public-stores 10ms
+15:17:26 [200] /api/orders 21ms
+15:17:26 [200] /api/orders 15ms
+15:17:52 [200] /prodotti 193ms
+15:17:52 [404] /robots.txt 2ms
+15:17:54 [200] /api/public-stores 17ms
+15:17:54 [200] /api/orders 44ms
+15:17:58 [200] /prodotti 190ms
+15:17:58 [404] /robots.txt 12ms
+15:18:00 [200] /api/public-stores 40ms
+15:18:00 [200] /api/orders 158ms
+15:18:01 [200] /product/KDYFX2JJBQ 114ms
+15:18:03 [404] /robots.txt 3ms
+15:18:05 [200] /api/public-stores 52ms
+15:18:05 [200] /api/orders 109ms
+15:18:07 [404] /robots.txt 2ms
+15:18:10 [200] /product/6ECG39MLMN 33ms
+15:18:10 [404] /robots.txt 1ms
+15:18:11 [200] /api/public-stores 13ms
+15:18:11 [200] /api/orders 25ms
+15:18:14 [200] /api/products 152ms
+15:18:15 [200] /api/orders 30ms
+15:18:15 [200] PUT /api/orders/12 105ms
+15:18:15 [200] /api/orders 84ms
+15:18:18 [200] /carrello 295ms
+15:18:19 [404] /robots.txt 8ms
+15:18:21 [200] /api/public-stores 22ms
+15:18:21 [200] /api/orders 37ms
+15:18:21 [200] /api/orders 17ms
+15:18:25 [200] /api/orders 47ms
+15:18:26 [200] PUT /api/orders/12 30ms
+15:18:29 [200] / 163ms
+15:18:29 [404] /robots.txt 1ms
+15:18:30 [200] /api/public-stores 38ms
+15:18:30 [200] /api/orders 62ms
+15:18:40 [200] /product/CK7W2IOERO 818ms
+15:18:41 [404] /robots.txt 20ms
+15:18:43 [200] /api/public-stores 22ms
+15:18:43 [200] /api/orders 47ms
+15:18:47 [404] /robots.txt 102ms
+15:18:57 [200] /prodotti 293ms
+15:18:58 [404] /robots.txt 1ms
+15:18:59 [200] /api/public-stores 15ms
+15:18:59 [200] /api/orders 43ms
+15:19:02 [200] /prodotti 83ms
+15:19:10 [404] /robots.txt 58ms
+15:19:11 [200] /api/public-stores 55ms
+15:19:11 [200] /api/orders 203ms
+15:20:59 [watch] /src/styles/frontend.css
+15:21:02 [200] /prodotti 715ms
+15:21:03 [watch] /src/styles/frontend.css
+15:21:07 [404] /robots.txt 512ms
+15:21:10 [200] /api/public-stores 270ms
+15:21:10 [200] /api/orders 334ms
+15:21:10 [200] /prodotti 120ms
+15:21:17 [404] /robots.txt 89ms
+15:21:20 [200] /api/public-stores 76ms
+15:21:20 [200] /api/orders 79ms
+15:23:45 [watch] /src/styles/frontend.css
+15:23:48 [200] /prodotti 435ms
+15:23:49 [404] /robots.txt 1ms
+15:23:52 [200] /api/public-stores 24ms
+15:23:52 [200] /api/orders 54ms
+15:24:33 [200] /product/NV24580390 581ms
+15:24:35 [404] /robots.txt 34ms
+15:24:38 [200] /api/public-stores 57ms
+15:24:38 [200] /api/orders 144ms
+15:24:42 [200] /api/products 39ms
+15:24:43 [200] /api/orders 163ms
+15:24:43 [201] POST /api/orders 96ms
+15:24:43 [200] /api/orders 41ms
+15:25:19 [200] /carrello 153ms
+15:25:20 [404] /robots.txt 6ms
+15:25:22 [200] /api/public-stores 52ms
+15:25:22 [200] /api/orders 69ms
+15:25:22 [200] /api/orders 54ms
+15:25:25 [200] /api/orders 80ms
+15:25:26 [200] PUT /api/orders/13 91ms
+15:25:27 [200] /api/orders 24ms
+15:25:28 [200] PUT /api/orders/13 43ms
+15:25:30 [200] /api/orders 90ms
+15:25:30 [200] PUT /api/orders/13 53ms
+15:25:31 [200] /api/orders 133ms
+15:25:32 [200] PUT /api/orders/13 40ms
+15:25:33 [200] /api/orders 41ms
+15:25:33 [200] PUT /api/orders/13 35ms
+15:25:37 [watch] /src/styles/frontend.css
+15:25:37 [200] /carrello 37ms
+15:25:37 [404] /robots.txt 1ms
+15:25:41 [200] /api/public-stores 316ms
+15:25:41 [200] /api/orders 590ms
+15:25:42 [200] /api/orders 49ms
+15:25:46 [200] /api/orders 48ms
+15:25:47 [200] PUT /api/orders/13 44ms
+15:25:49 [200] /api/orders 280ms
+15:25:50 [200] PUT /api/orders/13 75ms
+15:26:15 [200] /api/orders 163ms
+15:26:15 [200] PUT /api/orders/13 71ms
+15:26:24 [200] / 76ms
+15:26:24 [404] /robots.txt 9ms
+15:26:25 [200] /api/public-stores 60ms
+15:26:25 [200] /api/orders 86ms
+15:26:48 [200] /prodotti 552ms
+15:26:49 [404] /robots.txt 0ms
+15:26:50 [200] /api/public-stores 27ms
+15:26:50 [200] /api/orders 39ms
+15:26:54 [200] /prodotti 138ms
+15:26:54 [404] /robots.txt 18ms
+15:26:55 [200] /api/public-stores 21ms
+15:26:55 [200] /api/orders 64ms
+15:26:58 [ERROR] [CompilerError] Unexpected token (The stacktrace appears to be already rewritten by something else, but was passed to vite.ssrFixStacktrace. This may cause incorrect stacktraces.)
+  Stack trace:
+    at /Users/kravmac-max/Documents/cms-vape/src/pages/product/[slug].astro:425:23
+    [...] See full stack trace in the browser, or rerun with --verbose.
+15:26:59 [404] /robots.txt 9ms
+15:27:47 [watch] /src/styles/frontend.css
+15:27:48 [200] /product/PCC3119242 146ms
+15:27:48 [404] /robots.txt 1ms
+15:27:49 [200] /api/public-stores 29ms
+15:27:49 [200] /api/orders 54ms
+15:27:54 [200] /prodotti 268ms
+15:27:54 [404] /robots.txt 3ms
+15:27:55 [200] /api/public-stores 13ms
+15:27:55 [200] /api/orders 42ms
+15:28:00 [200] /product/KIG2O9PN5C 366ms
+15:28:03 [404] /robots.txt 37ms
+15:28:04 [200] /api/public-stores 33ms
+15:28:04 [200] /api/orders 60ms
+15:28:07 [200] /prodotti 144ms
+15:28:08 [404] /robots.txt 3ms
+15:28:09 [200] /api/public-stores 61ms
+15:28:09 [200] /api/orders 122ms
+15:29:35 [watch] /src/styles/frontend.css
+15:29:37 [watch] /src/styles/frontend.css
+15:29:37 [watch] /src/styles/frontend.css
+15:32:44 [200] /prodotti 92ms
+15:32:44 [404] /robots.txt 6ms
+15:32:45 [200] /api/public-stores 20ms
+15:32:45 [200] /api/orders 37ms
+15:32:47 [200] /product/NV24580390 18ms
+15:32:48 [404] /robots.txt 1ms
+15:32:49 [200] /api/public-stores 9ms
+15:32:49 [200] /api/orders 32ms
+15:32:51 [200] /api/products 28ms
+15:32:51 [200] /api/orders 16ms
+15:32:51 [201] POST /api/orders 10ms
+15:32:51 [200] /api/orders 9ms
+15:32:56 [200] /prodotti 72ms
+15:32:56 [404] /robots.txt 1ms
+15:32:57 [200] /api/public-stores 12ms
+15:32:57 [200] /api/orders 28ms
+15:33:00 [200] /product/L668JREJUN 50ms
+15:33:01 [404] /robots.txt 1ms
+15:33:02 [200] /api/public-stores 9ms
+15:33:02 [200] /api/orders 24ms
+15:33:05 [200] /api/products 24ms
+15:33:05 [200] /api/orders 8ms
+15:33:05 [200] PUT /api/orders/14 41ms
+15:33:05 [200] /api/orders 16ms
+15:33:08 [200] /carrello 10ms
+15:33:08 [404] /robots.txt 1ms
+15:33:09 [200] /api/public-stores 11ms
+15:33:09 [200] /api/orders 22ms
+15:33:09 [200] /api/orders 11ms
+15:33:12 [200] /api/orders 33ms
+15:33:12 [200] PUT /api/orders/14 30ms
+16:03:29 [200] /api/orders 29ms
+16:03:30 [200] PUT /api/orders/14 20ms
+16:03:32 [200] /api/orders 13ms
+16:03:33 [200] PUT /api/orders/14 26ms
+16:51:07 [200] /carrello 126ms
+16:51:07 [404] /robots.txt 3ms
+16:51:08 [200] /api/public-stores 32ms
+16:51:08 [200] /api/orders 43ms
+16:51:08 [200] /api/orders 14ms
+16:51:11 [200] /api/orders 15ms
+16:51:12 [200] PUT /api/orders/14 32ms
+16:51:13 [200] /api/orders 20ms
+16:51:14 [200] PUT /api/orders/14 19ms
+16:55:41 [watch] src/pages/carrello.astro
+16:55:42 [watch] src/pages/carrello.astro
+16:55:44 [200] /carrello 727ms
+16:55:47 [404] /robots.txt 27ms
+16:55:53 [200] /carrello 1733ms
+16:55:53 [200] /api/public-stores 1619ms
+16:55:54 [200] /api/orders 1977ms
+16:55:56 [200] /api/orders 46ms
+16:55:57 [404] /robots.txt 2ms
+16:55:59 [200] /api/orders 33ms
+16:55:59 [200] /api/public-stores 65ms
+16:56:00 [200] /api/orders 89ms
+16:59:24 [watch] /src/styles/frontend.css
+17:00:09 [200] /carrello 213ms
+17:00:10 [404] /robots.txt 3ms
+17:00:12 [200] /api/public-stores 78ms
+17:00:12 [200] /api/orders 145ms
+17:00:13 [200] /api/orders 34ms
+17:00:25 [200] /carrello 197ms
+17:00:25 [404] /robots.txt 2ms
+17:00:26 [200] /api/public-stores 49ms
+17:00:26 [200] /api/orders 72ms
+17:00:26 [200] /api/orders 14ms
+17:00:31 [200] PUT /api/orders/14 220ms
+17:00:33 [200] PUT /api/orders/14 235ms
+17:00:33 [200] PUT /api/orders/14 61ms
+17:00:35 [200] PUT /api/orders/14 77ms
+17:00:38 [200] PUT /api/orders/14 191ms
+17:00:40 [200] /prodotti 542ms
+17:00:41 [404] /robots.txt 13ms
+17:00:45 [200] /api/public-stores 140ms
+17:00:45 [200] /api/orders 119ms
+17:00:51 [200] /prodotti 446ms
+17:00:52 [404] /robots.txt 19ms
+17:00:55 [200] /api/public-stores 48ms
+17:00:55 [200] /api/orders 150ms
+17:00:57 [200] /product/NV24580390 382ms
+17:01:03 [404] /robots.txt 118ms
+17:01:10 [200] /api/public-stores 605ms
+17:01:10 [200] /api/orders 456ms
+17:01:14 [200] /api/products 102ms
+17:01:17 [200] /api/orders 28ms
+17:01:17 [201] POST /api/orders 11ms
+17:01:35 [200] /carrello 142ms
+17:01:35 [404] /robots.txt 10ms
+17:01:36 [200] /api/public-stores 42ms
+17:01:36 [200] /api/orders 73ms
+17:01:36 [200] /api/orders 22ms
+17:01:39 [200] /prodotti 343ms
+17:01:40 [404] /robots.txt 3ms
+17:01:41 [200] /api/orders 45ms
+17:01:41 [200] /api/public-stores 33ms
+17:01:45 [200] /prodotti 307ms
+17:01:46 [404] /robots.txt 8ms
+17:01:47 [200] /api/public-stores 52ms
+17:01:47 [200] /api/orders 166ms
+17:01:51 [200] /product/6I190PN7SP 64ms
+17:01:51 [404] /robots.txt 3ms
+17:01:53 [200] /api/public-stores 49ms
+17:01:53 [200] /api/orders 79ms
+17:01:57 [200] /api/products 177ms
+17:01:57 [200] /api/orders 43ms
+17:01:57 [200] PUT /api/orders/15 153ms
+17:02:29 [200] /prodotti 527ms
+17:02:30 [404] /robots.txt 13ms
+17:02:32 [200] /api/public-stores 53ms
+17:02:32 [200] /api/orders 133ms
+17:03:03 [200] /product/8YW3TUC201 375ms
+17:03:03 [404] /robots.txt 3ms
+17:03:04 [200] /api/public-stores 28ms
+17:03:05 [200] /api/orders 38ms
+17:03:11 [200] /api/products 72ms
+17:03:11 [200] /api/orders 31ms
+17:03:11 [200] PUT /api/orders/15 116ms
+17:03:18 [200] /carrello 29ms
+17:03:18 [404] /robots.txt 3ms
+17:03:19 [200] /api/public-stores 46ms
+17:03:19 [200] /api/orders 63ms
+17:03:19 [200] /api/orders 27ms
+17:03:25 [200] PUT /api/orders/15 63ms
+17:03:27 [200] PUT /api/orders/15 61ms
+17:05:16 [watch] /src/styles/frontend.css
+17:05:16 [watch] /src/styles/frontend.css
+17:08:25 [watch] /src/styles/frontend.css
+17:08:25 [watch] /src/styles/frontend.css
+17:08:25 [watch] /src/styles/frontend.css
+17:08:25 [watch] src/pages/carrello.astro
+17:08:25 [watch] /src/styles/frontend.css
+17:08:25 [watch] /src/styles/frontend.css
+17:08:25 [watch] /src/styles/frontend.css
+17:08:25 [watch] src/pages/carrello.astro
+17:08:25 [watch] /src/styles/frontend.css
+17:08:30 [200] /carrello 101ms
+17:08:33 [watch] /src/styles/frontend.css
+17:08:33 [watch] /src/styles/frontend.css
+17:08:33 [watch] /src/styles/frontend.css
+17:08:33 [watch] /src/styles/frontend.css
+17:08:33 [watch] src/pages/carrello.astro
+17:08:33 [watch] /src/styles/frontend.css
+17:08:35 [watch] src/pages/carrello.astro
+17:08:35 [watch] /src/styles/frontend.css
+17:08:51 [404] /robots.txt 24ms
+17:08:52 [200] /api/public-stores 138ms
+17:08:52 [200] /api/orders 189ms
+17:08:53 [200] /carrello 52ms
+17:08:56 [404] /robots.txt 2ms
+17:08:57 [200] /api/public-stores 27ms
+17:08:57 [200] /api/orders 44ms
+17:08:57 [200] /api/orders 28ms
+17:09:02 [200] PUT /api/orders/15 138ms
+17:09:04 [200] /prodotti 150ms
+17:09:04 [404] /robots.txt 0ms
+17:09:05 [200] /api/public-stores 12ms
+17:09:05 [200] /api/orders 32ms
+17:09:08 [200] /prodotti 230ms
+17:09:08 [404] /robots.txt 2ms
+17:09:09 [200] /api/public-stores 30ms
+17:09:09 [200] /api/orders 69ms
+17:09:10 [200] /product/NV24580390 74ms
+17:09:11 [404] /robots.txt 2ms
+17:09:12 [200] /api/public-stores 17ms
+17:09:12 [200] /api/orders 27ms
+17:09:14 [200] /api/products 33ms
+17:09:15 [200] /api/orders 63ms
+17:09:15 [201] POST /api/orders 5ms
+17:09:23 [200] /carrello 37ms
+17:09:23 [404] /robots.txt 6ms
+17:09:24 [200] /api/public-stores 36ms
+17:09:24 [200] /api/orders 33ms
+17:09:24 [200] /api/orders 20ms
+17:09:30 [200] PUT /api/orders/16 327ms
+17:09:31 [200] PUT /api/orders/16 110ms
+17:09:33 [200] PUT /api/orders/16 87ms
+17:09:34 [200] PUT /api/orders/16 98ms
+17:09:38 [200] PUT /api/orders/16 210ms
+17:38:19 Configuration file removed. Restarting...
+17:38:20 [vite] changed tsconfig file detected: /Users/kravmac-max/Documents/cms-vape/tsconfig.json - Clearing cache and forcing full-reload to ensure TypeScript is compiled with updated config values.
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] .reference/TEMPLATE/carrello.html
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] .reference/TEMPLATE/index.html
+17:38:20 [watch] .reference/TEMPLATE/prodotti.html
+17:38:20 [watch] .reference/TEMPLATE/product.html
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] src/layouts/Frontend.astro
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] src/pages/carrello.astro
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] /src/styles/frontend.css
+17:38:20 [watch] tsconfig.json
+17:38:20 [watch] up.sh
+17:38:20 [watch] README.md
+17:38:20 [vite] connected.
+17:38:20 [ERROR] [router] Failed to update routes via HMR:
+ Error: transport was disconnected, cannot call "fetchModule"
+17:38:20 [vite] connected.
+17:38:20 [vite] Re-optimizing dependencies because vite config has changed
+17:38:20 [vite] server restarted.
+17:38:22 [404] /src/styles/frontend.css 20ms
+17:38:22 [404] /carrello 20ms
+17:38:22 [404] /src/styles/frontend.css 20ms
+17:38:23 [404] /src/styles/frontend.css 0ms
+17:38:23 [404] /robots.txt 0ms

@@ -1,0 +1,378 @@
+Executed 4 commands (488 lines, 14.2KB). Indexed 8 sections. Searched 3 queries.
+
+## Commands
+
+- src tree: `find /Users/kravmac-max/Documents/cms-vape/src -type f | sort`
+- prisma tree: `find /Users/kravmac-max/Documents/cms-vape/prisma -type f | sort`
+- prisma schema: `cat /Users/kravmac-max/Documents/cms-vape/prisma/schema.* /Users/kravmac-max/Documents/cms-vape/prisma/*.prisma 2>/dev/null`
+- configs: `cat /Users/kravmac-max/Documents/cms-vape/astro.config.mjs /Users/kravmac-max/Documents/cms-vape/tsconfig.json /Users/kravmac-max/Documents/cms-vape/prisma.config.ts /Users/kravmac-max/Documents/cms-vape/.env.example`
+
+## Indexed Sections
+
+- src tree (1.4KB)
+- prisma tree (0.8KB)
+- prisma schema (1) (3.8KB)
+- prisma schema (2) (4.0KB)
+- prisma schema (3) (2.6KB)
+- configs (1.4KB)
+- MySQL fornito da DDEV, esposto su localhost:3306 (l'app Node gira localmente). (0.1KB)
+- Secret per i token JWT (variare in produzione). (0.1KB)
+
+## src app structure and routes
+
+### MySQL fornito da DDEV, esposto su localhost:3306 (l'app Node gira localmente).
+# MySQL fornito da DDEV, esposto su localhost:3306 (l'app Node gira localmente).
+DATABASE_URL="mysql://db:db@localhost:3306/db"
+
+### src tree
+# src tree
+
+$ find /Users/kravmac-max/Documents/cms-vape/src -type f | sort
+
+/Users/kravmac-max/Documents/cms-vape/src/layouts/Layout.astro
+/Users/kravmac-max/Documents/cms-vape/src/pages/admin/customers.astro
+/Users/kravmac-max/Documents/cms-vape/src/pages/admin/index.astro
+/Users/kravmac-max/Documents/cms-vape/src/pages/admin/products.astro
+/Users/kravmac-max/Documents/cms-vape/src/pages/admin/stores.astro
+/Users/kravmac-max/Documents/cms-vape/src/pages/admin/users.astro
+/Users/kravmac-max/Documents/cms-vape/src/pages/api/[...rest].ts
+/Users/kravmac-max/Documents/cms-vape/src/pages/carrello.astro
+/Users/kravmac-max/Documents/cms-vape/src/pages/index.astro
+/Users/kravmac-max/Documents/cms-vape/src/pages/login.astro
+/Users/kravmac-max/Documents/cms-vape/src/pages/logout.astro
+/Users/kravmac-max/Documents/cms-vape/src/pages/product/[id].astro
+/Users/kravmac-max/Documents/cms-vape/src/pages/profilo.astro
+/Users/kravmac-max/Documents/cms-vape/src/pages/register.astro
+/Users/kravmac-max/Documents/cms-vape/src/pages/register/thanks.astro
+/Users/kravmac-max/Documents/cms-vape/src/server/api/dashboard.ts
+/Users/kravmac-max/Documents/cms-vape/src/server/api/handlers.ts
+/Users/kravmac-max/Documents/cms-vape/src/server/api/orders.ts
+/Users/kravmac-max/Documents/cms-vape/src/server/api/products.ts
+/Users/kravmac-max/Documents/cms-vape/src/server/api/stores.ts
+/Users/kravmac-max/Documents/cms-vape/src/server/auth.ts
+/Users/kravmac-max/Documents/cms-vape/src/server/db.ts
+
+### configs
+# configs
+
+$ cat /Users/kravmac-max/Documents/cms-vape/astro.config.mjs /Users/kravmac-max/Documents/cms-vape/tsconfig.json /Users/kravmac-max/Documents/cms-vape/prisma.config.ts /Users/kravmac-max/Documents/cms-vape/.env.example
+
+import "dotenv/config";
+import { defineConfig } from "astro/config";
+import node from "@astrojs/node";
+
+export default defineConfig({
+  output: "server",
+  adapter: node({
+    mode: "server",
+    // HTTPS: certificato self-signed per localhost (dev).
+    https: {
+      cert: "./.https/cert.pem",
+      key: "./.https/key.pem",
+    },
+  }),
+  // L'app parla con il backend integrato (Express) per API REST + render.
+  // HMR: host: false fa ascoltare il dev server su tutte le interfacce (IPv4 + IPv6,
+  // dual-stack) così che localhost si risolva come vuole, evitando il 502 / WebSocket fallito.
+  vite: { server: { port: 4321, strictPort: false, host: false } },
+});
+{
+  "extends": "astro/tsconfigs/strict",
+  "compilerOptions": {
+    "paths": {
+      "@server/*": ["./src/server/*"],
+      "@layouts/*": ["./src/layouts/*"]
+    }
+  },
+  "include": ["astro.config.mjs", "src/**/*"],
+  "exclude": ["dist", "node_modules"]
+}
+import "dotenv/config";
+import { defineConfig, env } from "prisma/config";
+
+export default defineConfig({
+  schema: "prisma/schema.prisma",
+  migrations: {
+    path: "prisma/migrations",
+    seed: "tsx prisma/seed.ts",
+  },
+  datasource: {
+    url: env("DATABASE_URL"),
+  },
+});
+
+## prisma models and database schema
+
+### prisma schema (3)
+model Content {
+  id        Int      @id @default(autoincrement())
+  authorId  Int
+  title     String
+  slug      String   @unique
+  body      String?
+  published Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  author    User    @relation(fields: [authorId], references: [id])
+}
+
+// Store / punto di vendita. SUPERADMIN non appartiene a nessuno (storeId nullo).
+model Store {
+  id       Int      @id @default(autoincrement())
+  name     String
+  slug     String   @unique
+  city     String?
+  address  String?   // Indirizzo
+  cap      String?   // Codice postale
+  phone    String?   // Telefono
+  email    String?   // Email
+  status   StoreStatus @default(ACTIVE) // attivo / in manutenzione / chiuso
+
+  users    User[]
+  products Product[]
+  hours    StoreHours[]
+  closingDates StoreClosingDate[]
+}
+
+enum Role {
+  USER
+  ADMIN
+  SUPERADMIN
+}
+
+// Status iscrizione cliente: PENDING = in attesa di approvazione, APPROVED = approvato, REJECTED = respinto.
+enum CustomerStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  SHIPPED
+  CANCELLED
+}
+
+// Stato del punto de vendita.
+enum StoreStatus {
+  ACTIVE
+  MAINTENANCE
+  CLOSED
+}
+
+// Orari di apertura per giorno della settimana (0 = domenica ... 6 = sabato).
+model StoreHours {
+  id        Int      @id @default(autoincrement())
+  storeId   Int
+  dayOfWeek Int
+  openTime  String?  // Es. "09:00"
+  closeTime String?  // Es. "18:00"
+
+  store Store @relation(fields: [storeId], references: [id])
+}
+
+// Giornate di chiusura ordinaria (feste / eventi) con descrizione.
+model StoreClosingDate {
+  id          Int      @id @default(autoincrement())
+  storeId     Int
+  date        DateTime
+  description String?
+
+  store Store @relation(fields: [storeId], references: [id])
+}
+
+// Galleria immagini di un prodotto.
+model ProductImage {
+  id        Int    @id @default(autoincrement())
+  productId Int
+  url       String
+  isCover   Boolean @default(false)
+
+  product Product @relation(fields: [productId], references: [id])
+}
+
+// Tabella di join per prodotti correlati (many-to-many auto-riferimento).
+model ProductToProduct {
+  productId      Int
+  relatedProductId Int
+
+  product      Product @relation("ProductToProduct", fields: [productId], references: [id])
+  relatedProduct Product @relation("RelatedToProduct", fields: [relatedProductId], references: [id])
+
+  @@id([productId, relatedProductId])
+}
+
+// Impostazioni globali (record singolo, id = 1).
+model Settings {
+  id                   Int    @id @default(1)
+  orderMaxDurationHours Int   @default(24) // Durata massima ordine prima cancellazione automatica
+  notificationEmail    String?             // Email di notifica segnalazioni
+}
+
+### prisma schema (1)
+# prisma schema
+
+$ cat /Users/kravmac-max/Documents/cms-vape/prisma/schema.* /Users/kravmac-max/Documents/cms-vape/prisma/*.prisma 2>/dev/null
+
+// Schema Prisma — MySQL 8 via DDEV.
+// Schema: utenti, categorie, prodotti, ordini, articoli-ordine, contenuti.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  email        String    @unique
+  passwordHash String
+  role         Role      @default(USER)
+  storeId      Int?
+  createdAt    DateTime  @default(now())
+
+  // Gestione utenti: attivo/bloccato, approvazione clienti in attesa, mail…
+
+…idelityCard String? // codice card fidelità
+
+  // Status iscrizione: in attesa di approvazione (PENDING), approvato (APPROVED), respinto (REJECTED).
+  status CustomerStatus @default(PENDING)
+
+  orders   Order[]
+  content  Content[]
+  store    Store? @relation(fields: [storeId], references: [id])
+}
+
+model Category {
+  id        Int      @id @default(autoincrement())
+  name      String
+  slug      String   @unique
+
+  products   Product[]
+}
+
+model Product {
+  id          Int      @id @default(autoincrement())
+  categoryId  Int?
+  storeId     Int?
+  sku         String?   // Codice SKU
+  name        String
+  description String?
+  price       Decimal  @db.Decimal(10, 2)
+  stock       Int      @default(0)
+  minStock    Int      @default(0) …
+
+…ds: [categoryId], references: [id])
+  store       Store?    @relation(fields: [storeId], references: [id])
+  orderItems  OrderItem[]
+  gallery     ProductImage[]
+  relatedProducts ProductToProduct[] @relation("ProductToProduct")
+  relatedByProduct ProductToProduct[] @relation("RelatedToProduct")
+}
+
+model Order {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  status    OrderStatus @default(PENDING)
+  total     Decimal  @db.Decimal(10, 2)
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id])
+  items     OrderItem[]
+}
+
+model OrderItem {
+  id        Int    @id @default(autoincrement())
+  orderId   Int
+  productId Int
+  quantity  Int
+  price     Decimal @db.Decimal(10, 2)
+
+  order     Order   @relation(fields: [orderId], references: [id])
+  product   Product @relation(fields: [productId], references: [id])
+}
+
+model Content {
+  id        Int      @id @default(autoincrement())
+  authorId  Int
+  title     String
+  slug      String   @unique
+  body      String?
+  published Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  author    User    @relation(fields: [authorId], references: [id])
+}
+
+// Store / punto di vendita. SUPERADMIN non appartiene a nessuno (storeId nullo).
+model Store {
+  id       Int      @id @default(autoincrement())
+  name     String
+  slug     String   @unique
+  city     String?
+  address  String?   // Indirizzo
+  cap      String?   // Codice postale
+  phone    String?   // Telefono
+  email    String?   // Email
+  status   StoreStatus @default(ACT…
+
+### configs
+# configs
+
+$ cat /Users/kravmac-max/Documents/cms-vape/astro.config.mjs /Users/kravmac-max/Documents/cms-vape/tsconfig.json /Users/kravmac-max/Documents/cms-vape/prisma.config.ts /Users/kravmac-max/Documents/cms-vape/.env.example
+
+import "dotenv/config";
+import { defineConfig } from "astro/config";
+import node from "@astrojs/node";
+
+export default defineConfig({
+  output: "server",
+  adapter: node({
+    mode: "server",
+    // HTTPS: certificato self-signed per localhost (dev).
+    https: {
+      cert: "./.https/cert.pem",
+      key: "./.https/key.pem",
+    },
+  }),
+  // L'app parla con il backend integrato (Express) per API REST + render.
+  // HMR: host: false fa ascoltare il dev server su tutte le interfacce (IPv4 + IPv6,
+  // dual-stack) così che localhost si risolva come vuole, evitando il 502 / WebSocket fallito.
+  vite: { server: { port: 4321, strictPort: false, host: false } },
+});
+{
+  "extends": "astro/tsconfigs/strict",
+  "compilerOptions": {
+    "paths": {
+      "@server/*": ["./src/server/*"],
+      "@layouts/*": ["./src/layouts/*"]
+    }
+  },
+  "include": ["astro.config.mjs", "src/**/*"],
+  "exclude": ["dist", "node_modules"]
+}
+import "dotenv/config";
+import { defineConfig, env } from "prisma/config";
+
+export default defineConfig({
+  schema: "prisma/schema.prisma",
+  migrations: {
+    path: "prisma/migrations",
+    seed: "tsx prisma/seed.ts",
+  },
+  datasource: {
+    url: env("DATABASE_URL"),
+  },
+});
+
+## environment and build configuration
+
+No matching sections found.
+
+
+> **Tip:** Results are scoped to this batch only. To search across all indexed sources, use `ctx_search(queries: [...])` or call ctx_batch_execute with `query_scope: "global"`.
+
+Searchable terms for follow-up: images_products, database_url, articoli-ordine, prisma-client-js, passwordhash, fidelitycard, relatedproducts, relatedbyproduct, manutenzione, closingdates, many-to-many, auto-riferimento, relatedproductid, relatedproduct, impostazioni, ordermaxdurationhours, cancellazione, segnalazioni, autoincrement, approvazione, notificationemail, customerstatus, productimage, producttoproduct, relatedtoproduct, storeclosingdate, migrations, approvedat, anagrafici, categoryid, orderitems, superadmin, appartiene, storestatus, maintenance, descrizione, automatica, categorie, contenuti, generator

@@ -1,0 +1,406 @@
+========== src/server/api/products.ts ==========
+import { prisma } from "../db.ts";
+
+// Servizi CRUD prodotti — chiamati direttamente dalle route Astro.
+// Nessuno bridge HTTP: l'app Astro (Node adapter) parla al layer di servizio.
+
+// Formatta un prezzo Prisma (Decimal) con due decimali: 12990 -> "12990.00".
+export function formatPrice(price: unknown): string {
+  const n = Number(price);
+  return Number.isFinite(n) ? n.toFixed(2) : String(price);
+}
+
+export interface ProductInput {
+  name: string;
+  description?: string;
+  price: number;
+  stock?: number;
+  imageUrl?: string;
+  categoryId?: number | null;
+  storeId?: number | null;
+}
+
+export async function listProducts(opts: {
+  page?: number;
+  limit?: number;
+  categoryId?: number;
+  where?: import("@prisma/client").Prisma.ProductWhereInput;
+}) {
+  const page = Math.max(1, opts.page ?? 1);
+  const limit = Math.min(100, Math.max(1, opts.limit ?? 12));
+  const where = {
+    ...(opts.categoryId ? { categoryId: opts.categoryId } : {}),
+    ...(opts.where ?? {}),
+  };
+
+  const [products, total] = await Promise.all([
+    prisma.product.findMany({
+      where,
+      skip: (page - 1) * limit,
+      take: limit,
+      orderBy: { id: "desc" },
+      include: { category: true, store: true },
+    }),
+    prisma.product.count({ where }),
+  ]);
+
+  return {
+    products,
+    pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+  };
+}
+
+export async function getProduct(id: number) {
+  return prisma.product.findUnique({ where: { id }, include: { category: true, store: true } });
+}
+
+export async function createProduct(input: ProductInput) {
+  return prisma.product.create({
+    data: {
+      name: input.name,
+      description: input.description,
+      price: Number(input.price),
+      stock: Number(input.stock ?? 0),
+      imageUrl: input.imageUrl ?? null,
+      categoryId: input.categoryId ? Number(input.categoryId) : null,
+      storeId: input.storeId != null ? Number(input.storeId) : null,
+    },
+  });
+}
+
+export async function updateProduct(id: number, input: Partial<ProductInput>) {
+  return prisma.product.update({
+    where: { id },
+    data: {
+      name: input.name,
+      description: input.description,
+      price: input.price != null ? Number(input.price) : undefined,
+      stock: input.stock != null ? Number(input.stock) : undefined,
+      imageUrl: input.imageUrl,
+      categoryId: input.categoryId != null ? Number(input.categoryId) : undefined,
+      storeId: input.storeId != null ? Number(input.storeId) : undefined,
+    },
+  });
+}
+
+export async function deleteProduct(id: number) {
+  return prisma.product.delete({ where: { id } });
+}
+
+========== src/server/api/orders.ts ==========
+import { Prisma } from "@prisma/client";
+import { prisma } from "../db.ts";
+
+// Servizio creazione ordine — chiamato dalle route Astro.
+
+export interface OrderItemInput {
+  productId: number;
+  quantity: number;
+}
+
+export async function createOrder(userId: number, items: OrderItemInput[]) {
+  if (!Array.isArray(items) || items.length === 0) {
+    throw new Error("Nessun articolo");
+  }
+
+  const products = await prisma.product.findMany({
+    where: { id: { in: items.map((i) => i.productId) } },
+  });
+  const byId = new Map(products.map((p) => [p.id, p]));
+
+  // Totale calcolato con Decimal (evita errori float su Decimal(10,2)).
+  let total = Prisma.Decimal(0);
+  for (const item of items) {
+    const product = byId.get(item.productId);
+    if (!product) throw new Error(`Prodotto ${item.productId} non valido`);
+    if (product.stock < item.quantity) {
+      throw new Error(`Stock insufficiente per ${product.name}`);
+    }
+    total = total.add(Prisma.Decimal(String(product.price)).mul(item.quantity));
+  }
+
+  const created = await prisma.order.create({
+    data: {
+      userId,
+      total,
+      items: {
+        create: items.map((item) => {
+          const product = byId.get(item.productId)!;
+          return { productId: item.productId, quantity: item.quantity, price: product.price };
+        }),
+      },
+    },
+  });
+
+  for (const item of items) {
+    await prisma.product.update({
+      where: { id: item.productId },
+      data: { stock: { decrement: item.quantity } },
+    });
+  }
+
+  return created;
+}
+
+export async function listOrders(userId: number) {
+  return prisma.order.findMany({
+    where: { userId },
+    include: { items: { include: { product: true } } },
+    orderBy: { createdAt: "desc" },
+  });
+}
+
+========== src/server/api/stores.ts ==========
+// Servizi gestione Store / clienti — chiamati dalle pagine di admin.
+// RBAC: SUPERADMIN vede tutto (store, utenti, prodotti di ogni punto di vendita);
+// un admin single vede solo clienti e prodotti del proprio store.
+
+import { prisma } from "../db.ts";
+import { Prisma, type CustomerStatus } from "@prisma/client";
+import bcrypt from "bcryptjs";
+import type { AuthPayload } from "../auth.ts";
+
+// Tipo di scoping per store.
+export type StoreScope = { all: true } | { all: false; storeId?: number | null };
+
+// Super admin: {} (nessun filtro). Admin single: { storeId }.
+export function scopeFor(auth: AuthPayload): StoreScope {
+  return auth.role === "SUPERADMIN" ? { all: true } : { all: false, storeId: auth.storeId ?? null };
+}
+
+// where Prisma per i prodotti (filtri per store se non super admin).
+export function productWhere(auth: AuthPayload) {
+  const s = scopeFor(auth);
+  return s.all ? {} : { storeId: s.storeId ?? -1 };
+}
+
+// where Prisma per i clienti (utenti role USER).
+export function customerWhere(auth: AuthPayload) {
+  const s = scopeFor(auth);
+  return s.all ? {} : { storeId: s.storeId ?? -1 };
+}
+
+function slugify(name: string) {
+  return name
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+export interface StoreInput {
+  name: string;
+  city?: string | null;
+}
+
+// --- Store (solo SUPERADMIN) ---
+
+export async function listStores() {
+  return prisma.store.findMany({
+    orderBy: { name: "asc" },
+    include: { _count: { select: { products: true, users: true } } },
+  });
+}
+
+export async function createStore(input: StoreInput) {
+  const name = input.name.trim();
+  return prisma.store.create({
+    data: { name, slug: slugify(name), city: input.city?.trim() || null },
+  });
+}
+
+export async function updateStore(id: number, input: StoreInput) {
+  const name = input.name.trim();
+  return prisma.store.update({
+    where: { id },
+    data: { name, slug: slugify(name), city: input.city?.trim() || null },
+  });
+}
+
+export async function deleteStore(id: number) {
+  // Le FK sono ON DELETE SET NULL: utenti/prodotti perdono lo store, non cadono.
+  return prisma.store.delete({ where: { id } });
+}
+
+// --- Clienti (utenti role USER) ---
+
+export async function listCustomers(auth: AuthPayload) {
+  return prisma.user.findMany({
+    where: { role: "USER", ...customerWhere(auth) },
+    orderBy: { createdAt: "desc" },
+    include: { store: true },
+  });
+}
+
+export async function createCustomer(input: {
+  email: string;
+  password: string;
+  storeId?: number | null;
+  nome?: string | null;
+  cognome?: string | null;
+  telefono?: string | null;
+  fidelityCard?: string | null;
+  status?: CustomerStatus;
+}) {
+  const hash = await bcrypt.hash(input.password, 10);
+  return prisma.user.create({
+    data: {
+      email: input.email.trim(),
+      passwordHash: hash,
+      role: "USER",
+      storeId: input.storeId,
+      nome: input.nome?.trim() || null,
+      cognome: input.cognome?.trim() || null,
+      telefono: input.telefono?.trim() || null,
+      fidelityCard: input.fidelityCard?.trim() || null,
+      status: input.status ?? "PENDING",
+    } as Prisma.UserUncheckedCreateInput,
+  });
+}
+
+export async function updateCustomer(
+  id: number,
+  input: {
+    email?: string;
+    storeId?: number | null;
+    nome?: string | null;
+    cognome?: string | null;
+    telefono?: string | null;
+    fidelityCard?: string | null;
+    status?: CustomerStatus;
+  },
+) {
+  return prisma.user.update({
+    where: { id },
+    data: {
+      email: input.email?.trim(),
+      storeId: input.storeId,
+      nome: input.nome?.trim() || null,
+      cognome: input.cognome?.trim() || null,
+      telefono: input.telefono?.trim() || null,
+      fidelityCard: input.fidelityCard?.trim() || null,
+      status: input.status,
+    } as Prisma.UserUncheckedUpdateInput,
+  });
+}
+
+export async function deleteCustomer(id: number) {
+  return prisma.user.delete({ where: { id } });
+}
+
+// --- Amministratori (utenti role ADMIN / SUPERADMIN) — solo SUPERADMIN ---
+
+// where Prisma per gli amministratori. Super admin: {} (tutto). Admin single: { storeId }.
+export function userWhere(auth: AuthPayload) {
+  const s = scopeFor(auth);
+  return s.all ? {} : { storeId: s.storeId ?? -1 };
+}
+
+// Lista tutti gli amministratori (ADMIN e SUPERADMIN).
+export async function listUsers(auth: AuthPayload) {
+  return prisma.user.findMany({
+    where: { role: { in: ["ADMIN", "SUPERADMIN"] }, ...userWhere(auth) },
+    orderBy: { id: "asc" },
+    include: { store: true },
+  });
+}
+
+// Crea un nuovo amministratore (ADMIN o SUPERADMIN).
+export async function createUser(input: {
+  email: string;
+  password: string;
+  role: "ADMIN" | "SUPERADMIN";
+  storeId?: number | null;
+}) {
+  const existing = await prisma.user.findUnique({ where: { email: input.email.trim() } });
+  if (existing) throw new Error("Email già registrata");
+  const hash = await bcrypt.hash(input.password, 10);
+  return prisma.user.create({
+    data: { email: input.email.trim(), passwordHash: hash, role: input.role, storeId: input.storeId },
+  });
+}
+
+// Modifica un amministratore (email / role / storeId).
+export async function updateAdmin(
+  id: number,
+  input: { email?: string; role?: "ADMIN" | "SUPERADMIN"; storeId?: number | null },
+) {
+  return prisma.user.update({
+    where: { id },
+    data: { email: input.email?.trim(), role: input.role, storeId: input.storeId },
+  });
+}
+
+// Elimina un amministratore.
+export async function deleteAdmin(id: number) {
+  return prisma.user.delete({ where: { id } });
+}
+
+========== src/server/api/dashboard.ts ==========
+// Servizi KPI dashboard superadmin — chiamati dalla pagina admin/index.astro.
+// Il super admin vede tutti i punti de vendita, clienti e prodotti.
+
+import { Prisma } from "@prisma/client";
+import { prisma } from "../db.ts";
+
+export interface DashboardKPI {
+  stores: number;
+  products: number;
+  users: number;
+  pendingOrders: number; // ordini in corso (PENDING)
+  customersAwaitingApproval: number; // clienti USER non approvati
+  salesLast30Days: string; // vendite ultimi 30 giorni (summa ordini PAID)
+  salesTotal: string; // vendite totali (summa ordini PAID, tutte le date)
+  lowStockProducts: { sku: string | null; name: string; storeId: number | null; storeName: string | null; stock: number; minStock: number; price: Prisma.Decimal }[]; // prodotti sotto stock minimo
+  recentOrders: { id: number; email: string; createdAt: Date; total: Prisma.Decimal; itemsCount: number }[]; // ultime prenotazioni in corso
+}
+
+// KPI per la dashboard superadmin (vede tutto).
+export async function getDashboardKPI(): Promise<DashboardKPI> {
+  const now = new Date();
+  const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+
+  const [stores, products, users, pendingOrders, customersAwaitingApproval] = await Promise.all([
+    prisma.store.count(),
+    prisma.product.count(),
+    prisma.user.count({ where: { role: "USER" } }),
+    prisma.order.count({ where: { status: "PENDING" } }),
+    prisma.user.count({ where: { role: "USER", status: "PENDING" } }),
+  ]);
+
+  // Vendite (ordini PAID) ultimi 30 giorni e totali (tutte le date).
+  const [salesLast30, salesTotal] = await Promise.all([
+    prisma.order.aggregate({ where: { status: "PAID", createdAt: { gte: thirtyDaysAgo } }, _sum: { total: true } }),
+    prisma.order.aggregate({ where: { status: "PAID" }, _sum: { total: true } }),
+  ]);
+
+  // Prodotti sotto il stock minimo (notifica riordino).
+  const lowStockProducts = await prisma.product.findMany({
+    where: { stock: { lte: 0 } },
+    orderBy: { id: "asc" },
+    take: 10,
+    select: { sku: true, name: true, storeId: true, stock: true, minStock: true, price: true, store: { select: { name: true } } },
+  });
+
+  // Ultime prenotazioni in corso (PENDING) con articoli e prodotto.
+  const recentOrders = await prisma.order.findMany({
+    where: { status: "PENDING" },
+    orderBy: { createdAt: "desc" },
+    take: 5,
+    select: { id: true, user: { select: { email: true } }, createdAt: true, total: true, items: { select: { id: true } } },
+  });
+
+  return {
+    stores,
+    products,
+    users,
+    pendingOrders,
+    customersAwaitingApproval,
+    salesLast30Days: (salesLast30._sum.total ?? Prisma.Decimal(0)).toString(),
+    salesTotal: (salesTotal._sum.total ?? Prisma.Decimal(0)).toString(),
+    lowStockProducts: lowStockProducts.map((p) => ({ ...p, storeName: p.store?.name ?? null })),
+    recentOrders: recentOrders.map((o) => ({ ...o, email: o.user.email, itemsCount: o.items.length })),
+  };
+}
+

@@ -1,0 +1,180 @@
+Layout.astro-29-     img { max-width: 100%; height: auto; }
+Layout.astro-30- 
+Layout.astro:31:     /* --- Login modal --- */
+Layout.astro-32-     .modal-backdrop {
+Layout.astro-33-       position: fixed; inset: 0;
+Layout.astro-30- 
+Layout.astro-31-     /* --- Login modal --- */
+Layout.astro:32:     .modal-backdrop {
+Layout.astro-33-       position: fixed; inset: 0;
+Layout.astro-34-       background: rgba(15, 23, 42, .55);
+Layout.astro-39-       z-index: 1000;
+Layout.astro-40-     }
+Layout.astro:41:     .modal-backdrop.open {
+Layout.astro-42-       display: flex;
+Layout.astro-43-       animation: modalFadeIn .2s ease;
+Layout.astro-44-     }
+Layout.astro-45-     @keyframes modalFadeIn { from { opacity: 0; } to { opacity: 1; } }
+Layout.astro:46:     .modal {
+Layout.astro-47-       position: relative;
+Layout.astro-48-       background: #fff;
+Layout.astro-57-       to { opacity: 1; transform: translateY(0) scale(1); }
+Layout.astro-58-     }
+Layout.astro:59:     .modal-brand {
+Layout.astro-60-       font-weight: 800; font-size: 1.15rem; text-align: center;
+Layout.astro-61-       background: linear-gradient(90deg, #2563eb, #7c3aed);
+Layout.astro-62-       -webkit-background-clip: text; background-clip: text; color: transparent;
+Layout.astro-63-     }
+Layout.astro:64:     .modal h2 { text-align: center; margin: .35rem 0 .1rem; color: #0f172a; }
+Layout.astro-65-     .modal-sub { text-align: center; color: #64748b; margin: 0 0 1.4rem; font-size: .85rem; }
+Layout.astro-66-     .modal-field { display: block; margin-bottom: 1rem; }
+Layout.astro-63-     }
+Layout.astro-64-     .modal h2 { text-align: center; margin: .35rem 0 .1rem; color: #0f172a; }
+Layout.astro:65:     .modal-sub { text-align: center; color: #64748b; margin: 0 0 1.4rem; font-size: .85rem; }
+Layout.astro-66-     .modal-field { display: block; margin-bottom: 1rem; }
+Layout.astro-67-     .modal-label { display: block; font-size: .78rem; color: #475569; margin-bottom: .3rem; font-weight: 600; }
+Layout.astro-64-     .modal h2 { text-align: center; margin: .35rem 0 .1rem; color: #0f172a; }
+Layout.astro-65-     .modal-sub { text-align: center; color: #64748b; margin: 0 0 1.4rem; font-size: .85rem; }
+Layout.astro:66:     .modal-field { display: block; margin-bottom: 1rem; }
+Layout.astro-67-     .modal-label { display: block; font-size: .78rem; color: #475569; margin-bottom: .3rem; font-weight: 600; }
+Layout.astro-68-     .modal-field input { border-radius: 10px; }
+Layout.astro-65-     .modal-sub { text-align: center; color: #64748b; margin: 0 0 1.4rem; font-size: .85rem; }
+Layout.astro-66-     .modal-field { display: block; margin-bottom: 1rem; }
+Layout.astro:67:     .modal-label { display: block; font-size: .78rem; color: #475569; margin-bottom: .3rem; font-weight: 600; }
+Layout.astro-68-     .modal-field input { border-radius: 10px; }
+Layout.astro-69-     .btn-block { width: 100%; margin-top: .6rem; padding: .7rem 1rem; border-radius: 10px; font-size: 1rem; }
+Layout.astro-66-     .modal-field { display: block; margin-bottom: 1rem; }
+Layout.astro-67-     .modal-label { display: block; font-size: .78rem; color: #475569; margin-bottom: .3rem; font-weight: 600; }
+Layout.astro:68:     .modal-field input { border-radius: 10px; }
+Layout.astro-69-     .btn-block { width: 100%; margin-top: .6rem; padding: .7rem 1rem; border-radius: 10px; font-size: 1rem; }
+Layout.astro-70-     .modal-error { color: #dc2626; font-size: .85rem; min-height: 1.1em; margin: .4rem 0; }
+Layout.astro-68-     .modal-field input { border-radius: 10px; }
+Layout.astro-69-     .btn-block { width: 100%; margin-top: .6rem; padding: .7rem 1rem; border-radius: 10px; font-size: 1rem; }
+Layout.astro:70:     .modal-error { color: #dc2626; font-size: .85rem; min-height: 1.1em; margin: .4rem 0; }
+Layout.astro-71-     .modal-foot { text-align: center; margin-top: 1.2rem; font-size: .88rem; }
+Layout.astro-72-     .modal-foot a { color: #2563eb; }
+Layout.astro-69-     .btn-block { width: 100%; margin-top: .6rem; padding: .7rem 1rem; border-radius: 10px; font-size: 1rem; }
+Layout.astro-70-     .modal-error { color: #dc2626; font-size: .85rem; min-height: 1.1em; margin: .4rem 0; }
+Layout.astro:71:     .modal-foot { text-align: center; margin-top: 1.2rem; font-size: .88rem; }
+Layout.astro-72-     .modal-foot a { color: #2563eb; }
+Layout.astro-73-     .modal-close {
+Layout.astro-70-     .modal-error { color: #dc2626; font-size: .85rem; min-height: 1.1em; margin: .4rem 0; }
+Layout.astro-71-     .modal-foot { text-align: center; margin-top: 1.2rem; font-size: .88rem; }
+Layout.astro:72:     .modal-foot a { color: #2563eb; }
+Layout.astro-73-     .modal-close {
+Layout.astro-74-       position: absolute; top: .7rem; right: .8rem;
+Layout.astro-71-     .modal-foot { text-align: center; margin-top: 1.2rem; font-size: .88rem; }
+Layout.astro-72-     .modal-foot a { color: #2563eb; }
+Layout.astro:73:     .modal-close {
+Layout.astro-74-       position: absolute; top: .7rem; right: .8rem;
+Layout.astro-75-       background: none; border: 0; color: #94a3b8; font-size: 1.6rem; line-height: 1;
+Layout.astro-76-       cursor: pointer; padding: .2rem .5rem; border-radius: 8px;
+Layout.astro-77-     }
+Layout.astro:78:     .modal-close:hover { color: #0f172a; background: #f1f5f9; }
+Layout.astro-79-   </style>
+Layout.astro-80- </head>
+Layout.astro-93-       ) : (
+Layout.astro-94-         <>
+Layout.astro:95:           <button type="button" class="btn" onclick="window.openLoginModal()">Accedi</button>
+Layout.astro-96-           <a href="/register" class="btn secondary">Registrati</a>
+Layout.astro-97-         </>
+Layout.astro-101- 
+Layout.astro-102-   {!auth && (
+Layout.astro:103:     <div class="modal-backdrop" id="loginModalBackdrop">
+Layout.astro-104-       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+Layout.astro-105-         <button class="modal-close" type="button" aria-label="Chiudi" onclick="window.closeLoginModal()">&times;</button>
+Layout.astro-102-   {!auth && (
+Layout.astro-103-     <div class="modal-backdrop" id="loginModalBackdrop">
+Layout.astro:104:       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+Layout.astro-105-         <button class="modal-close" type="button" aria-label="Chiudi" onclick="window.closeLoginModal()">&times;</button>
+Layout.astro-106-         <div class="modal-brand">cms-vape</div>
+Layout.astro-103-     <div class="modal-backdrop" id="loginModalBackdrop">
+Layout.astro-104-       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+Layout.astro:105:         <button class="modal-close" type="button" aria-label="Chiudi" onclick="window.closeLoginModal()">&times;</button>
+Layout.astro-106-         <div class="modal-brand">cms-vape</div>
+Layout.astro-107-         <h2 id="modalTitle">Accedi</h2>
+Layout.astro-104-       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+Layout.astro-105-         <button class="modal-close" type="button" aria-label="Chiudi" onclick="window.closeLoginModal()">&times;</button>
+Layout.astro:106:         <div class="modal-brand">cms-vape</div>
+Layout.astro-107-         <h2 id="modalTitle">Accedi</h2>
+Layout.astro-108-         <p class="modal-sub">Accedi per continuare</p>
+Layout.astro-106-         <div class="modal-brand">cms-vape</div>
+Layout.astro-107-         <h2 id="modalTitle">Accedi</h2>
+Layout.astro:108:         <p class="modal-sub">Accedi per continuare</p>
+Layout.astro-109-         <form id="loginModalForm" class="modal-form">
+Layout.astro-110-           <input type="hidden" name="returnTo" id="modalReturnTo" />
+Layout.astro-107-         <h2 id="modalTitle">Accedi</h2>
+Layout.astro-108-         <p class="modal-sub">Accedi per continuare</p>
+Layout.astro:109:         <form id="loginModalForm" class="modal-form">
+Layout.astro-110-           <input type="hidden" name="returnTo" id="modalReturnTo" />
+Layout.astro-111-           <label class="modal-field"><span class="modal-label">Email</span><input type="email" id="modalEmail" name="email" autocomplete="username" required /></label>
+Layout.astro-109-         <form id="loginModalForm" class="modal-form">
+Layout.astro-110-           <input type="hidden" name="returnTo" id="modalReturnTo" />
+Layout.astro:111:           <label class="modal-field"><span class="modal-label">Email</span><input type="email" id="modalEmail" name="email" autocomplete="username" required /></label>
+Layout.astro-112-           <label class="modal-field"><span class="modal-label">Password</span><input type="password" id="modalPassword" name="password" autocomplete="current-password" required /></label>
+Layout.astro-113-           <p class="modal-error" id="modalError" role="alert"></p>
+Layout.astro-110-           <input type="hidden" name="returnTo" id="modalReturnTo" />
+Layout.astro-111-           <label class="modal-field"><span class="modal-label">Email</span><input type="email" id="modalEmail" name="email" autocomplete="username" required /></label>
+Layout.astro:112:           <label class="modal-field"><span class="modal-label">Password</span><input type="password" id="modalPassword" name="password" autocomplete="current-password" required /></label>
+Layout.astro-113-           <p class="modal-error" id="modalError" role="alert"></p>
+Layout.astro-114-           <button type="submit" class="btn btn-block" id="modalSubmit">Accedi</button>
+Layout.astro-111-           <label class="modal-field"><span class="modal-label">Email</span><input type="email" id="modalEmail" name="email" autocomplete="username" required /></label>
+Layout.astro-112-           <label class="modal-field"><span class="modal-label">Password</span><input type="password" id="modalPassword" name="password" autocomplete="current-password" required /></label>
+Layout.astro:113:           <p class="modal-error" id="modalError" role="alert"></p>
+Layout.astro-114-           <button type="submit" class="btn btn-block" id="modalSubmit">Accedi</button>
+Layout.astro-115-         </form>
+Layout.astro-114-           <button type="submit" class="btn btn-block" id="modalSubmit">Accedi</button>
+Layout.astro-115-         </form>
+Layout.astro:116:         <p class="modal-foot"><a href="/register">Ancora nessun account? Registrati</a></p>
+Layout.astro-117-       </div>
+Layout.astro-118-     </div>
+Layout.astro-124-   <script>
+Layout.astro-125-     // Apertura/chiusura modale di login (globale per onclick inline).
+Layout.astro:126:     window.openLoginModal = function () {
+Layout.astro-127-       var returnTo = document.getElementById('modalReturnTo');
+Layout.astro-128-       if (returnTo) returnTo.value = window.location.pathname + window.location.search;
+Layout.astro-127-       var returnTo = document.getElementById('modalReturnTo');
+Layout.astro-128-       if (returnTo) returnTo.value = window.location.pathname + window.location.search;
+Layout.astro:129:       var backdrop = document.getElementById('loginModalBackdrop');
+Layout.astro-130-       if (!backdrop) return;
+Layout.astro-131-       backdrop.classList.add('open');
+Layout.astro-134-     };
+Layout.astro-135- 
+Layout.astro:136:     window.closeLoginModal = function () {
+Layout.astro-137-       var backdrop = document.getElementById('loginModalBackdrop');
+Layout.astro-138-       if (backdrop) backdrop.classList.remove('open');
+Layout.astro-135- 
+Layout.astro-136-     window.closeLoginModal = function () {
+Layout.astro:137:       var backdrop = document.getElementById('loginModalBackdrop');
+Layout.astro-138-       if (backdrop) backdrop.classList.remove('open');
+Layout.astro-139-       document.body.style.overflow = '';
+Layout.astro-140-       var err = document.getElementById('modalError');
+Layout.astro-141-       if (err) err.textContent = '';
+Layout.astro:142:       var form = document.getElementById('loginModalForm');
+Layout.astro-143-       if (form) form.reset();
+Layout.astro-144-     };
+Layout.astro-145- 
+Layout.astro-146-     document.addEventListener('DOMContentLoaded', function () {
+Layout.astro:147:       var backdrop = document.getElementById('loginModalBackdrop');
+Layout.astro-148-       if (!backdrop) return;
+Layout.astro-149- 
+Layout.astro-150-       // Chiude cliccando sul backdrop esterno o con ESC.
+Layout.astro-151-       backdrop.addEventListener('click', function (e) {
+Layout.astro:152:         if (e.target === backdrop) window.closeLoginModal();
+Layout.astro-153-       });
+Layout.astro-154-       document.addEventListener('keydown', function (e) {
+Layout.astro-153-       });
+Layout.astro-154-       document.addEventListener('keydown', function (e) {
+Layout.astro:155:         if (e.key === 'Escape') window.closeLoginModal();
+Layout.astro-156-       });
+Layout.astro-157- 
+Layout.astro-156-       });
+Layout.astro-157- 
+Layout.astro:158:       var form = document.getElementById('loginModalForm');
+Layout.astro-159-       if (!form) return;
+Layout.astro-160- 
+Layout.astro-180-           try { data = await res.json(); } catch (err) { data = {}; }
+Layout.astro-181-           if (res.ok && data.ok) {
+Layout.astro:182:             window.closeLoginModal();
+Layout.astro-183-             // Ricarica la pagina in focus: l'header si aggiorna con lo stato di login.
+Layout.astro-184-             window.location.reload();

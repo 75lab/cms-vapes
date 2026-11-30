@@ -1,0 +1,313 @@
+========== src/server/db.ts ==========
+import { PrismaClient } from "@prisma/client";
+import { PrismaMariaDb } from "@prisma/adapter-mariadb";
+
+// Prisma 7: il client si costruisce con un driver adapter.
+// L'URL MySQL (mysql://user:pass@host:port/db) viene parsato.
+const rawUrl = process.env.DATABASE_URL;
+if (!rawUrl) {
+  throw new Error("DATABASE_URL non configurata (vedi .env.example)");
+}
+
+const url = new URL(rawUrl);
+const adapter = new PrismaMariaDb({
+  host: url.hostname,
+  port: Number(url.port) || 3306,
+  user: url.username,
+  password: url.password,
+  database: url.pathname.replace(/^\//, ""),
+  connectionLimit: 5,
+});
+
+export const prisma = new PrismaClient({ adapter });
+
+========== src/server/auth.ts ==========
+import { prisma } from "./db.ts";
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
+
+export type Role = "USER" | "ADMIN" | "SUPERADMIN";
+
+export interface AuthPayload {
+  sub: number;
+  email: string;
+  role: Role;
+  storeId?: number | null;
+}
+
+export function signToken(user: AuthPayload): string {
+  return jwt.sign(user, process.env.JWT_SECRET!, { expiresIn: "7d" });
+}
+
+export function verifyToken(token: string): AuthPayload | null {
+  try {
+    return jwt.verify(token, process.env.JWT_SECRET!) as unknown as AuthPayload;
+  } catch {
+    return null;
+  }
+}
+
+export async function register(email: string, password: string, nome: string, cognome: string, telefono: string) {
+  const existing = await prisma.user.findUnique({ where: { email } });
+  if (existing) throw new Error("Email già registrata");
+
+  const passwordHash = await bcrypt.hash(password, 10);
+  // status PENDING (in attesa di approvazione) per default.
+  const user = await prisma.user.create({
+    data: { email, passwordHash, role: "USER", nome, cognome, telefono, status: "PENDING" },
+  });
+  return { id: user.id, email: user.email, role: user.role, status: user.status };
+}
+
+export async function login(email: string, password: string) {
+  const user = await prisma.user.findUnique({ where: { email } });
+  if (!user) throw new Error("Credenziali non valide");
+
+  const ok = await bcrypt.compare(password, user.passwordHash);
+  if (!ok) throw new Error("Credenziali non valide");
+
+  // UTENTE di tipo USER: accesso consentito SOLO se approvato.
+  if (user.role === "USER" && user.status !== "APPROVED") {
+    throw new Error(user.status === "REJECTED" ? "Account respinto" : "Iscrizione in attesa di approvazione");
+  }
+
+  const payload: AuthPayload = { sub: user.id, email: user.email, role: user.role, storeId: user.storeId };
+  return signToken(payload);
+}
+
+// Helper per leggere il token dalla cookie.
+export function getTokenFromCookie(cookieHeader: string | undefined): AuthPayload | null {
+  if (!cookieHeader) return null;
+  const match = cookieHeader.match(/(?:^|;\s*)token=([^;]+)/);
+  if (!match) return null;
+  return verifyToken(match[1]);
+}
+
+// Vero per ruoli che accedono alle aree di amministrazione (ADMIN e SUPERADMIN).
+export function isAdmin(role: string | undefined): boolean {
+  return role === "ADMIN" || role === "SUPERADMIN";
+}
+
+// Vero se l'utente può gestire gli store (solo SUPERADMIN).
+export function isSuperAdmin(role: string | undefined): boolean {
+  return role === "SUPERADMIN";
+}
+
+========== src/pages/api/[...rest].ts ==========
+// Catch-all API: /api/* re-exporta le route definite in server/api/handlers.ts.
+export { GET, POST, PUT, DELETE } from "../../server/api/handlers.ts";
+
+========== src/server/api/handlers.ts ==========
+import type { APIRoute } from "astro";
+import { listProducts, getProduct, createProduct, updateProduct, deleteProduct } from "./products.ts";
+import { createOrder, listOrders } from "./orders.ts";
+import {
+  listStores,
+  createStore,
+  updateStore,
+  deleteStore,
+  listCustomers,
+  createCustomer,
+  updateCustomer,
+  deleteCustomer,
+  listUsers,
+  createUser,
+  updateAdmin,
+  deleteAdmin,
+} from "./stores.ts";
+import { getTokenFromCookie, isAdmin } from "../auth.ts";
+
+// Handler catch-all per /api/*.
+// Un catch-all Astro riconosce solo handler con nome di metodo HTTP (GET/POST/...).
+// Qui si dispatcha per path + metodo verso i servizi Prisma.
+
+function readCookie(req: Request): string | undefined {
+  return req.headers.get("cookie") ?? undefined;
+}
+
+function parseId(pathname: string, ...patterns: RegExp[]) {
+  for (const re of patterns) {
+    const m = pathname.match(re);
+    if (m) return Number(m[1]);
+  }
+  return null;
+}
+
+// GET /api/products | /api/orders | /api/stores | /api/customers
+export const GET: APIRoute = async (ctx) => {
+  const path = ctx.url.pathname;
+
+  if (path === "/api/orders") {
+    const auth = getTokenFromCookie(readCookie(ctx.request));
+    if (!auth) return Response.json({ error: "Non autenticato" }, { status: 401 });
+    return Response.json({ orders: await listOrders(auth.sub) });
+  }
+
+  if (path === "/api/stores") {
+    const auth = getTokenFromCookie(readCookie(ctx.request));
+    if (!auth || !isAdmin(auth.role)) {
+      return Response.json({ error: "Admin richiesto" }, { status: 403 });
+    }
+    return Response.json({ stores: await listStores() });
+  }
+
+  if (path === "/api/customers") {
+    const auth = getTokenFromCookie(readCookie(ctx.request));
+    if (!auth || !isAdmin(auth.role)) {
+      return Response.json({ error: "Admin richiesto" }, { status: 403 });
+    }
+    return Response.json({ customers: await listCustomers(auth) });
+  }
+
+  const id = parseId(path, /^\/api\/products\/(\d+)$/, /^\/api\/stores\/(\d+)$/, /^\/api\/customers\/(\d+)$/);
+  if (id) {
+    const product = await getProduct(id);
+    if (!product) return Response.json({ error: "Non trovato" }, { status: 404 });
+    return Response.json(product);
+  }
+
+  const { searchParams } = ctx.url;
+  return Response.json(
+    await listProducts({
+      page: Number(searchParams.get("page") ?? 1),
+      limit: Number(searchParams.get("limit") ?? 12),
+      categoryId: searchParams.get("categoryId") ? Number(searchParams.get("categoryId")) : undefined,
+    }),
+  );
+};
+
+// POST /api/products | /api/orders | /api/stores | /api/customers
+export const POST: APIRoute = async (ctx) => {
+  const path = ctx.url.pathname;
+
+  if (path === "/api/orders") {
+    const auth = getTokenFromCookie(readCookie(ctx.request));
+    if (!auth) return Response.json({ error: "Non autenticato" }, { status: 401 });
+    const body = await ctx.request.json();
+    return Response.json(await createOrder(auth.sub, body.items), { status: 201 });
+  }
+
+  if (path === "/api/stores") {
+    const auth = getTokenFromCookie(readCookie(ctx.request));
+    if (!auth || auth.role !== "SUPERADMIN") {
+      return Response.json({ error: "Solo super admin" }, { status: 403 });
+    }
+    const body = await ctx.request.json();
+    return Response.json(await createStore(body), { status: 201 });
+  }
+
+  if (path === "/api/customers") {
+    const auth = getTokenFromCookie(readCookie(ctx.request));
+    if (!auth || auth.role !== "SUPERADMIN") {
+      return Response.json({ error: "Solo super admin" }, { status: 403 });
+    }
+    const body = await ctx.request.json();
+    return Response.json(await createCustomer(body), { status: 201 });
+  }
+
+  if (path === "/api/users") {
+    const auth = getTokenFromCookie(readCookie(ctx.request));
+    if (!auth || auth.role !== "SUPERADMIN") {
+      return Response.json({ error: "Solo super admin" }, { status: 403 });
+    }
+    const body = await ctx.request.json();
+    return Response.json(await createUser(body), { status: 201 });
+  }
+
+  // /api/products (ADMIN o SUPERADMIN).
+  const auth = getTokenFromCookie(readCookie(ctx.request));
+  if (!auth || !isAdmin(auth.role)) {
+    return Response.json({ error: "Admin richiesto" }, { status: 403 });
+  }
+  const body = await ctx.request.json();
+  return Response.json(await createProduct(body), { status: 201 });
+};
+
+// PUT /api/products/:id | /api/stores/:id | /api/customers/:id (admin)
+export const PUT: APIRoute = async (ctx) => {
+  const auth = getTokenFromCookie(readCookie(ctx.request));
+  if (!auth || !isAdmin(auth.role)) {
+    return Response.json({ error: "Admin richiesto" }, { status: 403 });
+  }
+  const path = ctx.url.pathname;
+
+  if (path.startsWith("/api/stores/")) {
+    if (auth.role !== "SUPERADMIN") {
+      return Response.json({ error: "Solo super admin" }, { status: 403 });
+    }
+    const id = parseId(path, /^\/api\/stores\/(\d+)$/);
+    if (!id) return Response.json({ error: "Path non valido" }, { status: 400 });
+    const body = await ctx.request.json();
+    return Response.json(await updateStore(id, body));
+  }
+
+  if (path.startsWith("/api/customers/")) {
+    if (auth.role !== "SUPERADMIN") {
+      return Response.json({ error: "Solo super admin" }, { status: 403 });
+    }
+    const id = parseId(path, /^\/api\/customers\/(\d+)$/);
+    if (!id) return Response.json({ error: "Path non valido" }, { status: 400 });
+    const body = await ctx.request.json();
+    return Response.json(await updateCustomer(id, body));
+  }
+
+  if (path.startsWith("/api/users/")) {
+    if (auth.role !== "SUPERADMIN") {
+      return Response.json({ error: "Solo super admin" }, { status: 403 });
+    }
+    const id = parseId(path, /^\/api\/users\/(\d+)$/);
+    if (!id) return Response.json({ error: "Path non valido" }, { status: 400 });
+    const body = await ctx.request.json();
+    return Response.json(await updateAdmin(id, body));
+  }
+
+  const id = parseId(path, /^\/api\/products\/(\d+)$/);
+  if (!id) return Response.json({ error: "Path non valido" }, { status: 400 });
+  const body = await ctx.request.json();
+  return Response.json(await updateProduct(id, body));
+};
+
+// DELETE /api/products/:id | /api/stores/:id | /api/customers/:id (admin)
+export const DELETE: APIRoute = async (ctx) => {
+  const auth = getTokenFromCookie(readCookie(ctx.request));
+  if (!auth || !isAdmin(auth.role)) {
+    return Response.json({ error: "Admin richiesto" }, { status: 403 });
+  }
+  const path = ctx.url.pathname;
+
+  if (path.startsWith("/api/stores/")) {
+    if (auth.role !== "SUPERADMIN") {
+      return Response.json({ error: "Solo super admin" }, { status: 403 });
+    }
+    const id = parseId(path, /^\/api\/stores\/(\d+)$/);
+    if (!id) return Response.json({ error: "Path non valido" }, { status: 400 });
+    await deleteStore(id);
+    return Response.json({ ok: true });
+  }
+
+  if (path.startsWith("/api/customers/")) {
+    if (auth.role !== "SUPERADMIN") {
+      return Response.json({ error: "Solo super admin" }, { status: 403 });
+    }
+    const id = parseId(path, /^\/api\/customers\/(\d+)$/);
+    if (!id) return Response.json({ error: "Path non valido" }, { status: 400 });
+    await deleteCustomer(id);
+    return Response.json({ ok: true });
+  }
+
+  if (path.startsWith("/api/users/")) {
+    if (auth.role !== "SUPERADMIN") {
+      return Response.json({ error: "Solo super admin" }, { status: 403 });
+    }
+    const id = parseId(path, /^\/api\/users\/(\d+)$/);
+    if (!id) return Response.json({ error: "Path non valido" }, { status: 400 });
+    await deleteAdmin(id);
+    return Response.json({ ok: true });
+  }
+
+  const id = parseId(path, /^\/api\/products\/(\d+)$/);
+  if (!id) return Response.json({ error: "Path non valido" }, { status: 400 });
+  await deleteProduct(id);
+  return Response.json({ ok: true });
+};
+

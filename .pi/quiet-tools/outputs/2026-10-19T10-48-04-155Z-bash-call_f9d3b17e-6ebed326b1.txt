@@ -1,0 +1,250 @@
+  <div class="panel">
+    <h3>🧾 Ultini ordini</h3>
+    {recentOrders.length === 0 ? (
+      <p class="muted">Nessun ordine.</p>
+    ) : (
+      <table class="dashboard-table">
+        <thead>
+          <tr><th>#</th><th>Cliente</th><th>Art.</th><th>Totale</th><th>Stato</th></tr>
+        </thead>
+        <tbody>
+          {recentOrders.map((o) => {
+            const meta = statusMeta[o.status] ?? { label: o.status, cls: "" };
+            return (
+              <tr>
+                <td>#${o.id}</td>
+                <td>{o.user?.email ?? "—"}</td>
+                <td>{orderQty(o.items)}</td>
+                <td>{formatPrice(o.total)} €</td>
+                <td><span class={"status " + meta.cls}>{meta.label}</span></td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    )}
+  </div>
+</div>
+
+{/* Vendite per categoria */}
+<div class="panel" style="margin-top:1rem">
+  <h3>💹 Vendite per categoria</h3>
+  {categorySalesArr.length === 0 ? (
+    <p class="muted">Nessuna vendita registrata.</p>
+  ) : (
+    <div class="cat-chart">
+      {categorySalesArr.map(([cat, amt]) => (
+        <div class="cat-row">
+          <div class="cat-label">
+            <span>{cat}</span><strong>{formatPrice(amt)} €</strong>
+          </div>
+          <div class="cat-bar">
+            <span style={{ width: maxCatSale ? (amt / maxCatSale) * 100 + "%" : "0%" }}></span>
+          </div>
+        </div>
+      ))}
+    </div>
+  )}
+</div>
+  </>
+)}
+
+<hr class="sep" />
+
+{/* CRUD prodotti esistente */}
+<h1>{isSuper ? "Modulo di gestione prodotti" : "Admin — Gestione prodotti"}</h1>
+
+<div class="card">
+  <h3>{editing ? `Modifica prodotto (#${editing.id})` : "Novo prodotto"}</h3>
+  <form method="post" action="/admin/products">
+    <input type="hidden" name="editId" value={editing ? String(editing.id) : ""} />
+    <label>Nome<input type="text" name="name" value={editing ? editing.name : ""} required /></label>
+    <label>Descrizione<textarea name="description" rows="2">{editing ? editing.description : ""}</textarea></label>
+    <label>Prezzo<input type="number" step="0.01" name="price" value={editing ? String(Number(editing.price)) : ""} required /></label>
+    <label>Stock<input type="number" name="stock" value={editing ? editing.stock : 0} /></label>
+    <label>URL immagine<input type="url" name="imageUrl" value={editing ? editing.imageUrl : ""} /></label>
+    <label>Categoria
+      <select name="categoryId">
+        <option value="">— nessuna —</option>
+        {categories.map((c) => <option value={String(c.id)} selected={editing && editing.categoryId === c.id}>{c.name}</option>)}
+      </select>
+    </label>
+    {isSuper && (
+      <label>Store
+        <select name="storeId">
+          <option value="">— nessuno —</option>
+          {stores.map((s) => <option value={String(s.id)} selected={editing && editing.storeId === s.id}>{s.name}{s.city ? ` (${s.city})` : ""}</option>)}
+        </select>
+      </label>
+    )}
+    <button class="btn" type="submit">Salva</button>
+  </form>
+</div>
+
+{isSuper ? (
+  stores.map((s) => {
+    const list = groupedByStore[s.id] ?? [];
+    return (
+      <section class="store-group" key={s.id}>
+        <h3>{s.name}{s.city ? ` (${s.city})` : ""} <span class="muted">({list.length})</span></h3>
+        {list.length === 0 ? (
+          <p class="muted empty">Nessun prodotto.</p>
+        ) : (
+          <div class="grid">
+            {list.map((p) => (
+              <div class="card">
+                <strong>{p.name}</strong> — {formatPrice(p.price)} € (stock {p.stock})
+                {p.category ? <span> · {p.category.name}</span> : null}
+                <span> · {p.store ? p.store.name : <span class="muted">—</span>}</span>
+                <div style="margin-top:.5rem">
+                  <a href={`/admin/products?edit=${p.id}`} class="btn secondary">Modifica</a>
+                  <form method="post" action="/admin/products">
+                    <input type="hidden" name="deleteId" value={String(p.id)} />
+                    <button class="btn danger" type="submit">Elimina</button>
+                  </form>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    );
+  })
+) : (
+  <>
+    <h3>Elenco</h3>
+    <div class="grid">
+      {products.length === 0 ? (
+        <p class="card">Nessun prodotto.</p>
+      ) : (
+        products.map((p) => (
+          <div class="card">
+            <strong>{p.name}</strong> — {formatPrice(p.price)} € (stock {p.stock})
+            {p.category ? <span> · {p.category.name}</span> : null}
+            <span> · {p.store ? p.store.name : <span class="muted">—</span>}</span>
+            <div style="margin-top:.5rem">
+              <a href={`/admin/products?edit=${p.id}`} class="btn secondary">Modifica</a>
+              <form method="post" action="/admin/products">
+                <input type="hidden" name="deleteId" value={String(p.id)} />
+                <button class="btn danger" type="submit">Elimina</button>
+              </form>
+            </div>
+          </div>
+        ))
+      )}
+    </div>
+  </>
+)}
+
+<hr class="sep" />
+
+<h1>🏷️ Categorie prodotti</h1>
+<div class="card cat-toolbar">
+  <button type="button" class="btn" onclick="openCategoryModal()">Nova categoria</button>
+</div>
+
+<div class="grid cat-list">
+  {categories.length === 0 ? (
+    <p class="muted">Nessuna categoria.</p>
+  ) : (
+    categories.map((c) => (
+      <div class="card cat-item">
+        <strong>{c.name}</strong> <span class="muted">/{c.slug}</span>
+        <div style="margin-top:.5rem">
+          <button type="button" class="btn secondary" onclick={() => window.editCategory(c.id)}>Modifica</button>
+          <form method="post" action="/admin/products">
+            <input type="hidden" name="categoryDeleteId" value={String(c.id)} />
+            <button class="btn danger" type="submit">Elimina</button>
+          </form>
+        </div>
+      </div>
+    ))
+  )}
+</div>
+
+{/* Modale categoria (inserimento / modifica) */}
+<div class={"cat-modal-backdrop" + (categoryModalOpen ? " open" : "")} id="categoryModal">
+  <div class="cat-modal-box" role="dialog" aria-modal="true">
+    <button type="button" class="modal-close" onclick="closeCategoryModal()">×</button>
+    <h3>{editingCategory ? "Modifica categoria" : "Nova categoria"}</h3>
+    <form method="post" action="/admin/products">
+      <input type="hidden" name="categoryEditId" value={editingCategory ? String(editingCategory.id) : ""} />
+      <label>Nome
+        <input type="text" id="categoryNameInput" name="categoryName" value={editingCategory ? editingCategory.name : ""} required />
+      </label>
+      <button class="btn" type="submit">Salva categoria</button>
+    </form>
+  </div>
+</div>
+
+<style>
+  .muted { color: #6b7280; }
+
+  .admin-nav { display: flex; gap: .5rem; flex-wrap: wrap; margin: 1rem 0 1.5rem; }
+  .admin-nav a {
+    padding: .5rem .9rem; border-radius: 10px; font-size: .85rem; font-weight: 600;
+    color: #475569; background: #f1f5f9; text-decoration: none;
+  }
+  .admin-nav a.active, .admin-nav a:hover { background: #0f172a; color: #fff; }
+  .admin-nav a.active { background: linear-gradient(135deg, #2563eb, #7c3aed); }
+
+  .sep { border: 0; border-top: 1px solid #e5e7eb; margin: 2.5rem 0; }
+
+  .dashboard { margin: 1.5rem 0 2rem; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 1rem; }
+  .kpi {
+    background: #fff; border-radius: 12px; padding: 1.1rem 1.2rem;
+    box-shadow: 0 1px 3px rgba(16,16,16,.06), 0 8px 24px rgba(16,16,16,.04);
+    border-top: 3px solid var(--accent, #2563eb);
+    display: flex; align-items: center; gap: .9rem;
+  }
+  .kpi .kpi-icon {
+    font-size: 1.5rem; width: 46px; height: 46px; flex: 0 0 46px;
+    display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #f8fafc, #eef2ff); border-radius: 10px;
+  }
+  .kpi .kpi-value { font-size: 1.55rem; font-weight: 700; color: #0f172a; line-height: 1; }
+  .kpi .kpi-label { font-size: .72rem; color: #64748b; text-transform: uppercase; letter-spacing: .05em; margin-top: .25rem; }
+
+  .cols { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+  @media (min-width: 900px) { .cols { grid-template-columns: 1fr 1fr; } }
+  .panel { background: #fff; border-radius: 12px; box-shadow: 0 1px 3px rgba(16,16,16,.06), 0 8px 24px rgba(16,16,16,.04); padding: 1.2rem; }
+  .panel h3 { margin: 0 0 1rem; font-size: .95rem; color: #0f172a; letter-spacing: .01em; }
+
+  .stock-list { display: flex; flex-direction: column; gap: .15rem; }
+  .low-item { display: flex; justify-content: space-between; align-items: center; padding: .55rem .2rem; border-top: 1px solid #f1f5f9; font-size: .9rem; }
+  .low-item:first-child { border-top: 0; }
+  .badge-stock { background: #fef2f2; color: #dc2626; border-radius: 999px; padding: .15rem .6rem; font-size: .73rem; font-weight: 600; }
+
+  table.dashboard-table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+  table.dashboard-table th, table.dashboard-table td { text-align: left; padding: .6rem .3rem; border-bottom: 1px solid #f1f5f9; }
+  table.dashboard-table th { color: #64748b; font-weight: 600; font-size: .75rem; text-transform: uppercase; letter-spacing: .03em; }
+  table.dashboard-table td { color: #334155; }
+
+  .status { border-radius: 999px; padding: .2rem .65rem; font-size: .7rem; font-weight: 600; color: #fff; white-space: nowrap; }
+  .status-pending { background: #d97706; }
+  .status-paid { background: #059669; }
+  .status-shipped { background: #2563eb; }
+  .status-cancelled { background: #64748b; }
+
+  .cat-chart { display: flex; flex-direction: column; gap: .8rem; }
+  .cat-row { }
+  .cat-label { display: flex; justify-content: space-between; font-size: .85rem; color: #334155; }
+  .cat-label strong { color: #0f172a; }
+  .cat-bar { height: 8px; background: #f1f5f9; border-radius: 999px; overflow: hidden; margin-top: .3rem; }
+  .cat-bar > span { display: block; height: 100%; background: linear-gradient(90deg, #7c3aed, #a78bfa); border-radius: 999px; }
+  .store-group { background: #fff; border-radius: 12px; box-shadow: 0 1px 3px rgba(16,16,16,.06), 0 8px 24px rgba(16,16,16,.04); padding: 1.2rem; margin-bottom: 1.5rem; }
+  .store-group h3 { margin: 0 0 1rem; font-size: 1.05rem; color: #0f172a; }
+  .store-group .empty { margin: 0; }
+
+  /* Modale categorie */
+  .cat-modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, .55); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 1100; }
+  .cat-modal-backdrop.open { display: flex; }
+  .cat-modal-box { background: #fff; border-radius: 16px; width: min(420px, 92vw); padding: 1.8rem 2rem 1.6rem; box-shadow: 0 24px 70px rgba(0, 0, 0, .35); position: relative; }
+  .cat-modal-box h3 { margin: 0 0 1rem; font-size: 1.05rem; color: #0f172a; }
+  .cat-modal-box .modal-close { position: absolute; top: .6rem; right: .8rem; background: none; border: 0; font-size: 1.5rem; cursor: pointer; color: #94a3b8; }
+  .cat-modal-box label { display: block; margin-bottom: 1rem; font-size: .85rem; color: #334155; }
+  .cat-toolbar { display: flex; justify-content: space-between; align-items: center; }
+  .cat-list { margin-top: 1rem; }
+</style>
+

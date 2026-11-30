@@ -1,0 +1,290 @@
+## MySQL connection URL format prisma 7
+
+--- [current-session | 2026-10-16 10:11 | prisma7-config::https://pris.ly/d/config-datasource] ---
+### Config API > [Loading environment variables](#loading-environment-variables)
+
+## [Loading environment variables](#loading-environment-variables)
+
+To load environment variables, install the `dotenv` package and add `import 'dotenv/config'` at the top of your `prisma.config.ts` file.
+
+To load environment variables in your Prisma application, use the `prisma.config.ts` file along with the `env` helper from `prisma/config`.
+
+1.  Install the `dotenv` package:
+    
+    bun
+    
+    pnpm
+    
+    yarn
+    
+    npm
+    
+    ```
+    bun add dotenv
+    ```
+    
+2.  Create a `.env` file in your project root (if it doesn't exist) and add your database connection string:
+    
+    ```
+    DATABASE_URL="your_database_connection_string_here"
+    ```
+    
+3.  Ensure your `prisma.config.ts` file imports `dotenv/config` at the top:
+    
+    prisma.config.ts
+    
+    ```
+    import "dotenv/config"; 
+    import { defineConfig, env } from "prisma/config";
+    
+    export default defineConfig({
+      schema: "prisma/schema.prisma",
+      migrations: {
+        path: "prisma/migrations",
+        seed: "tsx prisma/seed.ts",
+      },
+      datasource: {
+        url: env("DATABASE_URL"),
+      },
+    });
+    ```
+    
+
+[Edit on GitHub](https://github.com/prisma/docs/edit/main/apps/docs/content/docs/orm/v7/reference/prisma-config-reference.mdx)
+
+[
+
+Schema API
+
+Reference for Prisma Schema Language (PSL)
+
+](/docs/orm/v7/reference/prisma-schema-reference)[
+
+Connection URLs
+
+Learn about the format and syntax Prisma ORM uses for defining database connection URLs for PostgreSQL, MySQL an
+
+--- [current-session | 2026-10-16 10:11 | prisma7-config::https://pris.ly/d/config-datasource] ---
+### Config API > [Options reference](#options-reference) > [`datasource.url`](#datasourceurl)
+
+### [`datasource.url`](#datasourceurl)
+
+Connection URL including authentication info. Uses [the syntax provided by the database](/docs/orm/v7/reference/connection-urls#format).
+
+| Property | Type | Required | Default |
+| --- | --- | --- | --- |
+| `datasource.url` | `string` | Yes | `''` |
+
+**Example:**
+
+```
+import "dotenv/config";
+import { defineConfig, env } from "prisma/config";
+
+export default defineConfig({
+  schema: "prisma/schema.prisma",
+  migrations: {
+    path: "prisma/migrations",
+  },
+  datasource: {
+    url: env("DATABASE_URL"),
+  },
+});
+```
+
+---
+
+## schema.prisma datasource mysql prisma 7 no url
+
+--- [current-session | 2026-10-16 10:11 | prisma7-config::https://pris.ly/d/config-datasource] ---
+### Config API > [Loading environment variables](#loading-environment-variables)
+
+## [Loading environment variables](#loading-environment-variables)
+
+To load environment variables, install the `dotenv` package and add `import 'dotenv/config'` at the top of your `prisma.config.ts` file.
+
+To load environment variables in your Prisma application, use the `prisma.config.ts` file along with the `env` helper from `prisma/config`.
+
+1.  Install the `dotenv` package:
+    
+    bun
+    
+    pnpm
+    
+    yarn
+    
+    npm
+    
+    ```
+    bun add dotenv
+    ```
+    
+2.  Create a `.env` file in your project root (if it doesn't exist) and add your database connection string:
+    
+    ```
+    DATABASE_URL="your_database_connection_string_here"
+    ```
+    
+3.  Ensure your `prisma.config.ts` file imports `dotenv/config` at the top:
+    
+    prisma.config.ts
+    
+    ```
+    import "dotenv/config"; 
+    import { defineConfig, env } from "prisma/config";
+    
+    export default defineConfig({
+      schema: "prisma/schema.prisma",
+      migrations: {
+        path: "prisma/migrations",
+        seed: "tsx prisma/seed.ts",
+      },
+      datasource: {
+        url: env("DATABASE_URL"),
+      },
+    });
+    ```
+    
+
+[Edit on GitHub](https://github.com/prisma/docs/edit/main/apps/docs/content/docs/orm/v7/reference/prisma-config-reference.mdx)
+
+[
+
+Schema API
+
+Reference for Prisma Schema Language (PSL)
+
+](/docs/orm/v7/reference/prisma-schema-reference)[
+
+Connection URLs
+
+Learn about the format and syntax Prisma ORM uses for defining database connection URLs for PostgreSQL, MySQL an
+
+--- [current-session | 2026-10-16 10:11 | prisma7-config::https://pris.ly/d/config-datasource] ---
+### Config API > [Options reference](#options-reference) > [`migrations.seed`](#migrationsseed)
+
+### [`migrations.seed`](#migrationsseed)
+
+Defines the command to run when executing `npx prisma db seed`. Seeding is only triggered explicitly via this command.
+
+| Property | Type | Required | Default |
+| --- | --- | --- | --- |
+| `migrations.seed` | `string` | No | none |
+
+**Example:**
+
+```
+import "dotenv/config";
+import { defineConfig, env } from "prisma/config";
+
+export default defineConfig({
+  schema: "prisma/schema.prisma",
+  migrations: {
+    path: "prisma/migrations",
+    seed: "tsx db/seed.ts",
+  },
+  datasource: {
+    url: env("DATABASE_URL"),
+  },
+});
+```
+
+---
+
+## defineConfig env DATABASE_URL mysql example
+
+--- [current-session | 2026-10-16 10:11 | prisma7-config::https://pris.ly/d/config-datasource] ---
+### Config API > [Loading environment variables](#loading-environment-variables)
+
+…environment variables](#loading-environment-variables)
+
+To load environment variables, install the `dotenv` package and add `import 'dotenv/config'` at the top of your `prisma.config.ts` file.
+
+To load environment variables in your Prisma application, use the `prisma.config.ts` file along with the `env` helper from `prisma/config`.
+
+1.  Install the `dotenv` package:
+    
+    bun
+    
+    pnpm
+    
+    yarn
+    
+    npm
+    
+    ```
+    bun add dotenv
+    ```
+    
+2.  Create a `.env` file in your project root (if it doesn't exist) and add your database connection string:
+    
+    ```
+    DATABASE_URL="your_database_connection_string_here"
+    ```
+    
+3.  Ensure your `prisma.config.ts` file imports `dotenv/config` at the top:
+    
+    prisma.config.ts
+    
+    ```
+    import "dotenv/config"; 
+    import { defineConfig, env } from "prisma/config";
+    
+    export default defineConfig({
+      schema: "prisma/schema.prisma",
+      migrations: {
+        path: "prisma/migrations",
+        seed: "tsx prisma/seed.ts",
+      },
+      datasource: {
+        url: env("DATABASE_URL"),
+      },
+    });
+    ```
+    
+
+[Edit on GitHub](https://github.com/prisma/docs/edit/main/apps/docs/content/docs/orm/v7/reference/prisma-config-reference.mdx)
+
+[
+
+Schema API
+
+Reference for Prisma Schema Language (PSL)
+
+](/docs/orm/v7/reference/prisma-schema-reference)[
+
+Connection URLs
+
+Learn about the format and syntax Prisma ORM uses for defining database connection URLs for PostgreSQL, MySQL and SQLite
+
+](
+
+--- [current-session | 2026-10-16 10:11 | prisma7-config::https://pris.ly/d/config-datasource] ---
+### Config API > [Options reference](#options-reference) > [`datasource.url`](#datasourceurl)
+
+### [`datasource.url`](#datasourceurl)
+
+Connection URL including authentication info. Uses [the syntax provided by the database](/docs/orm/v7/reference/connection-urls#format).
+
+| Property | Type | Required | Default |
+| --- | --- | --- | --- |
+| `datasource.url` | `string` | Yes | `''` |
+
+**Example:**
+
+```
+import "dotenv/config";
+import { defineConfig, env } from "prisma/config";
+
+export default defineConfig({
+  schema: "prisma/schema.prisma",
+  migrations: {
+    path: "prisma/migrations",
+  },
+  datasource: {
+    url: env("DATABASE_URL"),
+  },
+});
+```
+
+> Throttle: call #2/8 in this window. 1 call(s) before soft cap. Prefer ctx_search(queries: [...]) array form for multi-query workloads — it counts as a single call.
