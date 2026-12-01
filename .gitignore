@@ -3,6 +3,9 @@ dist/
 .env
 *.log
 .ddev/
+# Build di rilascio (non mai in repo).
+*.zip
+.DS_Store
 
 # Dati tooling agent
 .pi/
