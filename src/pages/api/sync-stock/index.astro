@@ -14,24 +14,19 @@ try { jwt.verify((cookieHeader.match(/(?:^|;\s*)token=([^;]+)/)![1]), process.en
 }
 
 try {
-  const stores = await prisma.store.findMany({ where: { ecigId: { gt: 0 } }, select: { id: true, name: true, ecigId: true } });
+  const storeId = parseInt(process.env.STORE_ID ?? "0", 10);
+  if (!storeId) return new Response(JSON.stringify({ success: false, error: "STORE_ID non configurato in .env" }), { status: 400 });
 
-  if (!stores.length) return new Response(JSON.stringify({ success: false, error: "Nessuno store con ecigId configurato" }), { status: 400 });
-
-  let total = 0;
-
-  for (const store of stores) {
-    try {
-      const result = await fetchStock(store.ecigId!);
-      total += result.count;
-      await prisma.syncLog.create({ data: { storeId: store.id, action: "stock", status: "success" as any, itemCount: result.count } });
-    } catch (err) {
-      const safeErr = String(err).length > 188 ? String(err).slice(0, 185) + "..." : String(err);
-      await prisma.syncLog.create({ data: { storeId: store.id, action: "stock", status: "error" as any, error: safeErr } });
-    }
+  try {
+    const result = await fetchStock(storeId);
+    await prisma.syncLog.create({ data: { storeId, action: "stock", status: "success" as any, itemCount: result.count } });
+    return new Response(JSON.stringify({ success: true, count: result.count }), { status: 200 });
+  } catch (err) {
+    const safeErr = String(err).length > 188 ? String(err).slice(0, 185) + "..." : String(err);
+    await prisma.syncLog.create({ data: { storeId, action: "stock", status: "error" as any, error: safeErr } });
+    return new Response(JSON.stringify({ success: false, error: safeErr }), { status: 500 });
   }
 
-  return new Response(JSON.stringify({ success: true, count: total }), { status: 200 });
 } catch (err) {
   return new Response(JSON.stringify({ success: false, error: String(err) }), { status: 500 });
 }

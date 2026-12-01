@@ -14,8 +14,8 @@ try { jwt.verify(match[1], process.env.JWT_SECRET!); } catch {
   return new Response(JSON.stringify({ error: "Sessione non valida" }), { status: 401 });
 }
 
-const storeId = params.storeId;
-if (!storeId) return new Response(JSON.stringify({ error: "Store ID mancante" }), { status: 400 });
+const storeId = parseInt(process.env.STORE_ID ?? "0", 10);
+if (!storeId) return new Response(JSON.stringify({ error: "STORE_ID non configurato in .env" }), { status: 400 });
 
 const baseUrl = process.env.ECIG360_BASE_URL ?? "https://api.ecig360.net";
 const apiKey = process.env.ECIG360_API_KEY;
