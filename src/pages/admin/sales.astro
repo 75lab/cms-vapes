@@ -32,7 +32,7 @@ const totalPages = Math.max(1, Math.ceil(totalSales / PAGE_SIZE));
 // Salta le righe saltate e recupera i dati della pagina corrente.
 const sales = await prisma.order.findMany({
   where: whereClause,
-  include: { user: { select: { nome: true, cognome: true, fidelityCard: true } }, items: { select: { quantity: true, product: { select: { name: true } } } } },
+  include: { user: { select: { nome: true, cognome: true, fidelityCard: true } }, items: { select: { quantity: true, product: true } } },
   orderBy: { createdAt: "desc" },
   skip: (pageNum - 1) * PAGE_SIZE,
   take: PAGE_SIZE,
@@ -46,11 +46,6 @@ const salesTotal = (salesSum._sum.total || "0").toString();
 const allOrdersCount = await prisma.order.count();
 const paidRatio = allOrdersCount ? ((Number(salesTotal) / (allOrdersCount > 0 ? 1 : 1)) * 100) : 0;
 const paidByStore = isSuper ? await prisma.order.groupBy({ by: ["userId"], where: { status: "PAID" }, _count: true }) : [];
-
-const statusBadge = (s: string) => {
-  const cls = s === "PAID" ? "bg-emerald-600 text-white" : s === "SHIPPED" ? "bg-blue-600 text-white" : "bg-slate-400 text-white";
-  return `<span class="inline-block rounded-full px-2 py-0.5 text-[.6rem] font-semibold ${cls}">${s}</span>`;
-};
 
 // Funzione per formattare le date.
 const fmtDate = (d: Date) => new Date(d).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", year: "numeric" });
@@ -114,7 +109,15 @@ const fmtQty = (items: { quantity: number }[]) => items.reduce((s, i) => s + i.q
               </td>
               <td class="px-4 py-2 text-right">{fmtQty(o.items)}</td>
               <td class="px-4 py-2 text-right font-medium text-slate-900 dark:text-white">{fmt(o.total)} €</td>
-              <td class="px-4 py-2 text-center">{statusBadge(o.status)}</td>
+              <td class="px-4 py-2 text-center">
+                {o.status === "PAID" ? (
+                  <span class="inline-block rounded-full px-2 py-0.5 text-[.6rem] font-semibold bg-emerald-600 text-white">PAID</span>
+                ) : o.status === "SHIPPED" ? (
+                  <span class="inline-block rounded-full px-2 py-0.5 text-[.6rem] font-semibold bg-blue-600 text-white">SHIPPED</span>
+                ) : (
+                  <span class="inline-block rounded-full px-2 py-0.5 text-[.6rem] font-semibold bg-slate-400 text-white">{o.status}</span>
+                )}
+              </td>
             </tr>
           ))}
         </tbody>
