@@ -421,7 +421,7 @@ const qtyMax = storeStock > 0 ? storeStock : availableStock || 10;
                       });
                       if (updRes.ok) {
                         showProductToast(`"${prodName}" aggiunto al carrello (${qty} x)`, 'success');
-                        updateCartBadge();  // aggiorna badge header.
+                        updateCartBadge(qty, pendingOrder ? pendingOrder.items : []);  // aggiorna badge header.
                       } else { let e; try { e = await updRes.json(); } catch { e = {}; } showProductToast(e.error || 'Errore di rete. Riprova.', 'error'); }
                     } else {
                       // 2b) Primo inserimento → crea ordine pending.
@@ -432,7 +432,7 @@ const qtyMax = storeStock > 0 ? storeStock : availableStock || 10;
                       });
                       if (newRes.ok) {
                         showProductToast(`"${prodName}" aggiunto al carrello (${qty} x)`, 'success');
-                        updateCartBadge();  // aggiorna badge header.
+                        updateCartBadge(qty, pendingOrder ? pendingOrder.items : []);  // aggiorna badge header.
                       } else { let e; try { e = await newRes.json(); } catch { e = {}; } showProductToast(e.error || 'Errore di rete. Riprova.', 'error'); }
                     }
 
@@ -446,14 +446,11 @@ const qtyMax = storeStock > 0 ? storeStock : availableStock || 10;
                 }
               }
 
-              function updateCartBadge() {
+              function updateCartBadge(qty, items) {
                 var badge = document.getElementById('headerCartBadge');
                 if (!badge) return;
-                // Calcola dal dato locale: pendingOrder.items + il nuovo prodotto.
-                var base = 0;
-                if (pendingOrder && pendingOrder.items) {
-                  base = pendingOrder.items.reduce(function (n, it) { return n + (it.quantity || 0); }, 0);
-                }
+                // Calcola dal dato locale: items + il nuovo prodotto.
+                var base = (items || []).reduce(function (n, it) { return n + (it.quantity || 0); }, 0);
                 var count = base + qty;
                 if (count > 0) { badge.textContent = String(count); badge.classList.remove('opacity-0'); badge.style.opacity = '1'; }
                 else { badge.textContent = '0'; badge.classList.add('opacity-0'); badge.style.opacity = '0'; }
