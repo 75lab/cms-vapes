@@ -44,13 +44,13 @@ const fmt = (v: string) => (v ? new Number(v).toLocaleString("it-IT") + " €" :
   <section class="mb-5 grid gap-3 sm:grid-cols-3" aria-label="Indicatori principali">
 
     <!-- Store -->
-    <a href="/admin/stores" class="group block rounded-xl border border-slate-200 px-3 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600">
+    <a href="/admin/stores" class="group block rounded-xl border border-slate-200 px-3 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600 no-underline">
       <p class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Store</p>
       <p class="mt-1 text-xl font-bold text-slate-900 dark:text-white">{kpi.stores}</p>
     </a>
 
     <!-- Prodotti -->
-    <a href="/admin/products" class="group block rounded-xl border border-slate-200 px-3 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600">
+    <a href="/admin/products" class="group block rounded-xl border border-slate-200 px-3 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600 no-underline">
       <p class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Prodotti</p>
       <p class="mt-1 text-xl font-bold text-blue-600 dark:text-blue-400">{kpi.products}</p>
     </a>
