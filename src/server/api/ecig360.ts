@@ -5,7 +5,12 @@ import { prisma, getOrCreateCategoryId, getOrCreateBrandId, getOrCreateSupplierI
 export { getOrCreateCategoryId, getOrCreateBrandId, getOrCreateSupplierId };
 
 const BASE = (process.env.ECIG360_BASE_URL ?? "https://api.ecig360.net").trim() as string;
-const KEY  = (process.env.ECIG360_API_KEY ?? "").trim();
+
+function getKEY(): string {
+  return (process.env.ECIG360_API_KEY ?? "").trim();
+}
+
+// Nota: la chiave viene letta a ogni richiesta da getKEY() sopra.
 
 // Dimensione massima dei batch di update/create entro un singolo transaction.
 // Al di sopra, MariaDB adapter abortisce il transaction dopo 5s ("transaction expired").
@@ -40,9 +45,13 @@ interface EcigResponse { articoli: EcigArticle[] }
  *  DEBUG: restituisce un campo `debug` con URL, status e preview della risposta.
  */
 export async function fetchProducts(ecigId: number): Promise<{ count: number; created: number; updated: number; debug?: { url: string; status: number; bodyPreview: string; articles: Array<{ ref: string; name?: string; ean?: string | null; ecigImageUrl?: string; stock: number }> } }> {
-  if (!KEY) throw new Error("ECIG360_API_KEY non configurata (aggiungere ECIG360_API_KEY nel file .env e riavviare il server).");
+  if (!getKEY()) throw new Error("ECIG360_API_KEY non configurata (aggiungere ECIG360_API_KEY nel file .env e riavviare il server).");
   const url = `${BASE}/collegamenti-esterni/snella/${ecigId}`;
-  const res = await fetch(url, { headers: { Authorization: `Bearer ${KEY}` } });
+  console.log(`[sync-products] → ${url} | token: ${getKEY().slice(0, 35)}...`);
+  const res = await fetch(url, {
+    headers: { Authorization: `Bearer ${getKEY()}`, "Accept": "application/json" },
+    httpVersion: "H1_1",  // forza HTTP/1.1 (Docker → ECIG360 via HTTPS/2 fallisce su alcuni endpoint)
+  });
 
   const status = res.status;
   let bodyPreview = "";
@@ -177,7 +186,8 @@ export async function fetchProducts(ecigId: number): Promise<{ count: number; cr
 /** Aggiorna solo le giacenze (non crea prodotti). */
 export async function fetchStock(ecigId: number): Promise<{ count: number }> {
   const url = `${BASE}/collegamenti-esterni/giacenze/${ecigId}`;
-  const res = await fetch(url, { headers: { Authorization: `Bearer ${KEY}` } });
+  console.log(`[sync-stock] → ${url} | token: ${getKEY().slice(0, 35)}...`);
+  const res = await fetch(url, { headers: { Authorization: `Bearer ${getKEY()}`, "Accept": "application/json" }, httpVersion: "H1_1" });
 
   if (!res.ok) throw new Error(`ECIG360 ${res.status}: ${await res.text()}`);
   const json: EcigResponse = await res.json();

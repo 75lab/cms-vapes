@@ -14,28 +14,27 @@ try { jwt.verify((cookieHeader.match(/(?:^|;\s*)token=([^;]+)/)![1]), process.en
 }
 
 try {
-  const storeId = parseInt(process.env.STORE_ID ?? "0", 10);
-  if (!storeId) return new Response(JSON.stringify({ success: false, error: "STORE_ID non configurato in .env" }), { status: 400 });
+  // Recupera tutti gli store con ecigId > 0 (valore 0 = nessun negozio ECIG360 configurato).
+  const stores = await prisma.store.findMany({ where: { ecigId: { gt: 0 } }, select: { id: true, name: true, ecigId: true } });
+
+  if (!stores.length) return new Response(JSON.stringify({ success: false, error: "Nessuno store con ecigId configurato" }), { status: 400 });
 
   const details: { storeId: number; ecigId: number; name: string; created: number; updated: number; debug?: any }[] = [];
 
-  try {
-    const result = await fetchProducts(storeId);
+  for (const store of stores) {
+    try {
+      const result = await fetchProducts(store.ecigId!);
 
-    // Log di sincronizzazione: cerca store locale con ecigId==storeId.
-    const localStore = await prisma.store.findFirst({ where: { ecigId: storeId } });
-    const logStoreId = localStore?.id ?? null;
-
-    details.push({ storeId: storeId, ecigId: storeId, name: "STORE_ID (" + storeId + ")", created: result.created, updated: result.updated, debug: (result as any).debug });
-    await prisma.syncLog.create({ data: { storeId: logStoreId, action: "products", status: "success" as any, itemCount: result.count } });
-  } catch (err) {
-    const safeErr = String(err).length > 188 ? String(err).slice(0, 185) + "..." : String(err);
-
-    const localStore = await prisma.store.findFirst({ where: { ecigId: storeId } });
-    const logStoreId = localStore?.id ?? null;
-
-    details.push({ storeId: storeId, ecigId: storeId, name: "STORE_ID (" + storeId + ")", created: 0, updated: 0, debug: { error: safeErr } });
-    await prisma.syncLog.create({ data: { storeId: logStoreId, action: "products", status: "error" as any, error: safeErr } });
+      // Log di sincronizzazione: usa l'ID locale dello store.
+      await prisma.syncLog.create({ data: { storeId: store.id, action: "products", status: "success" as any, itemCount: result.count } });
+      details.push({ storeId: store.id ?? 0, ecigId: store.ecigId ?? 0, name: store.name, created: result.created, updated: result.updated, debug: (result as any).debug });
+    } catch (err) {
+      const safeErr = String(err).length > 188 ? String(err).slice(0, 185) + "..." : String(err);
+      const localStore = await prisma.store.findFirst({ where: { id: store.id } });
+      const logStoreId = localStore?.ecigId ? null : null; // non usiamo syncLog per store senza ecigId
+      details.push({ storeId: store.id ?? 0, ecigId: store.ecigId ?? 0, name: store.name, created: 0, updated: 0, debug: { error: safeErr } });
+      await prisma.syncLog.create({ data: { storeId: store.id, action: "products", status: "error" as any, error: safeErr } });
+    }
   }
 
   const totalCreated = details.reduce((s, d) => s + d.created, 0);

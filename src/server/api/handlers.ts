@@ -218,7 +218,8 @@ export const POST: APIRoute = async (ctx) => {
 
     try {
       const url = `${baseUrl}/collegamenti-esterni/negozi`;
-      const res = await fetch(url, { headers: { Authorization: `Bearer ${apiKey}` } });
+      console.log(`[sync-negozi] → ${url} | token: ${(apiKey ?? "").slice(0, 35)}...`);
+      const res = await fetch(url, { headers: { Authorization: `Bearer ${apiKey}`, "Accept": "application/json" }, httpVersion: "H1_1" });
       let data;
 
       if (!res.ok) { const text = await res.text(); return Response.json({ success: false, error: `ECIG360 errore (${res.status}): ${text.slice(0, 200)}` }); }
@@ -340,7 +341,8 @@ export const POST: APIRoute = async (ctx) => {
       const ecigId = (await prisma.store.findUnique({ where: { id: storeId }, select: { ecigId: true } }))?.ecigId ?? 0;
       if (!ecigId) return Response.json({ success: false, error: `Store ${storeId} non integrato ECIG360 (ecigId 0)` }, { status: 400 });
       const url = `${baseUrl}/collegamenti-esterni/snella/${ecigId}`;
-      const res = await fetch(url, { headers: { Authorization: `Bearer ${apiKey}` } });
+      console.log(`[sync-prodotti:store${storeId}] → ${url} | token: ${(apiKey ?? "").slice(0, 35)}...`);
+      const res = await fetch(url, { headers: { Authorization: `Bearer ${apiKey}`, "Accept": "application/json" }, httpVersion: "H1_1" });
       const data = await res.json();
 
       if (!data.articoli || !Array.isArray(data.articoli)) {
@@ -349,7 +351,7 @@ export const POST: APIRoute = async (ctx) => {
 
       const articoli = data.articoli;
       let count = 0;
-      const stores = await prisma.store.findMany();
+      const stores = await prisma.store.findMany({ where: { ecigId: { gt: 0 } }, select: { id: true, name: true, ecigId: true } });
 
       for (const a of articoli) {
         const ecigRef = String(a.reference ?? "").trim();
@@ -398,7 +400,8 @@ export const POST: APIRoute = async (ctx) => {
       const ecigId = (await prisma.store.findUnique({ where: { id: storeId }, select: { ecigId: true } }))?.ecigId ?? 0;
       if (!ecigId) return Response.json({ success: false, error: `Store ${storeId} non integrato ECIG360 (ecigId 0)` }, { status: 400 });
       const url = `${baseUrl}/collegamenti-esterni/giacenze/${ecigId}`;
-      const res = await fetch(url, { headers: { Authorization: `Bearer ${apiKey}` } });
+      console.log(`[sync-stock:store${storeId}] → ${url} | token: ${(apiKey ?? "").slice(0, 35)}...`);
+      const res = await fetch(url, { headers: { Authorization: `Bearer ${apiKey}`, "Accept": "application/json" }, httpVersion: "H1_1" });
       const data = await res.json();
 
       if (!data.articoli || !Array.isArray(data.articoli)) {
@@ -407,7 +410,7 @@ export const POST: APIRoute = async (ctx) => {
 
       const articoli = data.articoli;
       let count = 0;
-      const stores = await prisma.store.findMany();
+      const stores = await prisma.store.findMany({ where: { ecigId: { gt: 0 } }, select: { id: true, name: true, ecigId: true } });
 
       for (const a of articoli) {
         const ecigRef = String(a.reference ?? "").trim();
