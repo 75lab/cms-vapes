@@ -32,7 +32,7 @@ const totalPages = Math.max(1, Math.ceil(totalSales / PAGE_SIZE));
 // Salta le righe saltate e recupera i dati della pagina corrente.
 const sales = await prisma.order.findMany({
   where: whereClause,
-  include: { user: true, items: { select: { quantity: true, product: { select: { name: true } } } } },
+  include: { user: { select: { nome: true, cognome: true, fidelityCard: true } }, items: { select: { quantity: true, product: { select: { name: true } } } } },
   orderBy: { createdAt: "desc" },
   skip: (pageNum - 1) * PAGE_SIZE,
   take: PAGE_SIZE,
@@ -84,7 +84,8 @@ const fmtQty = (items: { quantity: number }[]) => items.reduce((s, i) => s + i.q
             <th class="px-4 py-2 font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">#</th>
             <th class="px-4 py-2 font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">Data</th>
             <th class="px-4 py-2 font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">Cliente</th>
-            <th class="px-4 py-2 font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">Articoli</th>
+            <th class="px-4 py-2 font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">Dettaglio</th>
+            <th class="px-4 py-2 font-semibold uppercase tracking-wide text-right text-slate-600 dark:text-slate-300">Articoli</th>
             <th class="px-4 py-2 font-semibold uppercase tracking-wide text-right text-slate-600 dark:text-slate-300">Totale</th>
             <th class="px-4 py-2 font-semibold uppercase tracking-wide text-center text-slate-600 dark:text-slate-300">Stato</th>
           </tr>
@@ -95,8 +96,21 @@ const fmtQty = (items: { quantity: number }[]) => items.reduce((s, i) => s + i.q
               <td class="px-4 py-2 text-[.65rem] font-mono text-slate-500 dark:text-slate-400">#{o.id}</td>
               <td class="px-4 py-2">{fmtDate(o.createdAt)}</td>
               <td class="px-4 py-2">
-                <span class="font-medium text-slate-800 dark:text-slate-200">{o.user?.email ?? "—"}</span>
-                {o.user?.nome && <span class="text-xs text-slate-500 dark:text-slate-400"> ({o.user.nome})</span>}
+                <span class="font-medium text-slate-800 dark:text-slate-200">
+                  {(o.user?.nome ?? "") + " " + (o.user?.cognome ?? "").trim()}
+                </span>
+                {o.user?.fidelityCard && (
+                  <span class="ml-2 rounded bg-violet-100 px-1.5 py-[2px] text-[.6rem] font-semibold text-violet-700 dark:bg-violet-900/40 dark:text-violet-300">
+                    FC:{o.user.fidelityCard}
+                  </span>
+                )}
+              </td>
+              <td class="px-4 py-2 text-xs text-slate-600 dark:text-slate-300">
+                {o.items.map((item) => (
+                  <span class="mr-2">
+                    {item.product?.name ?? "—"} ×{item.quantity}
+                  </span>
+                )).join(" · ")}
               </td>
               <td class="px-4 py-2 text-right">{fmtQty(o.items)}</td>
               <td class="px-4 py-2 text-right font-medium text-slate-900 dark:text-white">{fmt(o.total)} €</td>
