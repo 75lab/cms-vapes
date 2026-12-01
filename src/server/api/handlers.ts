@@ -367,7 +367,7 @@ export const POST: APIRoute = async (ctx) => {
         for (const s of stores) {
           const ecigId = s.ecigId ?? 0;
           const inv = await prisma.storeInventory.findFirst({ where: { productId: product.id, ecigId } });
-          if (inv) await prisma.storeInventory.update({ where: { productId: product.id, ecigId }, data: { stock } });
+          if (inv) await prisma.storeInventory.update({ where: { productId_ecigId: { productId: product.id, ecigId } }, data: { stock } });
           else await prisma.storeInventory.create({ data: { productId: product.id, ecigId, stock } });
         }
 
@@ -421,7 +421,7 @@ export const POST: APIRoute = async (ctx) => {
         for (const s of stores) {
           const ecigId = s.ecigId ?? 0;
           const inv = await prisma.storeInventory.findFirst({ where: { productId: product.id, ecigId } });
-          if (inv) await prisma.storeInventory.update({ where: { productId: product.id, ecigId }, data: { stock } });
+          if (inv) await prisma.storeInventory.update({ where: { productId_ecigId: { productId: product.id, ecigId } }, data: { stock } });
           else await prisma.storeInventory.create({ data: { productId: product.id, ecigId, stock } });
         }
 

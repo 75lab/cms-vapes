@@ -162,7 +162,7 @@ export async function fetchProducts(ecigId: number): Promise<{ count: number; cr
         for (const u of chunk) {
           const existing = await tx.storeInventory.findFirst({ where: { productId: u.productId, ecigId: u.ecigId } });
           if (existing) {
-            await tx.storeInventory.update({ where: { productId: u.productId, ecigId: u.ecigId }, data: { stock: u.stock } });
+            await tx.storeInventory.update({ where: { productId_ecigId: { productId: u.productId, ecigId: u.ecigId } }, data: { stock: u.stock } });
           } else {
             await tx.storeInventory.create({ data: { productId: u.productId, ecigId: u.ecigId, stock: u.stock } });
           }
@@ -205,7 +205,7 @@ export async function fetchStock(ecigId: number): Promise<{ count: number }> {
     for (const s of stores) {
       const eId = s.ecigId ?? 0;
       const inv = await prisma.storeInventory.findFirst({ where: { productId: product.id, ecigId: eId } });
-      if (inv) await prisma.storeInventory.update({ where: { productId: product.id, ecigId: eId }, data: { stock } });
+      if (inv) await prisma.storeInventory.update({ where: { productId_ecigId: { productId: product.id, ecigId: eId } }, data: { stock } });
       else await prisma.storeInventory.create({ data: { productId: product.id, ecigId: eId, stock } });
     }
     count++;

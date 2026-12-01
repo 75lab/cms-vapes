@@ -104,7 +104,7 @@ export async function setStock(ecigReference: string, ecigId: number, stock: num
 
   const existing = await prisma.storeInventory.findFirst({ where: { productId: product.id, ecigId } });
   if (existing) {
-    await prisma.storeInventory.update({ where: { productId: product.id, ecigId }, data: { stock } });
+    await prisma.storeInventory.update({ where: { productId_ecigId: { productId: product.id, ecigId } }, data: { stock } });
   } else {
     await prisma.storeInventory.create({ data: { productId: product.id, ecigId, stock } });
   }
@@ -114,7 +114,7 @@ export async function getStoreStock(ecigReference: string, ecigId: number): Prom
   const product = await prisma.product.findFirst({ where: { ecigReference } });
   if (!product) return 0;
 
-  const row = await prisma.storeInventory.findUnique({ where: { productId: product.id, ecigId } });
+  const row = await prisma.storeInventory.findUnique({ where: { productId_ecigId: { productId: product.id, ecigId } } });
   return row?.stock ?? 0;
 }
 
@@ -122,5 +122,5 @@ export async function deleteStock(ecigReference: string, ecigId: number) {
   const product = await prisma.product.findFirst({ where: { ecigReference } });
   if (!product) return;
 
-  await prisma.storeInventory.deleteMany({ where: { productId: product.id, ecigId } });
+  await prisma.storeInventory.deleteMany({ where: { productId_ecigId: { productId: product.id, ecigId } } });
 }
