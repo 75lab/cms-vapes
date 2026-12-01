@@ -3,7 +3,9 @@
 // un admin single vede solo clienti e prodotti del proprio store.
 
 import { prisma } from "../db.ts";
-import { Prisma, type CustomerStatus } from "@prisma/client";
+import pkg from "@prisma/client";
+const { Prisma } = pkg;
+import type { CustomerStatus } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import type { AuthPayload } from "../auth.ts";
 

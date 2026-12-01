@@ -1,10 +1,11 @@
-import { Prisma } from "@prisma/client";
+import pkg from "@prisma/client";
+const { Prisma } = pkg;
 import { prisma, getOrCreateCategoryId, getOrCreateBrandId, getOrCreateSupplierId } from "../db.ts";
 
 export { getOrCreateCategoryId, getOrCreateBrandId, getOrCreateSupplierId };
 
-const BASE = (process.env.ECIG360_BASE_URL ?? "https://api.ecig360.net") as string;
-const KEY  = (process.env.ECIG360_API_KEY ?? "") as string;
+const BASE = (process.env.ECIG360_BASE_URL ?? "https://api.ecig360.net").trim() as string;
+const KEY  = (process.env.ECIG360_API_KEY ?? "").trim();
 
 // Dimensione massima dei batch di update/create entro un singolo transaction.
 // Al di sopra, MariaDB adapter abortisce il transaction dopo 5s ("transaction expired").

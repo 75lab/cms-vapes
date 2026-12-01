@@ -211,8 +211,8 @@ export const POST: APIRoute = async (ctx) => {
       return Response.json({ error: "Admin richiesto" }, { status: 403 });
     }
 
-    const baseUrl = process.env.ECIG360_BASE_URL ?? "https://api.ecig360.net";
-    const apiKey = process.env.ECIG360_API_KEY;
+    const baseUrl = (process.env.ECIG360_BASE_URL ?? "https://api.ecig360.net").trim();
+    const apiKey = (process.env.ECIG360_API_KEY ?? "").trim();
 
     if (!apiKey) return Response.json({ success: false, error: "ECIG360_API_KEY non configurata" });
 
@@ -330,8 +330,8 @@ export const POST: APIRoute = async (ctx) => {
     const storeId = parseId(path, /^\/api\/sync-products\/(\d+)$/);
     if (!storeId) return Response.json({ error: "Store ID mancante" }, { status: 400 });
 
-    const baseUrl = process.env.ECIG360_BASE_URL ?? "https://api.ecig360.net";
-    const apiKey = process.env.ECIG360_API_KEY;
+    const baseUrl = (process.env.ECIG360_BASE_URL ?? "https://api.ecig360.net").trim();
+    const apiKey = (process.env.ECIG360_API_KEY ?? "").trim();
 
     if (!apiKey) return Response.json({ success: false, error: "ECIG360_API_KEY non configurata" });
 
@@ -388,8 +388,8 @@ export const POST: APIRoute = async (ctx) => {
     const storeId = parseId(path, /^\/api\/sync-stock\/(\d+)$/);
     if (!storeId) return Response.json({ error: "Store ID mancante" }, { status: 400 });
 
-    const baseUrl = process.env.ECIG360_BASE_URL ?? "https://api.ecig360.net";
-    const apiKey = process.env.ECIG360_API_KEY;
+    const baseUrl = (process.env.ECIG360_BASE_URL ?? "https://api.ecig360.net").trim();
+    const apiKey = (process.env.ECIG360_API_KEY ?? "").trim();
 
     if (!apiKey) return Response.json({ success: false, error: "ECIG360_API_KEY non configurata" });
 

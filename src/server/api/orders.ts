@@ -1,4 +1,5 @@
-import { Prisma, OrderStatus } from "@prisma/client";
+import pkg from "@prisma/client";
+const { Prisma, OrderStatus } = pkg;
 
 export { OrderStatus };
 import { prisma } from "../db.ts";

@@ -19,7 +19,7 @@ model User {
   cognome           String?
   nome              String?
   telefono          String?
-  fidelityCard      String?       @unique
+  fidelityCard      String?
   status            CustomerStatus @default(PENDING)
   content           Content[]
   orders            Order[]
@@ -45,23 +45,23 @@ model Product {
   storeId          Int?
   minStock         Int                @default(0)
   sku              String?
-  brandId          Int?
-  supplierId       Int?
   ecigCategoria    String?
   ecigFornitore    String?
   ecigMarca        String?
   ecigReference    String?            @unique
+  brandId          Int?
   ean              String?
   ecigImageUrl     String?
+  supplierId       Int?
   orderItems       OrderItem[]
+  brand            Brand?             @relation(fields: [brandId], references: [id])
   category         Category?          @relation(fields: [categoryId], references: [id])
   store            Store?             @relation(fields: [storeId], references: [ecigId])
+  supplier         Supplier?          @relation(fields: [supplierId], references: [id])
   gallery          ProductImage[]
   relatedProducts  ProductToProduct[] @relation("ProductToProduct")
   relatedByProduct ProductToProduct[] @relation("RelatedToProduct")
   inventory        StoreInventory[]
-  brand            Brand?           @relation(fields: [brandId], references: [id])
-  supplier         Supplier?        @relation(fields: [supplierId], references: [id])
 
   @@index([categoryId], map: "Product_categoryId_fkey")
   @@index([storeId], map: "Product_storeId_fkey")
@@ -70,16 +70,16 @@ model Product {
 }
 
 model Brand {
-  id       Int      @id @default(autoincrement())
-  name     String   @unique
-  slug     String   @unique
+  id       Int       @id @default(autoincrement())
+  name     String    @unique
+  slug     String    @unique
   products Product[]
 }
 
 model Supplier {
-  id       Int      @id @default(autoincrement())
-  name     String   @unique
-  slug     String   @unique
+  id       Int       @id @default(autoincrement())
+  name     String    @unique
+  slug     String    @unique
   products Product[]
 }
 
@@ -107,13 +107,13 @@ model Order {
 }
 
 model OrderItem {
-  id        Int     @id @default(autoincrement())
+  id        Int      @id @default(autoincrement())
   orderId   Int
-  productId String
+  productId String?  @db.VarChar(255)
   quantity  Int
-  price     Decimal @db.Decimal(10, 2)
-  order     Order   @relation(fields: [orderId], references: [id])
-  product   Product @relation(fields: [productId], references: [ecigReference])
+  price     Decimal  @db.Decimal(10, 2)
+  order     Order    @relation(fields: [orderId], references: [id])
+  product   Product? @relation(fields: [productId], references: [ecigReference], onDelete: Restrict, onUpdate: Restrict)
 
   @@index([orderId], map: "OrderItem_orderId_fkey")
   @@index([productId], map: "OrderItem_productId_fkey")
@@ -126,12 +126,14 @@ model Content {
   title     String
   slug      String      @unique
   body      String?
-  published Boolean   @default(false)
-  createdAt DateTime   @default(now())
-  updatedAt DateTime   @updatedAt
-  author    User      @relation(fields: [authorId], references: [id])
+  published Boolean     @default(false)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @default(now()) @updatedAt
+  author    User        @relation(fields: [authorId], references: [id])
 
   @@index([authorId], map: "Content_authorId_fkey")
+  @@index([published], map: "Content_published")
+  @@index([type], map: "Content_type")
 }
 
 model Store {
@@ -165,7 +167,7 @@ model SyncLog {
   action    String
   status    String   @default("success")
   itemCount Int?
-  error     String?    @db.Text
+  error     String?  @db.Text
   createdAt DateTime @default(now())
   store     Store?   @relation(fields: [storeId], references: [id])
 

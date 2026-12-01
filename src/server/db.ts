@@ -1,7 +1,6 @@
-import { PrismaClient } from "@prisma/client";
+import pkg from "@prisma/client";
+const { PrismaClient } = pkg;
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
-
-// Prisma 7: il client si costruisce con un driver adapter.
 const rawUrl = process.env.DATABASE_URL;
 if (!rawUrl) {
   throw new Error("DATABASE_URL non configurata (vedi .env.example)");

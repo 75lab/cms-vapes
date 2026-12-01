@@ -1,7 +1,8 @@
 // Servizi KPI dashboard superadmin — chiamati dalla pagina admin/index.astro.
 // Il super admin vede tutti i punti de vendita, clienti e prodotti.
 
-import { Prisma } from "@prisma/client";
+import pkg from "@prisma/client";
+const { Prisma } = pkg;
 import { prisma } from "../db.ts";
 
 export interface DashboardKPI {
