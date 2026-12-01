@@ -1,6 +1,6 @@
 ---
-import Layout from "../../layouts/Layout.astro";
 import { prisma } from "../../server/db.ts";
+import Layout from "../../layouts/Layout.astro";
 import { getTokenFromCookie, isAdmin } from "../../server/auth.ts";
 
 const PAGE_SIZE = 20;
@@ -13,42 +13,66 @@ const auth = getTokenFromCookie(request.headers.get("cookie") ?? undefined);
 if (!auth || !isAdmin(auth.role)) return new Response(JSON.stringify({ error: "Non autenticato" }), { status: 401 });
 
 const isSuper = auth.role === "SUPERADMIN";
-// Admin single: ordini solo del proprio store.
 const myStoreId = isSuper ? null : auth.storeId ?? null;
 
-// --- Recupera tutti gli ordini PAID (con user e items). ---
+// --- Recupera tutti gli ordini PAID (con user e items) usando raw SQL.
 const url = new URL(request.url);
 const pageRaw = url.searchParams.get("page");
 const pageNum = Math.max(1, Number(pageRaw) || 1);
 
-const whereClause: any = { status: "PAID" };
-if (!isSuper && myStoreId !== null) {
-  whereClause.user = { storeId: myStoreId };
-}
-
-const totalSales = await prisma.order.count({ where: whereClause });
+// Conta totale PAID (usato per paginazione).
+const totalSales = await prisma.order.count({ where: { status: "PAID" } });
 const totalPages = Math.max(1, Math.ceil(totalSales / PAGE_SIZE));
 
-// Salta le righe saltate e recupera i dati della pagina corrente.
-const sales = await prisma.order.findMany({
-  where: whereClause,
-  include: { user: { select: { nome: true, cognome: true, fidelityCard: true } }, items: { select: { quantity: true, product: true } } },
-  orderBy: { createdAt: "desc" },
-  skip: (pageNum - 1) * PAGE_SIZE,
-  take: PAGE_SIZE,
-});
+// Recupera la pagina corrente con raw SQL (evita FK resolution Prisma v8).
+const whereUser = !isSuper && myStoreId !== null ? ` AND u.storeId = ${myStoreId}` : "";
+const salesRows: any[] = await prisma.$queryRawUnsafe(`
+  SELECT
+    o.id AS orderId,
+    o.total,
+    o.status,
+    o.createdAt,
+    u.nome AS userNome,
+    u.cognome AS userCognome,
+    u.fidelityCard,
+    oi.quantity,
+    p.name AS productName
+  FROM \`Order\` o
+  JOIN User u ON u.id = o.userId
+  LEFT JOIN OrderItem oi ON oi.orderId = o.id AND oi.productId IS NOT NULL
+  LEFT JOIN Product p ON p.ecigReference = oi.productId
+  WHERE o.status = 'PAID'${whereUser}
+  ORDER BY o.createdAt DESC, o.id DESC
+  LIMIT ${PAGE_SIZE} OFFSET ${(pageNum - 1) * PAGE_SIZE}
+`);
 
 // Totale vendite (somma dei totali PAID).
 const salesSum = await prisma.order.aggregate({ where: { status: "PAID" }, _sum: { total: true } });
 const salesTotal = (salesSum._sum.total || "0").toString();
 
-// Percentuale di ordini PAID rispetto al totale degli ordini.
-const allOrdersCount = await prisma.order.count();
-const paidRatio = allOrdersCount ? ((Number(salesTotal) / (allOrdersCount > 0 ? 1 : 1)) * 100) : 0;
-const paidByStore = isSuper ? await prisma.order.groupBy({ by: ["userId"], where: { status: "PAID" }, _count: true }) : [];
-
 // Funzione per formattare le date.
 const fmtDate = (d: Date) => new Date(d).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", year: "numeric" });
+
+// Raggruppa le righe per ordine (un order può avere più OrderItem).
+interface SaleRow { orderId: number; total: string; status: string; createdAt: Date; userNome: string | null; userCognome: string | null; fidelityCard: string | null; quantity: number; productName: string | null }
+const sales = (salesRows as SaleRow[]).reduce((acc, row) => {
+  const existing = acc.find(s => s.orderId === row.orderId);
+  if (existing) {
+    existing.items.push({ productName: row.productName, quantity: row.quantity });
+  } else {
+    acc.push({
+      orderId: row.orderId,
+      total: row.total,
+      status: row.status,
+      createdAt: row.createdAt,
+      userNome: row.userNome,
+      userCognome: row.userCognome,
+      fidelityCard: row.fidelityCard,
+      items: [{ productName: row.productName, quantity: row.quantity }],
+    });
+  }
+  return acc;
+}, [] as Array<{ orderId: number; total: string; status: string; createdAt: Date; userNome: string | null; userCognome: string | null; fidelityCard: string | null; items: { productName: string | null; quantity: number }[] }>);
 
 const fmtQty = (items: { quantity: number }[]) => items.reduce((s, i) => s + i.quantity, 0);
 ---
@@ -67,7 +91,7 @@ const fmtQty = (items: { quantity: number }[]) => items.reduce((s, i) => s + i.q
       </div>
       <div class="rounded-lg border border-slate-200 px-4 py-[1.15rem] dark:border-slate-700/60 dark:bg-slate-900">
         <p class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Ordini PAID</p>
-        <p class="mt-1 text-xl font-bold text-slate-900 dark:text-white">{sales.length} / {totalSales}</p>
+        <p class="mt-1 text-xl font-bold text-slate-900 dark:text-white">{totalSales}</p>
       </div>
     </div>
 
@@ -88,22 +112,22 @@ const fmtQty = (items: { quantity: number }[]) => items.reduce((s, i) => s + i.q
         <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
           {sales.map((o) => (
             <tr>
-              <td class="px-4 py-2 text-[.65rem] font-mono text-slate-500 dark:text-slate-400">#{o.id}</td>
+              <td class="px-4 py-2 text-[.65rem] font-mono text-slate-500 dark:text-slate-400">#{o.orderId}</td>
               <td class="px-4 py-2">{fmtDate(o.createdAt)}</td>
               <td class="px-4 py-2">
                 <span class="font-medium text-slate-800 dark:text-slate-200">
-                  {(o.user?.nome ?? "") + " " + (o.user?.cognome ?? "").trim()}
+                  {(o.userNome ?? "").trim() + " " + (o.userCognome ?? "")}
                 </span>
-                {o.user?.fidelityCard && (
+                {o.fidelityCard && (
                   <span class="ml-2 rounded bg-violet-100 px-1.5 py-[2px] text-[.6rem] font-semibold text-violet-700 dark:bg-violet-900/40 dark:text-violet-300">
-                    FC:{o.user.fidelityCard}
+                    FC:{o.fidelityCard}
                   </span>
                 )}
               </td>
               <td class="px-4 py-2 text-xs text-slate-600 dark:text-slate-300">
                 {o.items.map((item) => (
                   <span class="mr-2">
-                    {item.product?.name ?? "—"} ×{item.quantity}
+                    {item.productName ?? "—"} ×{item.quantity}
                   </span>
                 )).join(" · ")}
               </td>
