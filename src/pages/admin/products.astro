@@ -154,7 +154,7 @@ if (request.method === "POST") {
       // Elimina prima i record figli con FK RESTRICT (altrimenti il DB blocca).
       await prisma.orderItem.deleteMany({ where: ref ? { productId: ref } : {} });
       await prisma.productImage.deleteMany({ where: { productId: id } });
-      if (ref) await prisma.storeInventory.deleteMany({ where: { productId_ecigId: { productId: ref } } });
+      if (ref) await prisma.storeInventory.deleteMany({ where: { productId: ref } });
       await prisma.productToProduct.deleteMany({ where: { OR: [{ productId: id }, { relatedProductId: id }] } });
       await prisma.product.delete({ where });
     } catch {

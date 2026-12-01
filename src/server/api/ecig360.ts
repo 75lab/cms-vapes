@@ -160,11 +160,11 @@ export async function fetchProducts(ecigId: number): Promise<{ count: number; cr
       const chunk = invUpdates.slice(i, i + CHUNK);
       await prisma.$transaction(async (tx) => {
         for (const u of chunk) {
-          const existing = await tx.storeInventory.findFirst({ where: { productId_ecigId: { productId: u.productId, ecigId: u.ecigId } } });
+          const existing = await tx.storeInventory.findFirst({ where: { productId: u.productId, ecigId: u.ecigId } });
           if (existing) {
-            await tx.storeInventory.update({ where: { productId_ecigId: { productId: u.productId, ecigId: u.ecigId } }, data: { stock: u.stock } });
+            await tx.storeInventory.update({ where: { productId: u.productId, ecigId: u.ecigId }, data: { stock: u.stock } });
           } else {
-            await tx.storeInventory.create({ data: { productId_ecigId: { productId: u.productId, ecigId: u.ecigId }, stock: u.stock } });
+            await tx.storeInventory.create({ data: { productId: u.productId, ecigId: u.ecigId, stock: u.stock } });
           }
         }
       });
@@ -204,9 +204,9 @@ export async function fetchStock(ecigId: number): Promise<{ count: number }> {
 
     for (const s of stores) {
       const eId = s.ecigId ?? 0;
-      const inv = await prisma.storeInventory.findFirst({ where: { productId_ecigId: { productId: product.ecigReference, ecigId: eId } } });
-      if (inv) await prisma.storeInventory.update({ where: { productId_ecigId: { productId: product.ecigReference, ecigId: eId } }, data: { stock } });
-      else await prisma.storeInventory.create({ data: { productId_ecigId: { productId: product.ecigReference, ecigId: eId }, stock } });
+      const inv = await prisma.storeInventory.findFirst({ where: { productId: product.ecigReference, ecigId: eId } });
+      if (inv) await prisma.storeInventory.update({ where: { productId: product.ecigReference, ecigId: eId }, data: { stock } });
+      else await prisma.storeInventory.create({ data: { productId: product.ecigReference, ecigId: eId, stock } });
     }
     count++;
   }

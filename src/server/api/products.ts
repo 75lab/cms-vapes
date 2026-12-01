@@ -99,19 +99,19 @@ export async function deleteProduct(id: number) {
 // --- Giacenza per-store (StoreInventory) ---
 
 export async function setStock(ecigReference: string, ecigId: number, stock: number) {
-  const existing = await prisma.storeInventory.findFirst({ where: { productId_ecigId: { productId: ecigReference, ecigId } } });
+  const existing = await prisma.storeInventory.findFirst({ where: { productId: ecigReference, ecigId } });
   if (existing) {
-    await prisma.storeInventory.update({ where: { productId_ecigId: { productId: ecigReference, ecigId } }, data: { stock } });
+    await prisma.storeInventory.update({ where: { productId: ecigReference, ecigId }, data: { stock } });
   } else {
-    await prisma.storeInventory.create({ data: { productId_ecigId: { productId: ecigReference, ecigId }, stock } });
+    await prisma.storeInventory.create({ data: { productId: ecigReference, ecigId, stock } });
   }
 }
 
 export async function getStoreStock(ecigReference: string, ecigId: number): Promise<number> {
-  const row = await prisma.storeInventory.findUnique({ where: { productId_ecigId: { productId: ecigReference, ecigId } } });
+  const row = await prisma.storeInventory.findUnique({ where: { productId: ecigReference, ecigId } });
   return row?.stock ?? 0;
 }
 
 export async function deleteStock(ecigReference: string, ecigId: number) {
-  await prisma.storeInventory.deleteMany({ where: { productId_ecigId: { productId: ecigReference, ecigId } } });
+  await prisma.storeInventory.deleteMany({ where: { productId: ecigReference, ecigId } });
 }

@@ -46,9 +46,9 @@ try {
 
     for (const s of stores) {
       const ecigId = s.ecigId ?? 0;
-      const inv = await prisma.storeInventory.findFirst({ where: { productId_ecigId: { productId: product.ecigReference, ecigId } } });
-      if (inv) await prisma.storeInventory.update({ where: { productId_ecigId: { productId: product.ecigReference, ecigId } }, data: { stock } });
-      else await prisma.storeInventory.create({ data: { productId_ecigId: { productId: product.ecigReference, ecigId }, stock } });
+      const inv = await prisma.storeInventory.findFirst({ where: { productId: product.ecigReference, ecigId } });
+      if (inv) await prisma.storeInventory.update({ where: { productId: product.ecigReference, ecigId }, data: { stock } });
+      else await prisma.storeInventory.create({ data: { productId: product.ecigReference, ecigId, stock } });
     }
 
     count++;
