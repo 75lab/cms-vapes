@@ -104,7 +104,7 @@ export async function fetchProducts(ecigId: number): Promise<{ count: number; cr
 
       // Esistente: update estoque su tutti gli store.
       for (const s of stores) {
-        invUpdates.push({ productId: ref, ecigId: (s.ecigId ?? 0), stock });
+        invUpdates.push({ productId: existing.id, ecigId: (s.ecigId ?? 0), stock });
       }
 
     } else {
@@ -121,22 +121,22 @@ export async function fetchProducts(ecigId: number): Promise<{ count: number; cr
 
   // BATTUZIONE 1: crea tutti i prodotti con $transaction (id recuperati).
   let newIds: number[] = [];
-  const mappedInvCreates: Array<{ productId: string; ecigId: number; stock: number }> = [];
+  const mappedInvCreates: Array<{ productId: number; ecigId: number; stock: number }> = [];
   if (productCreates.length) {
     for (let i = 0; i < productCreates.length; i += CHUNK) {
       const chunkCreated = await prisma.$transaction(productCreates.slice(i, i + CHUNK).map(pc => prisma.product.create({ data: { ecigReference: pc.ecigReference, name: pc.name, price: Prisma.Decimal(`${pc.price.toFixed(2)}`), categoryId: pc.categoryId ?? undefined, brandId: pc.brandId ?? undefined, supplierId: pc.supplierId ?? undefined, ean: pc.ean ?? undefined, ecigImageUrl: (pc.ecigImageUrl || "") } })));
       newIds.push(...chunkCreated.map(p => p.id));
     }
 
-    // Mappiamo refIndex → productId per le operazioni estoque dei prodotti nuovi.
+    // Mappiamo refIndex → productId numerico per le operazioni estoque dei prodotti nuovi.
     for (const c of invCreates) {
       const prodId = newIds[c.refIndex];
       if (prodId && prodId > 0) {
-        const p = await prisma.product.findUnique({ where: { id: prodId }, select: { ecigReference: true } });
-        if (p) mappedInvCreates.push({ productId: p.ecigReference, ecigId: c.ecigId, stock: c.stock });
+        const p = await prisma.product.findUnique({ where: { id: prodId } });
+        if (p) mappedInvCreates.push({ productId: p.id, ecigId: c.ecigId, stock: c.stock });
       } else {
         const p = await prisma.product.findFirst({ where: { ecigReference: productCreates[c.refIndex].ecigReference } });
-        if (p) mappedInvCreates.push({ productId: p.ecigReference, ecigId: c.ecigId, stock: c.stock });
+        if (p) mappedInvCreates.push({ productId: p.id, ecigId: c.ecigId, stock: c.stock });
       }
     }
   }
@@ -155,9 +155,9 @@ export async function fetchProducts(ecigId: number): Promise<{ count: number; cr
     }
   }
   if (invUpdates.length) {
-    // StoreInventory non ha auto-increment: usa findFirst + update (solo nome chiave composita, nessun id scalare).
     for (let i = 0; i < invUpdates.length; i += CHUNK) {
       const chunk = invUpdates.slice(i, i + CHUNK);
+
       await prisma.$transaction(async (tx) => {
         for (const u of chunk) {
           const existing = await tx.storeInventory.findFirst({ where: { productId: u.productId, ecigId: u.ecigId } });
@@ -204,9 +204,9 @@ export async function fetchStock(ecigId: number): Promise<{ count: number }> {
 
     for (const s of stores) {
       const eId = s.ecigId ?? 0;
-      const inv = await prisma.storeInventory.findFirst({ where: { productId: product.ecigReference, ecigId: eId } });
-      if (inv) await prisma.storeInventory.update({ where: { productId: product.ecigReference, ecigId: eId }, data: { stock } });
-      else await prisma.storeInventory.create({ data: { productId: product.ecigReference, ecigId: eId, stock } });
+      const inv = await prisma.storeInventory.findFirst({ where: { productId: product.id, ecigId: eId } });
+      if (inv) await prisma.storeInventory.update({ where: { productId: product.id, ecigId: eId }, data: { stock } });
+      else await prisma.storeInventory.create({ data: { productId: product.id, ecigId: eId, stock } });
     }
     count++;
   }
