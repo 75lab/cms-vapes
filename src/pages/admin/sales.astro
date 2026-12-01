@@ -1,0 +1,126 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import { prisma } from "../../server/db.ts";
+import { getTokenFromCookie, isAdmin } from "../../server/auth.ts";
+
+const PAGE_SIZE = 20;
+const fmt = (v: string) => { const n = Number(v); return Number.isFinite(n) ? n.toFixed(2) : String(v); };
+
+const { request } = Astro;
+if (request.method !== "GET") return new Response(JSON.stringify({ error: "Metodo non consentito" }), { status: 405 });
+
+const auth = getTokenFromCookie(request.headers.get("cookie") ?? undefined);
+if (!auth || !isAdmin(auth.role)) return new Response(JSON.stringify({ error: "Non autenticato" }), { status: 401 });
+
+const isSuper = auth.role === "SUPERADMIN";
+// Admin single: ordini solo del proprio store.
+const myStoreId = isSuper ? null : auth.storeId ?? null;
+
+// --- Recupera tutti gli ordini PAID (con user e items). ---
+const url = new URL(request.url);
+const pageRaw = url.searchParams.get("page");
+const pageNum = Math.max(1, Number(pageRaw) || 1);
+
+const whereClause: any = { status: "PAID" };
+if (!isSuper && myStoreId !== null) {
+  whereClause.user = { storeId: myStoreId };
+}
+
+const totalSales = await prisma.order.count({ where: whereClause });
+const totalPages = Math.max(1, Math.ceil(totalSales / PAGE_SIZE));
+
+// Salta le righe saltate e recupera i dati della pagina corrente.
+const sales = await prisma.order.findMany({
+  where: whereClause,
+  include: { user: true, items: { select: { quantity: true, product: { select: { name: true } } } } },
+  orderBy: { createdAt: "desc" },
+  skip: (pageNum - 1) * PAGE_SIZE,
+  take: PAGE_SIZE,
+});
+
+// Totale vendite (somma dei totali PAID).
+const salesSum = await prisma.order.aggregate({ where: { status: "PAID" }, _sum: { total: true } });
+const salesTotal = (salesSum._sum.total || "0").toString();
+
+// Percentuale di ordini PAID rispetto al totale degli ordini.
+const allOrdersCount = await prisma.order.count();
+const paidRatio = allOrdersCount ? ((Number(salesTotal) / (allOrdersCount > 0 ? 1 : 1)) * 100) : 0;
+const paidByStore = isSuper ? await prisma.order.groupBy({ by: ["userId"], where: { status: "PAID" }, _count: true }) : [];
+
+const statusBadge = (s: string) => {
+  const cls = s === "PAID" ? "bg-emerald-600 text-white" : s === "SHIPPED" ? "bg-blue-600 text-white" : "bg-slate-400 text-white";
+  return `<span class="inline-block rounded-full px-2 py-0.5 text-[.6rem] font-semibold ${cls}">${s}</span>`;
+};
+
+// Funzione per formattare le date.
+const fmtDate = (d: Date) => new Date(d).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", year: "numeric" });
+
+const fmtQty = (items: { quantity: number }[]) => items.reduce((s, i) => s + i.quantity, 0);
+---
+
+<Layout title="Vendite" auth={auth} />
+
+<main class="p-4">
+  <div class="max-w-6xl mx-auto">
+    <h1 class="text-2xl font-bold mb-4">{isSuper ? "Vendite" : "Vendite del mio negozio"}</h1>
+
+    {/* Riepilogo */}
+    <div class="mb-5 grid gap-3 sm:grid-cols-2">
+      <div class="rounded-lg border border-slate-200 px-4 py-[1.15rem] dark:border-slate-700/60 dark:bg-slate-900">
+        <p class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Totale vendite (PAID)</p>
+        <p class="mt-1 text-xl font-bold text-emerald-600 dark:text-emerald-400">{fmt(salesTotal)} €</p>
+      </div>
+      <div class="rounded-lg border border-slate-200 px-4 py-[1.15rem] dark:border-slate-700/60 dark:bg-slate-900">
+        <p class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Ordini PAID</p>
+        <p class="mt-1 text-xl font-bold text-slate-900 dark:text-white">{sales.length} / {totalSales}</p>
+      </div>
+    </div>
+
+    {/* Tabella vendite */}
+    <div class="overflow-x-auto rounded-lg border">
+      <table class="w-full text-sm text-left">
+        <thead>
+          <tr class="border-b bg-slate-50 dark:bg-slate-800">
+            <th class="px-4 py-2 font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">#</th>
+            <th class="px-4 py-2 font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">Data</th>
+            <th class="px-4 py-2 font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">Cliente</th>
+            <th class="px-4 py-2 font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">Articoli</th>
+            <th class="px-4 py-2 font-semibold uppercase tracking-wide text-right text-slate-600 dark:text-slate-300">Totale</th>
+            <th class="px-4 py-2 font-semibold uppercase tracking-wide text-center text-slate-600 dark:text-slate-300">Stato</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
+          {sales.map((o) => (
+            <tr>
+              <td class="px-4 py-2 text-[.65rem] font-mono text-slate-500 dark:text-slate-400">#{o.id}</td>
+              <td class="px-4 py-2">{fmtDate(o.createdAt)}</td>
+              <td class="px-4 py-2">
+                <span class="font-medium text-slate-800 dark:text-slate-200">{o.user?.email ?? "—"}</span>
+                {o.user?.nome && <span class="text-xs text-slate-500 dark:text-slate-400"> ({o.user.nome})</span>}
+              </td>
+              <td class="px-4 py-2 text-right">{fmtQty(o.items)}</td>
+              <td class="px-4 py-2 text-right font-medium text-slate-900 dark:text-white">{fmt(o.total)} €</td>
+              <td class="px-4 py-2 text-center">{statusBadge(o.status)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    {/* Paginazione */}
+    {totalPages > 1 && (
+      <div class="mt-3 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+        <span>{totalSales} vendite · pagina {pageNum} di {totalPages}</span>
+        <div class="flex gap-2">
+          {pageNum > 1 && (
+            <a href={`?page=${pageNum - 1}`} class="rounded border px-3 py-1 text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700">Prec</a>
+          )}
+          {pageNum < totalPages && (
+            <a href={`?page=${pageNum + 1}`} class="rounded border px-3 py-1 text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700">Succ</a>
+          )}
+        </div>
+      </div>
+    )}
+
+  </div>
+</main>

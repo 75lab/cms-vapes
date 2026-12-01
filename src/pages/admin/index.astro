@@ -62,13 +62,13 @@ const fmt = (v: string) => (v ? new Number(v).toLocaleString("it-IT") + " €" :
     </a>
 
     <!-- Vendite 30gg + Totali (card composita) -->
-    <div class="group rounded-xl border border-slate-200 px-3 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600">
+    <a href="/admin/sales" class="group block rounded-xl border border-slate-200 px-3 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600 no-underline">
       <p class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Vendite</p>
       <div class="mt-1 space-y-[3px]">
         <p class="text-base font-bold text-emerald-600 dark:text-emerald-400">{fmt(kpi.salesLast30Days)}</p>
         <p class="text-[.7rem] text-slate-400 dark:text-slate-500">Totale: {fmt(kpi.salesTotal)}</p>
       </div>
-    </div>
+    </a>
 
     <!-- Ordini in corso -->
     <div class="group rounded-xl border border-slate-200 px-3 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600">
