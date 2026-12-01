@@ -135,7 +135,7 @@ export async function updateOrder(orderId: number, userId: number, items: OrderI
   const byRef = new Map<string, typeof products[number]>(products.map((p) => [String(p.ecigReference ?? ''), p]));
   const byId = new Map<number, typeof products[number]>(products.map((p) => [p.id, p]));
 
-  let total = Prisma.Decimal(String(order.total));
+  let total = Prisma.Decimal(0);
   for (const item of items) {
     const product = byRef.get(String(item.ecigReference ?? '')) || (item.productId !== undefined ? byId.get(item.productId) : null);
     if (!product) throw new Error(`Prodotto ${item.ecigReference ?? item.productId} non valido`);
@@ -143,6 +143,15 @@ export async function updateOrder(orderId: number, userId: number, items: OrderI
   }
 
   await prisma.order.update({ where: { id: orderId }, data: { total } });
+
+  // Elimina gli OrderItem non più presenti nel payload ("prodotti riposti"),
+  // così total e righe OrderItem restano allineati.
+  const newRefs = new Set(items.map((i) => String(i.ecigReference ?? '')));
+  for (const oi of order.items) {
+    if (!newRefs.has(String(oi.productId))) {
+      await prisma.$executeRawUnsafe(`DELETE FROM OrderItem WHERE orderId = ${order.id} AND productId = '${oi.productId}'`);
+    }
+  }
 
   // Aggiorna quantity/price per gli items presenti nel nuovo payload.
   const existingIds = new Set(order.items.map(i => i.productId));

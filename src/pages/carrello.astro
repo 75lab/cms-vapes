@@ -625,12 +625,11 @@ const cartDataJson = JSON.stringify({ stores, params: url.search });
         const res = await fetch("/api/orders", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ items, status: "CONFIRMED" }),
+          body: (()=>{ try { return JSON.stringify({ items, status: "CONFIRMED" }); } catch { return '{}'; }})(),
         });
 
-        const data = await res.json();
-
         if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
           showToast(
             "Errore: " + (data.error || "Impossibile creare l'ordine."),
             "error",

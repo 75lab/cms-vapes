@@ -400,7 +400,7 @@ const qtyMax = storeStock > 0 ? storeStock : availableStock || 10;
                 btn.disabled = true;
                 try {
                   const res = await fetch(`/api/products?where[ecigReference]=${encodeURIComponent(ref)}&checkStock=1`, { credentials: 'include' });
-                  const data = await res.json();
+                  let data; try { data = await res.json(); } catch { data = {}; }
 
                   if (data.stockError) {
                     showProductToast(data.stockError, 'error');
@@ -413,30 +413,27 @@ const qtyMax = storeStock > 0 ? storeStock : availableStock || 10;
                     const pendingOrder = (ordData.orders && ordData.orders.length) ? ordData.orders[0] : null;
 
                     if (pendingOrder) {
-                      const allItems = [
-                        ...pendingOrder.items.map(it => ({ecigReference: it.productId, quantity: it.quantity})),
-                        { ecigReference: ref, quantity: qty }
-                      ];
+                      let allItems; try { allItems = [...pendingOrder.items.map(it => ({ecigReference: it.productId, quantity: it.quantity})), { ecigReference: ref, quantity: qty }]; } catch { allItems = []; }
                       const updRes = await fetch(`/api/orders/${pendingOrder.id}`, {
                         method: 'PUT', credentials: 'include',
                         headers: {'Content-Type': 'application/json'},
-                        body: JSON.stringify({items: allItems}),
+                        body: (()=>{ try { return JSON.stringify({items: allItems}); } catch { return '{}'; }})(),
                       });
                       if (updRes.ok) {
                         showProductToast(`"${prodName}" aggiunto al carrello (${qty} x)`, 'success');
                         updateCartBadge();  // aggiorna badge header.
-                      } else { const e = await updRes.json(); showProductToast(e.error || 'Errore di rete. Riprova.', 'error'); }
+                      } else { let e; try { e = await updRes.json(); } catch { e = {}; } showProductToast(e.error || 'Errore di rete. Riprova.', 'error'); }
                     } else {
                       // 2b) Primo inserimento → crea ordine pending.
                       const newRes = await fetch('/api/orders', {
                         method: 'POST', credentials: 'include',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ items: [{ ecigReference: ref, quantity: qty }], status: 'PENDING' }),
+                        body: (()=>{ try { return JSON.stringify({ items: [{ ecigReference: ref, quantity: qty }], status: 'PENDING' }); } catch { return '{}'; }})(),
                       });
                       if (newRes.ok) {
                         showProductToast(`"${prodName}" aggiunto al carrello (${qty} x)`, 'success');
                         updateCartBadge();  // aggiorna badge header.
-                      } else { const e = await newRes.json(); showProductToast(e.error || 'Errore di rete. Riprova.', 'error'); }
+                      } else { let e; try { e = await newRes.json(); } catch { e = {}; } showProductToast(e.error || 'Errore di rete. Riprova.', 'error'); }
                     }
 
                   } else {
