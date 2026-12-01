@@ -19,11 +19,20 @@ try {
 
   try {
     const result = await fetchStock(storeId);
-    await prisma.syncLog.create({ data: { storeId, action: "stock", status: "success" as any, itemCount: result.count } });
+
+    // Log: cerca store locale con ecigId==storeId.
+    const localStore = await prisma.store.findFirst({ where: { ecigId: storeId } });
+    const logStoreId = localStore?.id ?? null;
+
+    await prisma.syncLog.create({ data: { storeId: logStoreId, action: "stock", status: "success" as any, itemCount: result.count } });
     return new Response(JSON.stringify({ success: true, count: result.count }), { status: 200 });
   } catch (err) {
     const safeErr = String(err).length > 188 ? String(err).slice(0, 185) + "..." : String(err);
-    await prisma.syncLog.create({ data: { storeId, action: "stock", status: "error" as any, error: safeErr } });
+
+    const localStore = await prisma.store.findFirst({ where: { ecigId: storeId } });
+    const logStoreId = localStore?.id ?? null;
+
+    await prisma.syncLog.create({ data: { storeId: logStoreId, action: "stock", status: "error" as any, error: safeErr } });
     return new Response(JSON.stringify({ success: false, error: safeErr }), { status: 500 });
   }
 

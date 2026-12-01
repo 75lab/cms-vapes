@@ -21,14 +21,21 @@ try {
 
   try {
     const result = await fetchProducts(storeId);
-    details.push({ storeId: storeId, ecigId: storeId, name: "STORE_ID (" + storeId + ")", created: result.created, updated: result.updated, debug: (result as any).debug });
 
-    // Log di sincronizzazione
-    await prisma.syncLog.create({ data: { storeId, action: "products", status: "success" as any, itemCount: result.count } });
+    // Log di sincronizzazione: cerca store locale con ecigId==storeId.
+    const localStore = await prisma.store.findFirst({ where: { ecigId: storeId } });
+    const logStoreId = localStore?.id ?? null;
+
+    details.push({ storeId: storeId, ecigId: storeId, name: "STORE_ID (" + storeId + ")", created: result.created, updated: result.updated, debug: (result as any).debug });
+    await prisma.syncLog.create({ data: { storeId: logStoreId, action: "products", status: "success" as any, itemCount: result.count } });
   } catch (err) {
     const safeErr = String(err).length > 188 ? String(err).slice(0, 185) + "..." : String(err);
+
+    const localStore = await prisma.store.findFirst({ where: { ecigId: storeId } });
+    const logStoreId = localStore?.id ?? null;
+
     details.push({ storeId: storeId, ecigId: storeId, name: "STORE_ID (" + storeId + ")", created: 0, updated: 0, debug: { error: safeErr } });
-    await prisma.syncLog.create({ data: { storeId, action: "products", status: "error" as any, error: safeErr } });
+    await prisma.syncLog.create({ data: { storeId: logStoreId, action: "products", status: "error" as any, error: safeErr } });
   }
 
   const totalCreated = details.reduce((s, d) => s + d.created, 0);
