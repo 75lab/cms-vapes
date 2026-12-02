@@ -36,11 +36,12 @@ export const GET: APIRoute = async ({ request }) => {
     userCognome: o.user?.cognome ?? "",
     fidelityCard: o.user?.fidelityCard,
     items: (o.items || []).map((item) => {
-      const ref = item.productId;
+      // Solo se productId è una stringa (ecigReference): cerca nel map. Altrimenti "—".
+      const ref = (typeof item.productId === 'string') ? String(item.productId) : "";
       const productInfo = ref ? (productMap.get(ref) ?? null) : null;
       return {
-        productName: productInfo?.name ?? (ref ?? "—"),
-        ecigReference: ref || "—",
+        productName: productInfo?.name ?? (ref || "—"),
+        ecigReference: ref ? String(ref) : "—",
         itemPrice: String(item.price),
         quantity: item.quantity,
       };
