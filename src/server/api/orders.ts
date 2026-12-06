@@ -99,7 +99,7 @@ export async function confirmOrder(orderId: number, userId: number) {
     const invForStore = product.inventory?.find(inv => inv.ecigId === user.store?.ecigId);
     if (!invForStore) throw new Error(`Nessuna giacenza registrata per ${product.name}`);
     await prisma.storeInventory.updateMany({
-      where: { productId: product.id, ecigId: user.store!.ecigId! },
+      where: { productId: product.ecigReference!, ecigId: user.store!.ecigId! },
       data: { stock: { decrement: item.quantity } },
     });
   }

@@ -36,6 +36,13 @@ interface EcigArticle {
 
 interface EcigResponse { articoli: EcigArticle[] }
 
+// Converte safely il campo `giacenza` da ECIG360 — può essere number o stringa.
+export function parseStock(val: unknown): number {
+  if (val == null || val === "") return 0;
+  const n = Number(val);
+  return Number.isFinite(n) ? n : 0;
+}
+
 // ---------------------------------------------------------------------------
 // Upsert prodotti (full catalog) + update estoque per tutti gli store
 // ---------------------------------------------------------------------------
@@ -113,7 +120,7 @@ export async function fetchProducts(ecigId: number): Promise<{ count: number; cr
 
       // Esistente: update estoque su tutti gli store.
       for (const s of stores) {
-        invUpdates.push({ productId: existing.id, ecigId: (s.ecigId ?? 0), stock });
+        invUpdates.push({ productId: existing.ecigReference!, ecigId: (s.ecigId ?? 0), stock });
       }
 
     } else {
@@ -130,7 +137,7 @@ export async function fetchProducts(ecigId: number): Promise<{ count: number; cr
 
   // BATTUZIONE 1: crea tutti i prodotti con $transaction (id recuperati).
   let newIds: number[] = [];
-  const mappedInvCreates: Array<{ productId: number; ecigId: number; stock: number }> = [];
+  const mappedInvCreates: Array<{ productId: string; ecigId: number; stock: number }> = [];
   if (productCreates.length) {
     for (let i = 0; i < productCreates.length; i += CHUNK) {
       const chunkCreated = await prisma.$transaction(productCreates.slice(i, i + CHUNK).map(pc => prisma.product.create({ data: { ecigReference: pc.ecigReference, name: pc.name, price: Prisma.Decimal(`${pc.price.toFixed(2)}`), categoryId: pc.categoryId ?? undefined, brandId: pc.brandId ?? undefined, supplierId: pc.supplierId ?? undefined, ean: pc.ean ?? undefined, ecigImageUrl: (pc.ecigImageUrl || "") } })));
@@ -142,10 +149,10 @@ export async function fetchProducts(ecigId: number): Promise<{ count: number; cr
       const prodId = newIds[c.refIndex];
       if (prodId && prodId > 0) {
         const p = await prisma.product.findUnique({ where: { id: prodId } });
-        if (p) mappedInvCreates.push({ productId: p.id, ecigId: c.ecigId, stock: c.stock });
+        if (p) mappedInvCreates.push({ productId: p.ecigReference!, ecigId: c.ecigId, stock: c.stock });
       } else {
         const p = await prisma.product.findFirst({ where: { ecigReference: productCreates[c.refIndex].ecigReference } });
-        if (p) mappedInvCreates.push({ productId: p.id, ecigId: c.ecigId, stock: c.stock });
+        if (p) mappedInvCreates.push({ productId: p.ecigReference!, ecigId: c.ecigId, stock: c.stock });
       }
     }
   }
@@ -192,9 +199,13 @@ export async function fetchStock(ecigId: number): Promise<{ count: number }> {
   if (!res.ok) throw new Error(`ECIG360 ${res.status}: ${await res.text()}`);
   const json: EcigResponse = await res.json();
 
-  // Supporta entrambi gli formati.
+  // Supporta tutti i formati ECIG360:
+  //   { articoli: [...] }          (top-level, senza wrapper)
+  //   { data: { articoli: [...] } } (con wrapper `data`)
+  //   { data: [ ... ] }             (giacenze: array piatto sotto `data`)
   const articles = Array.isArray((json as any).articoli) ? (json as any).articoli
                : Array.isArray((json as any)?.data?.articoli) ? (json as any).data.articoli
+               : Array.isArray((json as any)?.data) ? (json as any).data
                : [];
 
   if (!articles.length) throw new Error("Formato risposta ECIG360 non valido (manca articoli, response: " + JSON.stringify(json).slice(0, 512) + ")");
@@ -208,15 +219,15 @@ export async function fetchStock(ecigId: number): Promise<{ count: number }> {
     const ref = String(a.reference ?? "").trim();
     if (!ref) continue;
 
-    const stock = typeof a.giacenza === "number" ? a.giacenza : 0;
+    const stock = parseStock(a.giacenza);
     const product = await prisma.product.findFirst({ where: { ecigReference: ref } });
     if (!product) continue;
 
     for (const s of stores) {
       const eId = s.ecigId ?? 0;
-      const inv = await prisma.storeInventory.findFirst({ where: { productId: product.id, ecigId: eId } });
-      if (inv) await prisma.storeInventory.update({ where: { productId_ecigId: { productId: product.id, ecigId: eId } }, data: { stock } });
-      else await prisma.storeInventory.create({ data: { productId: product.id, ecigId: eId, stock } });
+      const inv = await prisma.storeInventory.findFirst({ where: { productId: product.ecigReference!, ecigId: eId } });
+      if (inv) await prisma.storeInventory.update({ where: { productId_ecigId: { productId: product.ecigReference!, ecigId: eId } }, data: { stock } });
+      else await prisma.storeInventory.create({ data: { productId: product.ecigReference!, ecigId: eId, stock } });
     }
     count++;
   }

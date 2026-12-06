@@ -1,3 +1,6 @@
+-- Phase 0: Drop the existing FK constraint that references Product.id (if any).
+ALTER TABLE `OrderItem` DROP FOREIGN KEY IF EXISTS `OrderItem_productId_fkey`;
+
 -- Phase 1: Translate existing integer product IDs → ecigReference strings.
 UPDATE `OrderItem` oi
   INNER JOIN `Product` p ON p.id = oi.productId

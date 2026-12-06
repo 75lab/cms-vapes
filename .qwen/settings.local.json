@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(ddev exec \"export DATABASE_URL='mysql://db:db@db:3306/db' && npx prisma generate\" 2>&1)",
+      "Bash(find /Users/kravmac-max/Documents/cms-vape -maxdepth 1 -type f -o -type d | head -50)",
+      "Bash(cd /Users/kravmac-max/Documents/cms-vape && pip3 install fpdf2 2>/dev/null; python3 -c \"from fpdf import FPDF; print\\('OK'\\)\" 2>/dev/null || echo \"NO\")",
+      "Bash(cd /Users/kravmac-max/Documents/cms-vape && python3 gen_schema_pdf.py)",
+      "Bash(cd /Users/kravmac-max/Documents/cms-vape && grep -nP '[^\\\\x00-\\\\x7F]' gen_schema_pdf.py | head -40)",
+      "Bash(python3 -c \"\ndata = open\\('gen_schema_pdf.py','rb'\\).read\\(\\).decode\\('utf-8'\\)\nfor i,c in enumerate\\(data\\):\n    if ord\\(c\\) > 127:\n        print\\(f'pos {i}: U+{ord\\(c\\):04X} {repr\\(c\\)}'\\)\n\" | head -80)",
+      "Bash(python3:*)"
+    ]
+  }
+}

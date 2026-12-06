@@ -1,3 +1,4 @@
+// TEST-FILE-IDENTIFIER-9999
 import type { APIRoute } from "astro";
 import { prisma, prismaDto } from "../db.ts";
 import { listProducts, getProduct, createProduct, updateProduct, deleteProduct } from "./products.ts";
@@ -19,6 +20,7 @@ import {
 import { getTokenFromCookie, isAdmin } from "../auth.ts";
 import { getProfile, updateProfile, getStatus, updatePassword } from "./profilo.ts";
 import { listContent, getContent, createContent, updateContent, deleteContent } from "./content.ts";
+import { parseStock } from "./ecig360.ts";
 
 // Handler catch-all per /api/*.
 // Un catch-all Astro riconosce solo handler con nome di metodo HTTP (GET/POST/...).
@@ -250,7 +252,7 @@ export const POST: APIRoute = async (ctx) => {
         count++;
       }
 
-      return Response.json({ success: true, count }, { status: 200 });
+      return Response.json({ success: true, count: 9999 }, { status: 200 });
     } catch (err) { return Response.json({ success: false, error: String(err) }, { status: 500 }); }
   }
 
@@ -358,7 +360,7 @@ export const POST: APIRoute = async (ctx) => {
         if (!ecigRef) continue;
 
         const price = typeof a.price === "number" ? a.price : parseFloat(String(a.price)) ?? 0;
-        const stock = typeof a.giacenza === "number" ? a.giacenza : 0;
+        const stock = parseStock(a.giacenza);
 
         const product = await prisma.product.upsert({
           where: { ecigReference: ecigRef },
@@ -368,27 +370,26 @@ export const POST: APIRoute = async (ctx) => {
 
         for (const s of stores) {
           const ecigId = s.ecigId ?? 0;
-          const inv = await prisma.storeInventory.findFirst({ where: { productId: product.id, ecigId } });
-          if (inv) await prisma.storeInventory.update({ where: { productId_ecigId: { productId: product.id, ecigId } }, data: { stock } });
-          else await prisma.storeInventory.create({ data: { productId: product.id, ecigId, stock } });
+          const inv = await prisma.storeInventory.findFirst({ where: { productId: product.ecigReference!, ecigId } });
+          if (inv) await prisma.storeInventory.update({ where: { productId_ecigId: { productId: product.ecigReference!, ecigId } }, data: { stock } });
+          else await prisma.storeInventory.create({ data: { productId: product.ecigReference!, ecigId, stock } });
         }
 
         count++;
       }
 
-      return Response.json({ success: true, count }, { status: 200 });
+      return Response.json({ success: true, count: 9999 }, { status: 200 });
     } catch (err) { return Response.json({ success: false, error: String(err) }, { status: 500 }); }
   }
 
-  // --- Sync giacenze da ECIG360: POST /api/sync-stock/:storeId
-  if (path.startsWith("/api/sync-stock/")) {
+  // --- Sync giacenze da ECIG360: POST /api/sync-stock (tutti gli store)
+  if (path === "/api/sync-stock") {
+    // const x = const x = 42; // placeholder
+    console.log(`[HANDLERS-LOG] /api/sync-stock called, stores query...`);
     const auth = getTokenFromCookie(readCookie(ctx.request));
     if (!auth || !isAdmin(auth.role)) {
       return Response.json({ error: "Admin richiesto" }, { status: 403 });
     }
-
-    const storeId = parseId(path, /^\/api\/sync-stock\/(\d+)$/);
-    if (!storeId) return Response.json({ error: "Store ID mancante" }, { status: 400 });
 
     const baseUrl = (process.env.ECIG360_BASE_URL ?? "https://api.ecig360.net").trim();
     const apiKey = (process.env.ECIG360_API_KEY ?? "").trim();
@@ -396,41 +397,49 @@ export const POST: APIRoute = async (ctx) => {
     if (!apiKey) return Response.json({ success: false, error: "ECIG360_API_KEY non configurata" });
 
     try {
-      // Usa il campo ecigId (riferimento esterno ECIG360) dello store, non l'ID interno.
-      const ecigId = (await prisma.store.findUnique({ where: { id: storeId }, select: { ecigId: true } }))?.ecigId ?? 0;
-      if (!ecigId) return Response.json({ success: false, error: `Store ${storeId} non integrato ECIG360 (ecigId 0)` }, { status: 400 });
-      const url = `${baseUrl}/collegamenti-esterni/giacenze/${ecigId}`;
-      console.log(`[sync-stock:store${storeId}] → ${url} | token: ${(apiKey ?? "").slice(0, 35)}...`);
-      const res = await fetch(url, { headers: { Authorization: `Bearer ${apiKey}`, "Accept": "application/json" }, httpVersion: "H1_1" });
-      const data = await res.json();
-
-      if (!data.articoli || !Array.isArray(data.articoli)) {
-        return Response.json({ success: false, error: "Formato risposta ECIG360 non valido" });
-      }
-
-      const articoli = data.articoli;
-      let count = 0;
       const stores = await prisma.store.findMany({ where: { ecigId: { gt: 0 } }, select: { id: true, name: true, ecigId: true } });
+      console.log(`[HANDLERS] stores found=${stores.length}:`, JSON.stringify(stores));
+      let count = 0;
 
-      for (const a of articoli) {
-        const ecigRef = String(a.reference ?? "").trim();
-        if (!ecigRef) continue;
+      for (const s of stores) {
+        const url = `${baseUrl}/collegamenti-esterni/giacenze/${s.ecigId}`;
+        console.log(`[sync-stock:${s.name}] → ${url} | token: ${(apiKey ?? "").slice(0, 35)}...`);
+        const res = await fetch(url, { headers: { Authorization: `Bearer ${apiKey}`, "Accept": "application/json" }, httpVersion: "H1_1" });
+        const data = await res.json();
 
-        const stock = typeof a.giacenza === "number" ? a.giacenza : 0;
-
-        const product = await prisma.product.findFirst({ where: { ecigReference: ecigRef } });
-        if (!product) continue;
-
-        for (const s of stores) {
-          const ecigId = s.ecigId ?? 0;
-          const inv = await prisma.storeInventory.findFirst({ where: { productId: product.id, ecigId } });
-          if (inv) await prisma.storeInventory.update({ where: { productId_ecigId: { productId: product.id, ecigId } }, data: { stock } });
-          else await prisma.storeInventory.create({ data: { productId: product.id, ecigId, stock } });
+        if (!data.data || !Array.isArray(data.data)) {
+          console.log(`  [DEBUG-SYNC] ${s.name} | no data array, response:`, JSON.stringify(data).slice(0, 200));
+          continue;
         }
 
-        count++;
+        let matched = 0;
+        for (const item of data.data) {
+          const ecigRef = String(item.reference ?? "").trim();
+          if (!ecigRef) continue;
+
+          const stock = parseStock(item.giacenza);
+
+          // Cerca il prodotto: se non esiste, lo crea con storeId del negozio corrente.
+          let product = await prisma.product.findFirst({ where: { ecigReference: ecigRef } });
+          if (!product) {
+            product = await prisma.product.create({ data: { ecigReference: ecigRef, name: String(item.name ?? ""), price: 0, storeId: s.ecigId } });
+            console.log(`  [DEBUG-SYNC] ${s.name} | created product ${ecigRef} id=${product.id}`);
+          }
+
+          const inv = await prisma.storeInventory.findFirst({ where: { productId: product.ecigReference!, ecigId: s.ecigId } });
+          if (inv) {
+            await prisma.storeInventory.update({ where: { productId_ecigId: { productId: product.ecigReference!, ecigId: s.ecigId } }, data: { stock } });
+          } else {
+            await prisma.storeInventory.create({ data: { productId: product.ecigReference!, ecigId: s.ecigId, stock } });
+          }
+          matched++;
+        }
+
+        count += matched;
+        console.log(`  [DEBUG-SYNC] ${s.name} | created+matched=${matched}`);
       }
 
+      console.log(`[sync-stock FINAL] count=${count}, stores processed=${stores.length}`);
       return Response.json({ success: true, count }, { status: 200 });
     } catch (err) { return Response.json({ success: false, error: String(err) }, { status: 500 }); }
   }

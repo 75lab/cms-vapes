@@ -46,7 +46,7 @@ export async function getDashboardKPI(): Promise<DashboardKPI> {
         p.price,
         s.name AS storeName
       FROM StoreInventory si
-      LEFT JOIN Product p ON p.id = si.productId
+      LEFT JOIN Product p ON p.ecigReference = si.productId
       LEFT JOIN Store s ON s.ecigId = si.ecigId
       WHERE si.stock <= 0
       ORDER BY si.stock ASC

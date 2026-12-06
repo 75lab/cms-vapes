@@ -814,7 +814,7 @@ if (editSupRaw != null) {
       const res = await fetch('/api/sync-stock', { method: 'POST' });
       const data = await res.json();
 
-      if (data.success) alert(`Giacenze sincronizzate: ${data.count} prodotti.`);
+      if (data.success) alert(`Giacenze sincronizzate: ${data.count} prodotti aggiornati.`);
       else alert(data.error ?? "Errore sconosciuto");
     } catch (e) { alert("Errore di rete: " + e); }
     finally { if (btn) { btn.disabled = false; btn.textContent = "Sincronizza giacenze"; } }
