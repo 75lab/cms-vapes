@@ -16,3 +16,6 @@ unsloth-tmp/
 # Upload runtime (immagini caricate dal page builder)
 public/uploads/*
 !public/uploads/.gitkeep
+
+# File generati da Astro (non tracciare)
+.astro/content.d.ts
