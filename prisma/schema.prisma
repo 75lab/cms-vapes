@@ -126,6 +126,7 @@ model Content {
   title     String
   slug      String      @unique
   body      String?
+  content   Json?
   published Boolean     @default(false)
   createdAt DateTime    @default(now())
   updatedAt DateTime    @default(now()) @updatedAt
