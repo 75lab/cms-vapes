@@ -9,3 +9,10 @@ dist/
 
 # Dati tooling agent
 .pi/
+.npm/
+Library/
+unsloth-tmp/
+
+# Upload runtime (immagini caricate dal page builder)
+public/uploads/*
+!public/uploads/.gitkeep
