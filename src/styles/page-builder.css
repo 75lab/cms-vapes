@@ -1,0 +1,37 @@
+/* Page Builder — stili editor admin (palette + canvas + panel props). */
+.pb-wrap { display: grid; grid-template-columns: 180px 1fr; gap: 12px; margin-top: 12px; }
+@media (max-width: 640px) { .pb-wrap { grid-template-columns: 1fr; } }
+
+.pb-palette { display: flex; flex-direction: column; gap: 6px; }
+.pb-pal-btn { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; border-radius: 10px; border: 1px solid rgba(255,255,255,.12); background: #18181b; color: #e4e4e7; padding: 8px 10px; font-size: .75rem; cursor: pointer; transition: border-color .15s; }
+.pb-pal-btn:hover { border-color: #FACC15; color: #FACC15; }
+
+.pb-canvas { display: flex; flex-direction: column; gap: 10px; min-height: 120px; border-radius: 12px; border: 1px dashed rgba(255,255,255,.15); padding: 10px; background: #0a0a0a; }
+.pb-empty { color: #71717a; font-size: .75rem; text-align: center; margin: auto; }
+
+.pb-card { border-radius: 12px; border: 1px solid rgba(255,255,255,.1); background: #18181b; overflow: hidden; }
+.pb-toolbar { display: flex; align-items: center; gap: 4px; padding: 6px 10px; border-bottom: 1px solid rgba(255,255,255,.08); background: #111113; }
+.pb-label { font-size: .7rem; font-weight: 600; color: #a1a1aa; margin-right: auto; }
+.pb-toolbar button { border-radius: 6px; border: none; background: transparent; color: #d4d4d8; width: 24px; height: 24px; font-size: .75rem; cursor: pointer; }
+.pb-toolbar button:hover { background: rgba(250,204,21,.15); color: #FACC15; }
+
+.pb-preview { padding: 12px 14px; color: #e4e4e7; font-size: .8rem; }
+.pb-hero h1 { font-family: "Bebas Neue", sans-serif; font-size: 1.6rem; color: #FACC15; letter-spacing: .02em; }
+.pb-hero p { color: #a1a1aa; margin-top: 4px; }
+.pb-text h2 { font-weight: 700; margin-bottom: 4px; }
+.pb-text p { color: #d4d4d8; white-space: pre-wrap; }
+.pb-grid li { margin-left: 16px; list-style: disc; margin-top: 4px; }
+.pb-cols { display: grid; gap: 10px; }
+.pb-cta { display: inline-block; background: #FACC15; color: #000; font-weight: 600; border-radius: 999px; padding: 8px 18px; font-size: .75rem; margin-top: 6px; }
+.pb-cta-secondary { background: transparent; color: #FACC15; border: 1px solid rgba(250,204,21,.5); }
+
+.pb-overlay { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.6); padding: 16px; }
+.pb-panel { width: 100%; max-width: 480px; max-height: 85vh; overflow-y: auto; border-radius: 14px; background: #18181b; border: 1px solid rgba(255,255,255,.12); padding: 18px; }
+.pb-panel h3 { font-size: .9rem; font-weight: 700; color: #FACC15; margin-bottom: 12px; }
+.pb-panel label { display: block; font-size: .7rem; font-weight: 600; color: #a1a1aa; margin-top: 10px; }
+.pb-panel input, .pb-panel select, .pb-panel textarea { width: 100%; box-sizing: border-box; margin-top: 4px; border-radius: 8px; border: 1px solid rgba(255,255,255,.15); background: #0a0a0a; color: #e4e4e7; padding: 7px 9px; font-size: .8rem; }
+.pb-panel textarea { font-family: monospace; }
+.pb-upload { margin-left: 6px; border-radius: 6px; border: none; background: rgba(250,204,21,.15); color: #FACC15; font-size: .65rem; padding: 3px 8px; cursor: pointer; }
+.pb-actions { display: flex; gap: 8px; margin-top: 16px; }
+.pb-actions button[type="submit"] { border-radius: 8px; border: none; background: #FACC15; color: #000; font-weight: 700; font-size: .75rem; padding: 8px 16px; cursor: pointer; }
+.pb-cancel { border-radius: 8px; border: 1px solid rgba(255,255,255,.15); background: transparent; color: #d4d4d8; font-size: .75rem; padding: 8px 16px; cursor: pointer; }

@@ -2,6 +2,7 @@
 import Layout from "@layouts/Layout.astro";
 import { prisma } from "../../server/db.ts";
 import { getTokenFromCookie, isAdmin } from "../../server/auth.ts";
+import "../../styles/page-builder.css";
 import type { ContentType } from "@prisma/client";
 
 const { request, url } = Astro;
@@ -20,6 +21,9 @@ if (request.method === "POST") {
   const title = (fd.get("title") ?? "").toString().trim();
   const slugRaw = (fd.get("slug") ?? "").toString().trim();
   const bodyVal = (fd.get("body") ?? "").toString().trim() || null;
+  let contentVal: unknown = null;
+  const contentRaw = (fd.get("content") ?? "").toString();
+  if (contentRaw) { try { contentVal = JSON.parse(contentRaw); } catch {} }
   const publishedRaw = fd.get("published");
   const published = typeof publishedRaw === "string" && publishedRaw !== "" ? true : false;
 
@@ -36,11 +40,11 @@ if (request.method === "POST") {
   if (editId) {
     const conflict = await prisma.content.findFirst({ where: { slug, id: { not: Number(editId) } } });
     if (conflict) return new Response(JSON.stringify({ error: "Slug già in uso" }), { status: 400 });
-    await prisma.content.update({ where: { id: Number(editId) }, data: { title, slug, body: bodyVal, published } });
+    await prisma.content.update({ where: { id: Number(editId) }, data: { title, slug, body: bodyVal, content: (contentVal ?? undefined) as any, published } });
   } else {
     const conflict = await prisma.content.findFirst({ where: { slug, type: "ARTICLE" } });
     if (conflict) return new Response(JSON.stringify({ error: "Slug già in uso" }), { status: 400 });
-    await prisma.content.create({ data: { authorId: auth.sub, type: "ARTICLE", title, slug, body: bodyVal, published } });
+    await prisma.content.create({ data: { authorId: auth.sub, type: "ARTICLE", title, slug, body: bodyVal, content: (contentVal ?? undefined) as any, published } });
   }
 
   return new Response(null, { status: 303, headers: { Location: "/admin/articles" } });
@@ -49,10 +53,10 @@ if (request.method === "POST") {
 const articles = await prisma.content.findMany({
   where: { type: "ARTICLE" },
   orderBy: { createdAt: "desc" },
-  select: { id: true, title: true, slug: true, published: true, createdAt: true },
+  select: { id: true, title: true, slug: true, body: true, content: true, published: true, createdAt: true },
 });
 
-const articlesJson = JSON.stringify(articles.map(a => ({ id: a.id, title: a.title, slug: a.slug, published: a.published, createdAt: a.createdAt.toISOString() }))).replace('</', '<\\/');
+const articlesJson = JSON.stringify(articles.map(a => ({ id: a.id, title: a.title, slug: a.slug, body: a.body ?? "", content: a.content ?? null, published: a.published, createdAt: a.createdAt.toISOString() }))).replace('</', '<\\/');
 ---
 
 <Layout title="Articoli" auth={auth} />
@@ -78,7 +82,10 @@ const articlesJson = JSON.stringify(articles.map(a => ({ id: a.id, title: a.titl
           <input type="text" name="slug" id="fieldSlug" placeholder="Slug (opzionale)" class="mt-0 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
         </div>
 
-        <textarea name="body" id="fieldBody" placeholder="Corpo dell'articolo (opzionale)" rows="5" class="mt-3 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;"></textarea>
+        <div id="articleBuilderRoot" class="pb-wrap mt-3" data-content="">
+          <div class="pb-palette"></div>
+          <div class="pb-canvas"></div>
+        </div>
 
         <label class="flex items-center gap-2 mt-3 text-xs font-medium text-slate-700 dark:text-slate-300">
           <input type="checkbox" name="published" id="fieldPublished" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500 dark:border-slate-600" /> Pubblicato
@@ -139,6 +146,23 @@ const articlesJson = JSON.stringify(articles.map(a => ({ id: a.id, title: a.titl
   )}
 </div>
 
+<script type="module">
+import { initPageBuilder } from "../../scripts/page-builder.js";
+
+function setArticleBuilderContent(blocks) {
+  const builderRoot = document.getElementById("articleBuilderRoot");
+  if (!builderRoot) return;
+  builderRoot.dataset.content = JSON.stringify(Array.isArray(blocks) ? blocks : []);
+  const canvas = builderRoot.querySelector(".pb-canvas");
+  const palette = builderRoot.querySelector(".pb-palette");
+  if (canvas) canvas.innerHTML = "";
+  if (palette) palette.innerHTML = "";
+  initPageBuilder({ rootId: "articleBuilderRoot", hiddenInputName: "content" });
+}
+
+window.setArticleBuilderContent = setArticleBuilderContent;
+</script>
+
 <script is:inline>
 const rootEl = document.getElementById("articoliRoot");
 let articlesData = [];
@@ -154,7 +178,7 @@ function resetArticleForm() {
   document.getElementById("fieldEditId").value = "";
   document.getElementById("fieldTitle").value = "";
   document.getElementById("fieldSlug").value = "";
-  document.getElementById("fieldBody").value = "";
+  if (window.setArticleBuilderContent) setArticleBuilderContent([]);
   document.getElementById("fieldPublished").checked = false;
 }
 
@@ -165,7 +189,7 @@ function populateArticleForm(a) {
   document.getElementById("fieldEditId").value = String(a.id);
   document.getElementById("fieldTitle").value = a.title;
   document.getElementById("fieldSlug").value = a.slug || "";
-  // body and published would need to be stored in JSON too — for now just title/slug
+  if (window.setArticleBuilderContent) setArticleBuilderContent(a.content);
   document.getElementById("fieldPublished").checked = a.published;
 }
 
