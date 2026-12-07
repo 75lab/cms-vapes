@@ -1,10 +1,56 @@
-import type { ContentType } from "@prisma/client";
+import type { ContentType, Prisma } from "@prisma/client";
 import { prisma } from "../db.ts";
+
+// ---------------------------------------------------------------------------
+// Validazione blocchi page builder — whitelist server-side.
+// Il client (editor) non è mai fidato: qui si valida shape e tipo di ogni blocco.
+// ---------------------------------------------------------------------------
+
+export interface Block { type: string; props?: Record<string, unknown> }
+
+type Validator = (props: Record<string, unknown>) => boolean;
+
+const isStr = (v: unknown): v is string => typeof v === "string";
+const isOptStr = (v: unknown) => v === undefined || v === null || isStr(v);
+const isBool = (v: unknown) => typeof v === "boolean";
+
+// Whitelist dei tipi di blocco ammessi + validazione delle props obbligatorie.
+const BLOCK_VALIDATORS: Record<string, Validator> = {
+  hero:    (p) => isStr(p.title),
+  text:    (p) => isOptStr(p.heading) && isStr(p.body),
+  image:   (p) => isStr(p.src) && isOptStr(p.alt) && (p.size === undefined || p.size === "full" || p.size === "half"),
+  grid:    (p) => Array.isArray(p.items) && (p.gridType === undefined || p.gridType === "card" || p.gridType === "list"),
+  columns: (p) => Array.isArray(p.items) && (p.cols === undefined || Number(p.cols) >= 2),
+  cta:     (p) => isStr(p.text) && isStr(p.url) && (p.variant === undefined || p.variant === "primary" || p.variant === "secondary"),
+  divider: () => true,
+};
+
+export const BLOCK_TYPES = Object.keys(BLOCK_VALIDATORS);
+
+/** Valida un array di blocchi. Ritorna la lista degli errori (vuota se valido). */
+export function validateBlocks(blocks: unknown): string[] {
+  if (!Array.isArray(blocks)) return ["content deve essere un array di blocchi"];
+  const errors: string[] = [];
+  blocks.forEach((b, i) => {
+    if (!b || typeof b !== "object" || !isStr((b as Block).type)) {
+      errors.push(`blocco ${i}: type mancante`); return;
+    }
+    const validator = BLOCK_VALIDATORS[(b as Block).type];
+    if (!validator) { errors.push(`blocco ${i}: tipo sconosciuto "${(b as Block).type}"`); return; }
+    const props = ((b as Block).props ?? {}) as Record<string, unknown>;
+    if (typeof props !== "object" || props === null) { errors.push(`blocco ${i}: props non valide`); return; }
+    if (!validator(props)) errors.push(`blocco ${i} (${(b as Block).type}): props mancanti o non valide`);
+  });
+  return errors;
+}
+
+// ---------------------------------------------------------------------------
 
 interface CreateContentInput {
   title: string;
   slug?: string;
   body?: string;
+  content?: unknown;   // array di blocchi (già validati con validateBlocks)
   published?: boolean;
 }
 
@@ -12,7 +58,7 @@ function generateSlug(title: string): string {
   return title
     .toLowerCase()
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 }
@@ -33,6 +79,7 @@ export async function listContent(filter: { type?: ContentType; published?: bool
       slug: true,
       type: true,
       published: true,
+      content: true,
       createdAt: true,
       updatedAt: true,
     },
@@ -56,6 +103,7 @@ export async function createContent(
       title: input.title,
       slug,
       body: input.body ?? null,
+      content: (input.content as Prisma.InputJsonValue) ?? undefined,
       published: input.published ?? false,
     },
   });
@@ -82,6 +130,7 @@ export async function updateContent(
       title: input.title,
       slug,
       body: input.body ?? null,
+      content: (input.content as Prisma.InputJsonValue) ?? undefined,
       published: input.published ?? false,
       type: input.type ?? existing.type,
     },
