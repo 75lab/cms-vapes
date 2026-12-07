@@ -23,6 +23,7 @@ const BLOCK_VALIDATORS: Record<string, Validator> = {
   columns: (p) => Array.isArray(p.items) && (p.cols === undefined || Number(p.cols) >= 2),
   cta:     (p) => isStr(p.text) && isStr(p.url) && (p.variant === undefined || p.variant === "primary" || p.variant === "secondary"),
   divider: () => true,
+  slider: (p) => Array.isArray(p.slides) && p.slides.every((s) => s && typeof s === "object" && isStr((s as Record<string, unknown>).title)) && (p.interval === undefined || Number(p.interval) > 0),
 };
 
 export const BLOCK_TYPES = Object.keys(BLOCK_VALIDATORS);

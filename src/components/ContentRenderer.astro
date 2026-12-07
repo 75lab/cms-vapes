@@ -6,6 +6,7 @@ import GridBlock from "./Content/GridBlock.astro";
 import ColumnsBlock from "./Content/ColumnsBlock.astro";
 import CtaBlock from "./Content/CtaBlock.astro";
 import DividerBlock from "./Content/DividerBlock.astro";
+import SliderBlock from "./Content/SliderBlock.astro";
 
 interface Block { type: string; props?: Record<string, any> }
 
@@ -20,7 +21,7 @@ try {
 
 const COMPONENTS: Record<string, any> = {
   hero: Hero, text: TextBlock, image: ImageBlock, grid: GridBlock,
-  columns: ColumnsBlock, cta: CtaBlock, divider: DividerBlock,
+  columns: ColumnsBlock, cta: CtaBlock, divider: DividerBlock, slider: SliderBlock,
 };
 ---
 

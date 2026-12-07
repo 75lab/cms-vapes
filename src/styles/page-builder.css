@@ -25,6 +25,11 @@
 .pb-cta { display: inline-block; background: #FACC15; color: #000; font-weight: 600; border-radius: 999px; padding: 8px 18px; font-size: .75rem; margin-top: 6px; }
 .pb-cta-secondary { background: transparent; color: #FACC15; border: 1px solid rgba(250,204,21,.5); }
 
+/* Anteprima blocco Slider nel canvas editor */
+.pb-slider-preview { padding: 4px 0; font-size: .78rem; color: #e4e4e7; }
+.pb-slider-preview ul { margin-top: 6px; display: flex; flex-direction: column; gap: 3px; }
+.pb-slider-preview li { list-style: none; padding-left: 10px; border-left: 2px solid rgba(250,204,21,.4); color: #a1a1aa; }
+
 .pb-overlay { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.6); padding: 16px; }
 .pb-panel { width: 100%; max-width: 480px; max-height: 85vh; overflow-y: auto; border-radius: 14px; background: #18181b; border: 1px solid rgba(255,255,255,.12); padding: 18px; }
 .pb-panel h3 { font-size: .9rem; font-weight: 700; color: #FACC15; margin-bottom: 12px; }
@@ -32,6 +37,20 @@
 .pb-panel input, .pb-panel select, .pb-panel textarea { width: 100%; box-sizing: border-box; margin-top: 4px; border-radius: 8px; border: 1px solid rgba(255,255,255,.15); background: #0a0a0a; color: #e4e4e7; padding: 7px 9px; font-size: .8rem; }
 .pb-panel textarea { font-family: monospace; }
 .pb-upload { margin-left: 6px; border-radius: 6px; border: none; background: rgba(250,204,21,.15); color: #FACC15; font-size: .65rem; padding: 3px 8px; cursor: pointer; }
+
+/* Repeater (liste editoriali: slide, voci griglia/colonne) */
+.pb-panel-wide { max-width: 640px; }
+.pb-rep { margin-top: 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.1); background: #101012; padding: 10px; }
+.pb-rep-label { display: block; font-size: .7rem; font-weight: 600; color: #a1a1aa; margin-bottom: 8px; }
+.pb-rep-item { border-radius: 10px; border: 1px solid rgba(255,255,255,.08); background: #18181b; padding: 10px; margin-bottom: 8px; }
+.pb-rep-head { display: flex; align-items: center; gap: 4px; margin-bottom: 6px; }
+.pb-rep-title { font-size: .7rem; font-weight: 700; color: #FACC15; margin-right: auto; }
+.pb-rep-btn { border-radius: 6px; border: none; background: transparent; color: #d4d4d8; width: 24px; height: 24px; font-size: .75rem; cursor: pointer; }
+.pb-rep-btn:hover { background: rgba(250,204,21,.15); color: #FACC15; }
+.pb-rep-del:hover { background: rgba(239,68,68,.2); color: #f87171; }
+.pb-rep-add { width: 100%; border-radius: 8px; border: 1px dashed rgba(250,204,21,.4); background: transparent; color: #FACC15; font-size: .72rem; font-weight: 600; padding: 7px; cursor: pointer; }
+.pb-rep-add:hover { background: rgba(250,204,21,.08); }
+.pb-rep-empty { color: #71717a; font-size: .72rem; text-align: center; margin: 6px 0; }
 .pb-actions { display: flex; gap: 8px; margin-top: 16px; }
 .pb-actions button[type="submit"] { border-radius: 8px; border: none; background: #FACC15; color: #000; font-weight: 700; font-size: .75rem; padding: 8px 16px; cursor: pointer; }
 .pb-cancel { border-radius: 8px; border: 1px solid rgba(255,255,255,.15); background: transparent; color: #d4d4d8; font-size: .75rem; padding: 8px 16px; cursor: pointer; }

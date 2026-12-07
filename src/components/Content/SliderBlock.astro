@@ -1,0 +1,148 @@
+---
+// Blocco "Slider": carosello a tutto schermo come l'hero della home.
+// Props: slides (array di {badge, title, subtitle, image, ctaText, ctaUrl, cta2Text, cta2Url}), interval (ms autoplay).
+interface Slide {
+  badge?: string;
+  title?: string;
+  subtitle?: string;
+  image?: string;
+  ctaText?: string;
+  ctaUrl?: string;
+  cta2Text?: string;
+  cta2Url?: string;
+}
+const { slides, interval } = Astro.props as { slides?: Slide[]; interval?: number };
+const list: Slide[] = Array.isArray(slides) ? slides.filter((s) => s && typeof s === "object") : [];
+const ms = Number(interval) > 0 ? Number(interval) : 5500;
+---
+
+{list.length > 0 && (
+<section class="relative overflow-hidden bg-[#0A0A0A]">
+  <div class="pb-slider relative h-[420px] sm:h-[560px] lg:h-[640px]" data-slider-root data-interval={ms} role="region" aria-roledescription="carousel" aria-label="Carosello">
+    {list.map((s, i) => (
+      <article class={`${i === 0 ? "slide-active" : "slide-hidden"} pb-16 group absolute inset-0 transition-opacity duration-700`} data-slide={i}>
+        <div class="absolute inset-0 bg-cover bg-center" style={`background-image:url('${String(s.image ?? "").replace(/'/g, "%27")}')`}></div>
+        <div class="absolute inset-0 bg-gradient-to-r from-black via-black/85 to-transparent"></div>
+        <div class="absolute inset-0 bg-gradient-to-t from-black to-transparent"></div>
+        <div class="relative max-w-7xl mx-auto px-4 h-full flex items-center">
+          <div class="max-w-xl animate-rise">
+            {s.badge && <span class="inline-flex items-center gap-2 bg-brand-yellow/15 border border-brand-yellow/40 text-brand-yellow text-xs font-semibold px-3 py-1.5 rounded-full uppercase tracking-wider">{s.badge}</span>}
+            <h2 class="mt-5 font-display text-5xl sm:text-7xl lg:text-8xl leading-[0.92]">{s.title}</h2>
+            {s.subtitle && <p class="mt-5 text-white/70 text-base sm:text-lg max-w-md">{s.subtitle}</p>}
+            {(s.ctaText || s.cta2Text) && (
+              <div class="mt-8 flex flex-col sm:flex-row gap-3">
+                {s.ctaText && s.ctaUrl && (
+                  <a href={s.ctaUrl} class="inline-flex items-center justify-center gap-2 bg-brand-yellow text-black font-semibold px-6 py-3.5 rounded-full hover:bg-brand-yellow/90 transition-colors shadow-[0_10px_30px_-8px_rgba(250,204,21,0.6)]">
+                    {s.ctaText} <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                  </a>
+                )}
+                {s.cta2Text && s.cta2Url && (
+                  <a href={s.cta2Url} class="inline-flex items-center justify-center gap-2 border border-white/25 hover:border-yellow hover:text-brand-yellow px-6 py-3.5 rounded-full transition-colors">
+                    {s.cta2Text}
+                  </a>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      </article>
+    ))}
+
+    <button type="button" data-slider-prev aria-label="Slide precedente" class="hidden sm:inline-flex absolute left-6 top-1/2 -translate-y-1/2 z-20 h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-brand-black/40 hover:bg-brand-yellow hover:text-brand-black transition-colors">
+      <i data-lucide="chevron-left" class="w-5 h-5"></i>
+    </button>
+    <button type="button" data-slider-next aria-label="Slide successiva" class="hidden sm:inline-flex absolute right-6 top-1/2 -translate-y-1/2 z-20 h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-brand-black/40 hover:bg-brand-yellow hover:text-brand-black transition-colors">
+      <i data-lucide="chevron-right" class="w-5 h-5"></i>
+    </button>
+    <div data-slider-dots class="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 flex gap-4"></div>
+    {list.length > 1 && (
+      <button type="button" data-slider-pause aria-label="Sospendi slideshow automatico" title="Sospendi/Riprendi slideshow"
+        class="hidden sm:inline-flex absolute z-20 h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-brand-black/40 hover:bg-brand-yellow hover:text-brand-black transition-colors"
+        style="bottom:11px">
+        <svg class="slider-pause-ring" viewBox="0 0 36 36" aria-hidden="true">
+          <circle class="slider-pause-ring-bg" cx="18" cy="18" r="15.9155" fill="none" stroke="currentColor" stroke-opacity="0.25" stroke-width="2"></circle>
+          <circle class="slider-pause-ring-prog" cx="18" cy="18" r="15.9155" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></circle>
+        </svg>
+        <i data-lucide="pause" class="w-4 h-4"></i>
+        <i data-lucide="play" class="w-4 h-4 slider-play-icon" style="display:none"></i>
+      </button>
+    )}
+  </div>
+</section>
+)}
+
+<script is:inline>
+  // Slider scoped: ogni blocco ha il proprio root [data-slider-root], nessun ID globale.
+  document.querySelectorAll("[data-slider-root]").forEach(function (root) {
+    if (root.dataset.sliderInit) return;
+    root.dataset.sliderInit = "1";
+
+    var slides = Array.from(root.querySelectorAll("[data-slide]"));
+    if (!slides.length) return;
+    var dotsWrap = root.querySelector("[data-slider-dots]");
+    var SLIDE_MS = Number(root.dataset.interval) || 5500;
+    var CIRC = 100.53;
+
+    slides.forEach(function (_, i) {
+      var dot = document.createElement("button");
+      dot.type = "button";
+      dot.className = "h-2 rounded-full transition-all duration-300 bg-white/40" + (i === 0 ? " w-6 bg-brand-yellow" : " w-2");
+      dotsWrap && dotsWrap.appendChild(dot);
+    });
+    var dots = Array.from(dotsWrap ? dotsWrap.children : []);
+
+    var current = 0, nextAt = 0, rafId = null, pauseSince = 0;
+
+    function updateRing(now) {
+      var el = root.querySelector(".slider-pause-ring-prog");
+      if (!el || nextAt === 0) return;
+      el.style.strokeDashoffset = CIRC * (Math.max(0, nextAt - now) / SLIDE_MS);
+    }
+    function frame(now) {
+      updateRing(now);
+      if (now >= nextAt) goTo((current + 1) % slides.length);
+      rafId = requestAnimationFrame(frame);
+    }
+    function startAutoplay() { if (rafId !== null || slides.length < 2) return; nextAt = performance.now() + SLIDE_MS; pauseSince = 0; rafId = requestAnimationFrame(frame); }
+    function pauseAutoplay() { if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; pauseSince = performance.now(); } }
+    function resumeAutoplay() { if (rafId === null && pauseSince > 0) { nextAt += performance.now() - pauseSince; pauseSince = 0; } if (rafId === null && slides.length > 1) rafId = requestAnimationFrame(frame); }
+
+    function goTo(i) {
+      current = i;
+      slides.forEach(function (s, j) { s.classList.toggle("slide-active", j === current); s.classList.toggle("slide-hidden", j !== current); });
+      dots.forEach(function (d, j) { d.classList.toggle("w-6", j === current); d.classList.toggle("bg-brand-yellow", j === current); d.classList.toggle("w-2", j !== current); d.classList.toggle("bg-white/40", j !== current); });
+      slides.forEach(function (s, j) { if (j === current) { var inner = s.querySelector(".animate-rise"); if (inner) { inner.classList.remove("animate-rise"); void inner.offsetWidth; inner.classList.add("animate-rise"); } } });
+      nextAt = performance.now() + SLIDE_MS;
+    }
+
+    root.querySelector("[data-slider-prev]") && root.querySelector("[data-slider-prev]").addEventListener("click", function () { goTo((current - 1 + slides.length) % slides.length); });
+    root.querySelector("[data-slider-next]") && root.querySelector("[data-slider-next]").addEventListener("click", function () { goTo((current + 1) % slides.length); });
+
+    var pauseBtn = root.querySelector("[data-slider-pause]");
+    var paused = false;
+    if (pauseBtn) {
+      var pauseIcon = pauseBtn.querySelector('[data-lucide="pause"]');
+      var playIcon = pauseBtn.querySelector('[data-lucide="play"]');
+      pauseBtn.addEventListener("click", function () {
+        paused = !paused;
+        if (pauseIcon) pauseIcon.style.display = paused ? "none" : "block";
+        if (playIcon) playIcon.style.display = paused ? "block" : "none";
+        paused ? pauseAutoplay() : resumeAutoplay();
+      });
+    }
+
+    function positionPause() {
+      var btn = root.querySelector("[data-slider-pause]");
+      if (!btn || !dotsWrap) return;
+      var dot = dotsWrap.lastElementChild; if (!dot) return;
+      var sliderRect = root.getBoundingClientRect();
+      var dotRect = dot.getBoundingClientRect();
+      btn.style.left = Math.max(8, dotRect.right - sliderRect.left + 30) + "px";
+    }
+
+    dots.forEach(function (dot, i) { dot.addEventListener("click", function () { goTo(i); }); });
+    startAutoplay();
+    positionPause();
+    window.addEventListener("resize", function () { requestAnimationFrame(positionPause); }, { passive: true });
+  });
+</script>
