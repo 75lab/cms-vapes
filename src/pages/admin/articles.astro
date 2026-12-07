@@ -161,6 +161,9 @@ function setArticleBuilderContent(blocks) {
 }
 
 window.setArticleBuilderContent = setArticleBuilderContent;
+
+// Inizializza subito il builder all'avvio della pagina (palette + canvas).
+initPageBuilder({ rootId: "articleBuilderRoot", hiddenInputName: "content" });
 </script>
 
 <script is:inline>
