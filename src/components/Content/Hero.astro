@@ -1,0 +1,16 @@
+---
+const { title, subtitle, ctaText, ctaUrl } = Astro.props;
+---
+
+<section class="relative overflow-hidden bg-[#0A0A0A]">
+  <div class="absolute inset-0 bg-gradient-to-t from-black to-transparent"></div>
+  <div class="relative max-w-7xl mx-auto px-4 py-20 sm:py-28 text-center">
+    <h1 class="font-display text-5xl sm:text-6xl lg:text-7xl leading-[0.95]">{title}</h1>
+    {subtitle && <p class="mt-5 text-white/70 text-base sm:text-lg max-w-2xl mx-auto">{subtitle}</p>}
+    {ctaText && ctaUrl && (
+      <a href={ctaUrl} class="mt-8 inline-flex items-center justify-center gap-2 bg-brand-yellow text-black font-semibold px-6 py-3.5 rounded-full hover:bg-brand-yellow/90 transition-colors shadow-[0_10px_30px_-8px_rgba(250,204,21,0.6)]">
+        {ctaText} <i data-lucide="arrow-right" class="w-4 h-4"></i>
+      </a>
+    )}
+  </div>
+</section>

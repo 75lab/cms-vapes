@@ -1,0 +1,14 @@
+---
+import Frontend from "../layouts/Frontend.astro";
+import { getTokenFromCookie } from "../server/auth.ts";
+
+const auth = getTokenFromCookie(Astro.request.headers.get("cookie") ?? undefined);
+---
+
+<Frontend title="Pagina non trovata | 1.9.VAPES" auth={auth}>
+  <div class="max-w-3xl mx-auto px-4 py-24 text-center">
+    <h1 class="font-display text-6xl text-brand-yellow">404</h1>
+    <p class="mt-4 text-white/70">La pagina che cerchi non esiste o non è più pubblicata.</p>
+    <a href="/" class="mt-8 inline-flex items-center gap-2 bg-brand-yellow text-black font-semibold px-6 py-3 rounded-full hover:bg-brand-yellow/90 transition-colors">Torna alla home</a>
+  </div>
+</Frontend>

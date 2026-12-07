@@ -1,0 +1,12 @@
+---
+const { text, url, variant } = Astro.props;
+const cls = variant === "secondary"
+  ? "border border-white/25 hover:border-yellow hover:text-brand-yellow px-6 py-3.5 rounded-full transition-colors"
+  : "bg-brand-yellow text-black font-semibold px-6 py-3.5 rounded-full hover:bg-brand-yellow/90 transition-colors shadow-[0_10px_30px_-8px_rgba(250,204,21,0.6)]";
+---
+
+<div class="text-center px-4 py-10">
+  <a href={url} class={`inline-flex items-center justify-center gap-2 ${cls}`}>
+    {text} <i data-lucide="arrow-right" class="w-4 h-4"></i>
+  </a>
+</div>
