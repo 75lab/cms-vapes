@@ -1,12 +1,5 @@
 ---
-import Hero from "./Content/Hero.astro";
-import TextBlock from "./Content/TextBlock.astro";
-import ImageBlock from "./Content/ImageBlock.astro";
-import GridBlock from "./Content/GridBlock.astro";
-import ColumnsBlock from "./Content/ColumnsBlock.astro";
-import CtaBlock from "./Content/CtaBlock.astro";
-import DividerBlock from "./Content/DividerBlock.astro";
-import SliderBlock from "./Content/SliderBlock.astro";
+import BlockList from "./Content/BlockList.astro";
 
 interface Block { type: string; props?: Record<string, any> }
 
@@ -19,20 +12,12 @@ try {
   if (Array.isArray(parsed)) blocks = parsed.filter((b) => b && typeof b.type === "string");
 } catch { /* JSON malformato: render vuoto */ }
 
-const COMPONENTS: Record<string, any> = {
-  hero: Hero, text: TextBlock, image: ImageBlock, grid: GridBlock,
-  columns: ColumnsBlock, cta: CtaBlock, divider: DividerBlock, slider: SliderBlock,
-};
 ---
 
 {blocks.length === 0 ? (
   <p class="max-w-3xl mx-auto px-4 py-10 text-white/40 text-sm">Contenuto non disponibile.</p>
 ) : (
   <div class="space-y-2 pb-16">
-    {blocks.map((b) => {
-      const Comp = COMPONENTS[b.type];
-      if (!Comp) return null; // tipo sconosciuto: ignorato in sicurezza
-      return <Comp {...(b.props ?? {})} />;
-    })}
+    <BlockList blocks={blocks} />
   </div>
 )}

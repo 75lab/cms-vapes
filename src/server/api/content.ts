@@ -26,22 +26,47 @@ const BLOCK_VALIDATORS: Record<string, Validator> = {
   slider: (p) => Array.isArray(p.slides) && p.slides.every((s) => s && typeof s === "object" && isStr((s as Record<string, unknown>).title)) && (p.interval === undefined || Number(p.interval) > 0),
 };
 
+// Contenitori che accettano blocchi annidati nelle voci (lo slider no).
+const NESTABLE_CONTAINERS = new Set(["grid", "columns"]);
+// Livello massimo di annidamento: blocco principale = livello 1, max 3.
+export const MAX_BLOCK_DEPTH = 3;
+
+/** Valida ricorsivamente i blocchi annidati nelle voci di un contenitore. */
+function validateNested(containerType: string, props: Record<string, unknown>, depth: number, errors: string[], path: string): void {
+  if (!NESTABLE_CONTAINERS.has(containerType)) return;
+  const items = (props.items ?? []) as unknown[];
+  items.forEach((item, j) => {
+    if (!item || typeof item !== "object") return;
+    const nested = (item as Record<string, unknown>).blocks;
+    if (nested === undefined) return; // voce legacy: title/body, nessun blocco
+    if (!Array.isArray(nested)) { errors.push(`${path}: items[${j}].blocks deve essere un array`); return; }
+    validateBlockList(nested, depth + 1, `${path} > items[${j}]`, errors);
+  });
+}
+
+/** Valida una lista di blocchi a un dato livello di annidamento (ricorsivo). */
+function validateBlockList(blocks: unknown[], depth: number, path: string, errors: string[]): void {
+  if (depth > MAX_BLOCK_DEPTH) { errors.push(`${path}: superati i ${MAX_BLOCK_DEPTH} livelli di annidamento`); return; }
+  blocks.forEach((b, i) => {
+    const p = `${path} > blocco ${i}`;
+    if (!b || typeof b !== "object" || !isStr((b as Block).type)) { errors.push(`${p}: type mancante`); return; }
+    const type = (b as Block).type;
+    const validator = BLOCK_VALIDATORS[type];
+    if (!validator) { errors.push(`${p}: tipo sconosciuto "${type}"`); return; }
+    const props = ((b as Block).props ?? {}) as Record<string, unknown>;
+    if (typeof props !== "object" || props === null) { errors.push(`${p}: props non valide`); return; }
+    if (!validator(props)) { errors.push(`${p} (${type}): props mancanti o non valide`); return; }
+    validateNested(type, props, depth, errors, p);
+  });
+}
+
 export const BLOCK_TYPES = Object.keys(BLOCK_VALIDATORS);
 
-/** Valida un array di blocchi. Ritorna la lista degli errori (vuota se valido). */
+/** Valida un array di blocchi (annidamento max MAX_BLOCK_DEPTH livelli). Ritorna la lista degli errori (vuota se valido). */
 export function validateBlocks(blocks: unknown): string[] {
   if (!Array.isArray(blocks)) return ["content deve essere un array di blocchi"];
   const errors: string[] = [];
-  blocks.forEach((b, i) => {
-    if (!b || typeof b !== "object" || !isStr((b as Block).type)) {
-      errors.push(`blocco ${i}: type mancante`); return;
-    }
-    const validator = BLOCK_VALIDATORS[(b as Block).type];
-    if (!validator) { errors.push(`blocco ${i}: tipo sconosciuto "${(b as Block).type}"`); return; }
-    const props = ((b as Block).props ?? {}) as Record<string, unknown>;
-    if (typeof props !== "object" || props === null) { errors.push(`blocco ${i}: props non valide`); return; }
-    if (!validator(props)) errors.push(`blocco ${i} (${(b as Block).type}): props mancanti o non valide`);
-  });
+  validateBlockList(blocks, 1, "blocco", errors);
   return errors;
 }
 

@@ -1,6 +1,14 @@
 ---
-const { cols, items } = Astro.props;
-const list = Array.isArray(items) ? items : [];
+import BlockList from "./BlockList.astro";
+
+interface NestedBlock { type: string; props?: Record<string, any> }
+interface ColumnItem {
+  title?: string;
+  body?: string;
+  blocks?: NestedBlock[];
+}
+const { cols, items } = Astro.props as { cols?: number | string; items?: ColumnItem[] };
+const list: ColumnItem[] = Array.isArray(items) ? items : [];
 const colClass = Number(cols) === 3 ? "lg:grid-cols-3 sm:grid-cols-2" : "sm:grid-cols-2";
 ---
 
@@ -8,8 +16,17 @@ const colClass = Number(cols) === 3 ? "lg:grid-cols-3 sm:grid-cols-2" : "sm:grid
   <div class={`grid gap-6 ${colClass}`}>
     {list.map((item) => (
       <div class="rounded-2xl border border-white/10 bg-zinc-900/60 p-5">
-        {item.title && <h3 class="font-semibold text-brand-yellow mb-2">{item.title}</h3>}
-        {item.body && <p class="text-sm text-white/70 whitespace-pre-line">{item.body}</p>}
+        {Array.isArray(item.blocks) && item.blocks.length > 0 ? (
+          // Voce con blocchi annidati: si renderizzano al posto di title/body.
+          <div class="pb-nested space-y-1 [&_.max-w-7xl]:px-0 [&_.max-w-3xl]:px-0 [&_.px-4]:px-0">
+            <BlockList blocks={item.blocks} />
+          </div>
+        ) : (
+          <>
+            {item.title && <h3 class="font-semibold text-brand-yellow mb-2">{item.title}</h3>}
+            {item.body && <p class="text-sm text-white/70 whitespace-pre-line">{item.body}</p>}
+          </>
+        )}
       </div>
     ))}
   </div>

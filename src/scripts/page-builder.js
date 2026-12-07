@@ -15,13 +15,13 @@ const BLOCK_DEFS = [
       { key: "alt", label: "Testo alternativo", kind: "text" },
       { key: "size", label: "Dimensione", kind: "select", options: [["full","Intera larghezza"],["half","Meta"]] } ] },
   { type: "grid",    label: "Griglia card", icon: "\u25A6", fields: [
-      { key: "items", label: "Voci", kind: "repeater", itemLabel: "Voce", fields: [
+      { key: "items", label: "Voci", kind: "repeater", itemLabel: "Voce", nestable: true, fields: [
           { key: "title", label: "Titolo", kind: "text" },
           { key: "description", label: "Descrizione", kind: "textarea" } ] },
       { key: "gridType", label: "Tipo", kind: "select", options: [["card","Card"],["list","Lista"]] } ] },
   { type: "columns", label: "Colonne", icon: "\u25A5", fields: [
       { key: "cols", label: "Numero colonne (2 o 3)", kind: "number" },
-      { key: "items", label: "Voci", kind: "repeater", itemLabel: "Voce", fields: [
+      { key: "items", label: "Voci", kind: "repeater", itemLabel: "Voce", nestable: true, fields: [
           { key: "title", label: "Titolo", kind: "text" },
           { key: "body", label: "Corpo", kind: "textarea" } ] } ] },
   { type: "cta",     label: "Pulsante CTA", icon: "\u{1F518}", fields: [
@@ -42,15 +42,26 @@ const BLOCK_DEFS = [
       { key: "interval", label: "Autoplay (ms)", kind: "number" } ] },
 ];
 
+// Annidamento: max 3 livelli (blocco principale = livello 1). Lo slider non si annida.
+const MAX_NEST = 3;
+
+function defaultPropsFor(type) {
+  const def = BLOCK_DEFS.find(d => d.type === type);
+  const props = {};
+  (def?.fields ?? []).forEach(f => { if (f.kind === "repeater") props[f.key] = []; else if (f.required) props[f.key] = ""; });
+  return props;
+}
+
 function previewHtml(block) {
   const p = block.props ?? {};
   const esc = (s) => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  const nestedBadge = (i) => Array.isArray(i?.blocks) && i.blocks.length ? ` <span class="pb-nested-badge">\u2295 ${i.blocks.length} blocchi annidati</span>` : "";
   switch (block.type) {
     case "hero": return `<div class="pb-hero"><h1>${esc(p.title)}</h1>${p.subtitle ? `<p>${esc(p.subtitle)}</p>` : ""}${p.ctaText ? `<span class="pb-cta">${esc(p.ctaText)}</span>` : ""}</div>`;
     case "text": return `<div class="pb-text">${p.heading ? `<h2>${esc(p.heading)}</h2>` : ""}<p>${esc(p.body)}</p></div>`;
     case "image": return `<img src="${esc(p.src)}" alt="${esc(p.alt ?? "")}" style="max-width:${p.size === "half" ? "50%" : "100%"};border-radius:12px;" />`;
-    case "grid": { const items = Array.isArray(p.items) ? p.items : []; return `<ul class="pb-grid">${items.map(i => `<li><strong>${esc(i.title)}</strong><br>${esc(i.description ?? "")}</li>`).join("")}</ul>`; }
-    case "columns": { const items = Array.isArray(p.items) ? p.items : []; return `<div class="pb-cols" style="grid-template-columns:repeat(${Number(p.cols)||2},1fr)">${items.map(i => `<div><strong>${esc(i.title ?? "")}</strong><p>${esc(i.body ?? "")}</p></div>`).join("")}</div>`; }
+    case "grid": { const items = Array.isArray(p.items) ? p.items : []; return `<ul class="pb-grid">${items.map(i => `<li><strong>${esc(i.title)}</strong><br>${esc(i.description ?? "")}${nestedBadge(i)}</li>`).join("")}</ul>`; }
+    case "columns": { const items = Array.isArray(p.items) ? p.items : []; return `<div class="pb-cols" style="grid-template-columns:repeat(${Number(p.cols)||2},1fr)">${items.map(i => `<div><strong>${esc(i.title ?? "")}</strong><p>${esc(i.body ?? "")}${nestedBadge(i)}</p></div>`).join("")}</div>`; }
     case "cta": return `<span class="pb-cta ${p.variant === "secondary" ? "pb-cta-secondary" : ""}">${esc(p.text)}</span>`;
     case "divider": return `<hr style="border:0;border-top:1px solid rgba(255,255,255,.15);margin:16px 0;" />`;
     case "slider": {
@@ -110,10 +121,7 @@ export function initPageBuilder(opts) {
   }
 
   function addBlock(type) {
-    const def = BLOCK_DEFS.find(d => d.type === type);
-    const props = {};
-    (def?.fields ?? []).forEach(f => { if (f.kind === "repeater") props[f.key] = []; else if (f.required) props[f.key] = ""; });
-    blocks.push({ type, props });
+    blocks.push({ type, props: defaultPropsFor(type) });
     render(); persist();
   }
 
@@ -128,7 +136,7 @@ export function initPageBuilder(opts) {
     return `<label>${f.label}${extra}<input type="${f.kind === "number" ? "number" : "text"}" name="${escAttr(name)}" value="${escAttr(val)}" /></label>`;
   }
 
-  function repeaterHtml(f, list) {
+  function repeaterHtml(f, list, canNest) {
     const items = Array.isArray(list) ? list : [];
     const rows = items.map((item, i) => `
       <div class="pb-rep-item" data-idx="${i}">
@@ -139,6 +147,7 @@ export function initPageBuilder(opts) {
           <button type="button" class="pb-rep-btn pb-rep-del" data-act="del" title="Rimuovi">\u2715</button>
         </div>
         ${f.fields.map(sub => fieldHtml(sub, item?.[sub.key], `rep_${escAttr(f.key)}_${i}`)).join("")}
+        ${f.nestable ? nestedSectionHtml(item?.blocks, `rep_${escAttr(f.key)}_${i}`, canNest) : ""}
       </div>`).join("");
     return `<div class="pb-rep" data-rep-key="${escAttr(f.key)}">
       <span class="pb-rep-label">${f.label}</span>
@@ -147,9 +156,112 @@ export function initPageBuilder(opts) {
     </div>`;
   }
 
+  // Sezione "Blocchi annidati" dentro una voce del repeater: i dati vivono in un hidden input JSON.
+  function nestedSectionHtml(blocks, inputName, canNest) {
+    const arr = Array.isArray(blocks) ? blocks : [];
+    return `<div class="pb-nested">
+      <span class="pb-rep-label">Blocchi annidati</span>
+      <input type="hidden" name="${escAttr(inputName)}.blocks" value="${escAttr(JSON.stringify(arr))}" />
+      <div class="pb-nested-list"></div>
+      ${canNest ? '<button type="button" class="pb-btn-add-block">+ Blocco</button>' : ""}
+    </div>`;
+  }
+
+  // Rende i chip dei blocchi annidati leggendo gli hidden input correnti.
+  function renderNestedChips(overlay, f) {
+    overlay.querySelectorAll(`[data-rep-key="${CSS.escape(f.key)}"] .pb-nested`).forEach(sec => {
+      const inp = sec.querySelector('input[type="hidden"]');
+      let arr = [];
+      try { arr = JSON.parse(inp?.value || "[]"); } catch {}
+      if (!Array.isArray(arr)) arr = [];
+      const listEl = sec.querySelector(".pb-nested-list");
+      if (!listEl) return;
+      listEl.innerHTML = "";
+      if (!arr.length) listEl.innerHTML = '<p class="pb-rep-empty">Nessun blocco annidato.</p>';
+      arr.forEach((b, bi) => {
+        const def = BLOCK_DEFS.find(d => d.type === b?.type);
+        const chip = document.createElement("span");
+        chip.className = "pb-chip";
+        chip.innerHTML = `<span>${def ? def.icon + " " + escAttr(def.label) : escAttr(String(b?.type ?? "?"))}</span>`;
+        const editBtn = document.createElement("button");
+        editBtn.type = "button"; editBtn.className = "pb-rep-btn pb-chip-edit"; editBtn.title = "Modifica"; editBtn.textContent = "\u270E";
+        editBtn.onclick = () => {
+          // Il blocco annidato è un livello sotto il form corrente (max MAX_NEST).
+          const depth = Number(overlay.dataset.depth || 1) + 1;
+          openBlockForm(b, depth, () => { inp.value = JSON.stringify(arr); renderNestedChips(overlay, f); });
+        };
+        const delBtn = document.createElement("button");
+        delBtn.type = "button"; delBtn.className = "pb-rep-btn pb-rep-del"; delBtn.title = "Rimuovi"; delBtn.textContent = "\u2715";
+        delBtn.onclick = () => { arr.splice(bi, 1); inp.value = JSON.stringify(arr); renderNestedChips(overlay, f); };
+        chip.append(editBtn, delBtn);
+        listEl.appendChild(chip);
+      });
+    });
+  }
+
+  // Palette ridotta per i blocchi annidati (lo slider è escluso).
+  function openNestedPalette(onPick) {
+    const overlay = document.createElement("div");
+    overlay.className = "pb-overlay";
+    const types = BLOCK_DEFS.filter(d => d.type !== "slider");
+    overlay.innerHTML = `<div class="pb-panel">
+      <h3>Aggiungi blocco annidato</h3>
+      <div class="pb-nested-pal">${types.map(d => `<button type="button" data-type="${escAttr(d.type)}">${d.icon} ${escAttr(d.label)}</button>`).join("")}</div>
+      <div class="pb-actions"><button type="button" class="pb-cancel">Annulla</button></div>
+    </div>`;
+    document.body.appendChild(overlay);
+    overlay.querySelectorAll("[data-type]").forEach(btn => {
+      btn.onclick = () => { onPick(btn.dataset.type); overlay.remove(); };
+    });
+    overlay.querySelector(".pb-cancel").onclick = () => overlay.remove();
+  }
+
+  // Raccoglie gli item di un repeater dal DOM, inclusi i blocchi annidati.
+  function collectRepeater(overlay, f) {
+    const wrap = overlay.querySelector(`[data-rep-key="${CSS.escape(f.key)}"]`);
+    const list = [];
+    if (!wrap) return list;
+    wrap.querySelectorAll(".pb-rep-item").forEach(row => {
+      const obj = {};
+      f.fields.forEach(sub => {
+        const inp = row.querySelector(`[name="rep_${f.key}_${row.dataset.idx}.${sub.key}"]`);
+        if (inp) obj[sub.key] = inp.value;
+      });
+      if (f.nestable) {
+        const binp = row.querySelector(`[name="rep_${f.key}_${row.dataset.idx}.blocks"]`);
+        if (binp) { try { const arr = JSON.parse(binp.value || "[]"); if (Array.isArray(arr) && arr.length) obj.blocks = arr; } catch {} }
+      }
+      list.push(obj);
+    });
+    return list;
+  }
+
   function bindRepeater(overlay, f) {
     const wrap = overlay.querySelector(`[data-rep-key="${CSS.escape(f.key)}"]`);
     if (!wrap) return;
+    // Il livello di annidamento è sull'overlay: canNest vale finché non superiamo MAX_NEST.
+    const canNest = Number(overlay.dataset.depth || 1) < MAX_NEST;
+    // Blocchi annidati nelle voci (solo repeater "nestable": colonne/griglia).
+    if (f.nestable) {
+      renderNestedChips(overlay, f);
+      wrap.querySelectorAll(".pb-btn-add-block").forEach(btn => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const sec = btn.closest(".pb-nested");
+          const inp = sec.querySelector('input[type="hidden"]');
+          openNestedPalette((type) => {
+            let arr = [];
+            try { arr = JSON.parse(inp.value || "[]"); } catch {}
+            if (!Array.isArray(arr)) arr = [];
+            const newBlock = { type, props: defaultPropsFor(type) };
+            // Aggiunge subito il blocco all'array e aggiorna la UI.
+            arr.push(newBlock);
+            inp.value = JSON.stringify(arr);
+            renderNestedChips(overlay, f);
+          });
+        };
+      });
+    }
     // Upload immagine: ogni bottone Carica punta al proprio input via data-target.
     wrap.querySelectorAll(".pb-upload").forEach(btn => {
       btn.onclick = () => {
@@ -176,20 +288,13 @@ export function initPageBuilder(opts) {
       addItem(item);
     });
     function collect() {
-      return Array.from(wrap.querySelectorAll(".pb-rep-item")).map(row => {
-        const obj = {};
-        f.fields.forEach(sub => {
-          const inp = row.querySelector(`[name="rep_${f.key}_${row.dataset.idx}.${sub.key}"]`);
-          if (inp) obj[sub.key] = inp.value;
-        });
-        return obj;
-      });
+      return collectRepeater(overlay, f);
     }
     function addItem(item) {
       // Riumonta la lista con l'elemento aggiunto in coda.
       const list = collect();
       list.push(item);
-      wrap.outerHTML = repeaterHtml(f, list);
+      wrap.outerHTML = repeaterHtml(f, list, canNest);
       bindRepeater(overlay, f);
     }
     wrap.addEventListener("click", (e) => {
@@ -202,30 +307,22 @@ export function initPageBuilder(opts) {
       else if (btn.dataset.act === "up" && i > 0) [list[i-1], list[i]] = [list[i], list[i-1]];
       else if (btn.dataset.act === "down" && i < list.length - 1) [list[i+1], list[i]] = [list[i], list[i+1]];
       else return;
-      wrap.outerHTML = repeaterHtml(f, list);
+      wrap.outerHTML = repeaterHtml(f, list, canNest);
       bindRepeater(overlay, f);
     });
   }
 
-  function openPropsEditor(block, idx) {
-    const def = BLOCK_DEFS.find(d => d.type === block.type);
-    if (!def) return;
-    const hasRep = (def.fields ?? []).some(f => f.kind === "repeater");
-    const overlay = document.createElement("div");
-    overlay.className = "pb-overlay";
-    overlay.innerHTML = `<div class="pb-panel${hasRep ? " pb-panel-wide" : ""}">
-      <h3>Modifica: ${def.label}</h3>
-      <form id="pbPropsForm">${def.fields.map(f => {
-        const v = block.props?.[f.key];
-        if (f.kind === "repeater") return repeaterHtml(f, v);
-        const val = v ?? "";
-        return fieldHtml(f, val, "");
-      }).join("")}
-      <div class="pb-actions"><button type="submit">Salva</button><button type="button" class="pb-cancel">Annulla</button></div></form>
-    </div>`;
-    document.body.appendChild(overlay);
+  // HTML dei campi di un blocco; canNest dipende dal livello (max MAX_NEST).
+  function formFieldsHtml(def, props, depth) {
+    return def.fields.map(f => {
+      const v = props?.[f.key];
+      if (f.kind === "repeater") return repeaterHtml(f, v, depth < MAX_NEST);
+      return fieldHtml(f, v ?? "", "");
+    }).join("");
+  }
 
-    // Upload per i campi semplici con upload:true (es. Immagine.src).
+  // Upload per i campi semplici con upload:true (es. Immagine.src).
+  function bindFormUploads(overlay) {
     overlay.querySelectorAll(".pb-upload").forEach(btn => {
       if (btn.closest("[data-rep-key]")) return; // gestito dal repeater
       btn.onclick = () => {
@@ -245,8 +342,25 @@ export function initPageBuilder(opts) {
         picker.click();
       };
     });
+  }
 
-    // Bind dei repeater.
+  // Form di modifica di un blocco a qualsiasi livello di annidamento.
+  function openBlockForm(block, depth, onDone) {
+    const def = BLOCK_DEFS.find(d => d.type === block?.type);
+    if (!def) return;
+    if (!block.props) block.props = {};
+    const hasRep = (def.fields ?? []).some(f => f.kind === "repeater");
+    const overlay = document.createElement("div");
+    overlay.className = "pb-overlay";
+    overlay.dataset.depth = String(depth);
+    overlay.innerHTML = `<div class="pb-panel${hasRep ? " pb-panel-wide" : ""}">
+      <h3>Modifica: ${def.label}</h3>
+      <form id="pbPropsForm">${formFieldsHtml(def, block.props, depth)}
+      <div class="pb-actions"><button type="submit">Salva</button><button type="button" class="pb-cancel">Annulla</button></div></form>
+    </div>`;
+    document.body.appendChild(overlay);
+
+    bindFormUploads(overlay);
     (def.fields ?? []).forEach(f => { if (f.kind === "repeater") bindRepeater(overlay, f); });
 
     overlay.querySelector(".pb-cancel").onclick = () => overlay.remove();
@@ -255,26 +369,20 @@ export function initPageBuilder(opts) {
       const fd = new FormData(e.target);
       def.fields.forEach(f => {
         if (f.kind === "repeater") {
-          // collect() è dentro bindRepeater: qui rileggiamo gli item dal DOM.
-          const wrap = overlay.querySelector(`[data-rep-key="${CSS.escape(f.key)}"]`);
-          const list = [];
-          if (wrap) wrap.querySelectorAll(".pb-rep-item").forEach(row => {
-            const obj = {};
-            f.fields.forEach(sub => {
-              const inp = row.querySelector(`[name="rep_${f.key}_${row.dataset.idx}.${sub.key}"]`);
-              if (inp) obj[sub.key] = inp.value;
-            });
-            list.push(obj);
-          });
-          block.props[f.key] = list;
+          block.props[f.key] = collectRepeater(overlay, f);
         } else {
           let v = fd.get(f.key);
           if (f.kind === "number") v = Number(v) || 0;
           block.props[f.key] = v;
         }
       });
-      overlay.remove(); render(); persist();
+      overlay.remove();
+      onDone?.();
     };
+  }
+
+  function openPropsEditor(block, idx) {
+    openBlockForm(block, 1, () => { render(); persist(); });
   }
 
   const palette = root.querySelector(".pb-palette");

@@ -1,0 +1,26 @@
+---
+// BlockList — render ricorsivo di una lista di blocchi del page builder.
+// Usato dal renderer principale e dentro le voci di colonne/griglia (annidamento).
+import Hero from "./Hero.astro";
+import TextBlock from "./TextBlock.astro";
+import ImageBlock from "./ImageBlock.astro";
+import GridBlock from "./GridBlock.astro";
+import ColumnsBlock from "./ColumnsBlock.astro";
+import CtaBlock from "./CtaBlock.astro";
+import DividerBlock from "./DividerBlock.astro";
+import SliderBlock from "./SliderBlock.astro";
+
+interface Block { type: string; props?: Record<string, any> }
+const { blocks } = Astro.props as { blocks: Block[] };
+
+const COMPONENTS: Record<string, any> = {
+  hero: Hero, text: TextBlock, image: ImageBlock, grid: GridBlock,
+  columns: ColumnsBlock, cta: CtaBlock, divider: DividerBlock, slider: SliderBlock,
+};
+---
+
+{blocks.map((b) => {
+  const Comp = COMPONENTS[b.type];
+  if (!Comp) return null; // tipo sconosciuto: ignorato in sicurezza
+  return <Comp {...(b.props ?? {})} />;
+})}
