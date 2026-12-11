@@ -79,9 +79,6 @@ export async function fetchProducts(ecigId: number): Promise<{ count: number; cr
   const articoli = articles as EcigArticle[];
   let created = 0, updated = 0;
 
-  // Pre-carica gli store (solo quelli con ecigId > 0, valore 0 = nessun negozio ECIG360)
-  const stores = await prisma.store.findMany({ where: { ecigId: { gt: 0 } }, select: { id: true, ecigId: true } });
-
   // BATCH LOOKUP: 1 query per tutti gli articoli invece di N findUnique().
   const refs = (articoli as any[]).map((a: EcigArticle) => String(a.reference ?? "").trim()).filter(Boolean);
   const existingMap = new Map<string, { id: number; categoryId?: number | null; brandId?: number | null }>();
@@ -94,7 +91,7 @@ export async function fetchProducts(ecigId: number): Promise<{ count: number; cr
   const productCreates: Array<{ ecigReference: string; name: string; price: number; categoryId: number; brandId?: number | null; supplierId?: number | null; ean?: string | null; ecigImageUrl?: string }> = [];
   const productUpdates: Array<{ id: number; name: string; price: number; categoryId?: number | null; brandId?: number | null; supplierId?: number | null; ean?: string | null; ecigImageUrl?: string }> = [];
   const invCreates: Array<{ refIndex: number; ecigId: number; stock: number }> = [];  // refIndex → crea new product inventory
-  const invUpdates: Array<{ productId: number; ecigId: number; stock: number }> = [];  // existing → update inventory
+  const invUpdates: Array<{ productId: string; ecigId: number; stock: number }> = [];  // existing → update inventory (productId = ecigReference)
   const debugArticles: Array<{ ref: string; name?: string; ean?: string | null; ecigImageUrl?: string; stock: number }> = [];
 
   for (let i = 0; i < articoli.length; i++) {
@@ -118,20 +115,16 @@ export async function fetchProducts(ecigId: number): Promise<{ count: number; cr
       productUpdates.push({ id: existing.id, name: a.name ?? "", price, categoryId: catId, brandId, supplierId, ean, ecigImageUrl });
       updated++;
 
-      // Esistente: update estoque su tutti gli store.
-      for (const s of stores) {
-        invUpdates.push({ productId: existing.ecigReference!, ecigId: (s.ecigId ?? 0), stock });
-      }
+      // Esistente: aggiorna la giacenza SOLO dello store di questo catalogo (anche se 0).
+      invUpdates.push({ productId: ref, ecigId, stock });
 
     } else {
       // Nuovo: salva il refIndex per mappare l'ID dopo la batch create.
       productCreates.push({ ecigReference: ref, name: a.name ?? "", price, categoryId: catId, brandId, supplierId, ean, ecigImageUrl });
       created++;
 
-      // Raccogliamo le operazioni estoque per i nuovi (placeholder refIndex).
-      for (const s of stores) {
-        invCreates.push({ refIndex: productCreates.length - 1, ecigId: (s.ecigId ?? 0), stock });
-      }
+      // Giacenza del nuovo prodotto: solo per lo store di questo catalogo (anche se 0).
+      invCreates.push({ refIndex: productCreates.length - 1, ecigId, stock });
     }
   }
 
@@ -213,22 +206,22 @@ export async function fetchStock(ecigId: number): Promise<{ count: number }> {
   const articoli = articles as EcigArticle[];
   let count = 0;
 
-  const stores = await prisma.store.findMany({ where: { ecigId: { gt: 0 } }, select: { id: true, ecigId: true } });
-
   for (const a of articoli) {
     const ref = String(a.reference ?? "").trim();
     if (!ref) continue;
 
     const stock = parseStock(a.giacenza);
-    const product = await prisma.product.findFirst({ where: { ecigReference: ref } });
-    if (!product) continue;
 
-    for (const s of stores) {
-      const eId = s.ecigId ?? 0;
-      const inv = await prisma.storeInventory.findFirst({ where: { productId: product.ecigReference!, ecigId: eId } });
-      if (inv) await prisma.storeInventory.update({ where: { productId_ecigId: { productId: product.ecigReference!, ecigId: eId } }, data: { stock } });
-      else await prisma.storeInventory.create({ data: { productId: product.ecigReference!, ecigId: eId, stock } });
+    // Se il prodotto non esiste ancora, lo crea (nome dalla risposta o fallback alla reference).
+    let product = await prisma.product.findFirst({ where: { ecigReference: ref } });
+    if (!product) {
+      product = await prisma.product.create({ data: { ecigReference: ref, name: String((a as any).name ?? ref), price: 0 } });
     }
+
+    // Upsert SEMPRE (anche se la giacenza è 0), solo per lo store di questa chiamata.
+    const inv = await prisma.storeInventory.findFirst({ where: { productId: product.ecigReference!, ecigId } });
+    if (inv) await prisma.storeInventory.update({ where: { productId_ecigId: { productId: product.ecigReference!, ecigId } }, data: { stock } });
+    else await prisma.storeInventory.create({ data: { productId: product.ecigReference!, ecigId, stock } });
     count++;
   }
 
