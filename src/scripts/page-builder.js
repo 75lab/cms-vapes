@@ -107,6 +107,7 @@ export function initPageBuilder(opts) {
           <span class="pb-label">${def ? def.icon + " " + def.label : b.type}</span>
           <button type="button" data-act="up" title="Sposta giu">\u2191</button>
           <button type="button" data-act="down" title="Sposta giu">\u2193</button>
+          <button type="button" data-act="preview" title="Anteprima pagina completa">\u{1F441}</button>
           <button type="button" data-act="edit" title="Modifica">\u2699</button>
           <button type="button" data-act="del" title="Elimina">\u2715</button>
         </div>
@@ -114,6 +115,7 @@ export function initPageBuilder(opts) {
       card.querySelector('[data-act="up"]').onclick = () => { if (idx > 0) { [blocks[idx-1], blocks[idx]] = [blocks[idx], blocks[idx-1]]; render(); persist(); } };
       card.querySelector('[data-act="down"]').onclick = () => { if (idx < blocks.length - 1) { [blocks[idx+1], blocks[idx]] = [blocks[idx], blocks[idx+1]]; render(); persist(); } };
       card.querySelector('[data-act="del"]').onclick = () => { blocks.splice(idx, 1); render(); persist(); };
+      card.querySelector('[data-act="preview"]').onclick = () => openLivePreview();
       card.querySelector('[data-act="edit"]').onclick = () => openPropsEditor(b, idx);
       canvas.appendChild(card);
     });
@@ -180,9 +182,25 @@ export function initPageBuilder(opts) {
       if (!arr.length) listEl.innerHTML = '<p class="pb-rep-empty">Nessun blocco annidato.</p>';
       arr.forEach((b, bi) => {
         const def = BLOCK_DEFS.find(d => d.type === b?.type);
-        const chip = document.createElement("span");
+        const chip = document.createElement("div");
         chip.className = "pb-chip";
         chip.innerHTML = `<span>${def ? def.icon + " " + escAttr(def.label) : escAttr(String(b?.type ?? "?"))}</span>`;
+        
+        // Pulsanti per spostare su/giù
+        const upBtn = document.createElement("button");
+        upBtn.type = "button"; upBtn.className = "pb-rep-btn"; upBtn.title = "Sposta su"; upBtn.textContent = "\u2191";
+        upBtn.disabled = bi === 0;
+        upBtn.onclick = () => {
+          if (bi > 0) { [arr[bi-1], arr[bi]] = [arr[bi], arr[bi-1]]; inp.value = JSON.stringify(arr); renderNestedChips(overlay, f); }
+        };
+        
+        const downBtn = document.createElement("button");
+        downBtn.type = "button"; downBtn.className = "pb-rep-btn"; downBtn.title = "Sposta giu"; downBtn.textContent = "\u2193";
+        downBtn.disabled = bi === arr.length - 1;
+        downBtn.onclick = () => {
+          if (bi < arr.length - 1) { [arr[bi+1], arr[bi]] = [arr[bi], arr[bi+1]]; inp.value = JSON.stringify(arr); renderNestedChips(overlay, f); }
+        };
+        
         const editBtn = document.createElement("button");
         editBtn.type = "button"; editBtn.className = "pb-rep-btn pb-chip-edit"; editBtn.title = "Modifica"; editBtn.textContent = "\u270E";
         editBtn.onclick = () => {
@@ -190,10 +208,12 @@ export function initPageBuilder(opts) {
           const depth = Number(overlay.dataset.depth || 1) + 1;
           openBlockForm(b, depth, () => { inp.value = JSON.stringify(arr); renderNestedChips(overlay, f); });
         };
+        
         const delBtn = document.createElement("button");
         delBtn.type = "button"; delBtn.className = "pb-rep-btn pb-rep-del"; delBtn.title = "Rimuovi"; delBtn.textContent = "\u2715";
         delBtn.onclick = () => { arr.splice(bi, 1); inp.value = JSON.stringify(arr); renderNestedChips(overlay, f); };
-        chip.append(editBtn, delBtn);
+        
+        chip.append(upBtn, downBtn, editBtn, delBtn);
         listEl.appendChild(chip);
       });
     });
@@ -385,6 +405,23 @@ export function initPageBuilder(opts) {
     openBlockForm(block, 1, () => { render(); persist(); });
   }
 
+  // Apre un iframe con l'anteprima della pagina completa renderizzata dagli stessi componenti Astro del frontend.
+  function openLivePreview() {
+    const json = JSON.stringify(blocks);
+    const b64 = btoa(unescape(encodeURIComponent(json)))
+      .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    const overlay = document.createElement("div");
+    overlay.className = "pb-overlay";
+    overlay.innerHTML = `<div class="pb-panel pb-panel-wide">
+      <h3>Anteprima pagina completa</h3>
+      <iframe id="pbPreviewFrame" style="width:100%;height:70vh;border:none;border-radius:8px;background:#fff;"></iframe>
+      <div class="pb-actions"><button type="button" class="pb-cancel">Chiudi</button></div>
+    </div>`;
+    document.body.appendChild(overlay);
+    overlay.querySelector("#pbPreviewFrame").src = `/preview?c=${b64}`;
+    overlay.querySelector(".pb-cancel").onclick = () => overlay.remove();
+  }
+
   const palette = root.querySelector(".pb-palette");
   if (palette) {
     BLOCK_DEFS.forEach(d => {
@@ -394,6 +431,11 @@ export function initPageBuilder(opts) {
       btn.onclick = () => addBlock(d.type);
       palette.appendChild(btn);
     });
+    const prevBtn = document.createElement("button");
+    prevBtn.type = "button"; prevBtn.className = "pb-pal-btn pb-preview-all";
+    prevBtn.innerHTML = `\u{1F441}<span>Anteprima pagina</span>`;
+    prevBtn.onclick = () => openLivePreview();
+    palette.appendChild(prevBtn);
   }
 
   render(); persist();

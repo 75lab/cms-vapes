@@ -1,0 +1,18 @@
+---
+import Frontend from "../../layouts/Frontend.astro";
+import ContentRenderer from "../../components/ContentRenderer.astro";
+
+// Anteprima live del page builder: i blocchi viaggiano in ?c= (JSON base64url).
+const raw = Astro.url.searchParams.get("c") ?? "";
+let blocks: any[] = [];
+try {
+  const b64 = raw.replace(/-/g, "+").replace(/_/g, "/");
+  const json = decodeURIComponent(escape(atob(b64)));
+  const parsed = JSON.parse(json);
+  if (Array.isArray(parsed)) blocks = parsed;
+} catch {}
+---
+
+<Frontend title="Anteprima pagina" auth={undefined}>
+  <ContentRenderer content={blocks} />
+</Frontend>

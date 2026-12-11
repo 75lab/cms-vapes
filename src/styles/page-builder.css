@@ -54,9 +54,9 @@
 
 /* Blocchi annidati dentro le voci di colonne/griglia */
 .pb-nested { margin-top: 8px; border-top: 1px dashed rgba(255,255,255,.1); padding-top: 8px; }
-.pb-nested-list { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
-.pb-chip { display: inline-flex; align-items: center; gap: 2px; border-radius: 999px; border: 1px solid rgba(250,204,21,.3); background: rgba(250,204,21,.08); color: #FACC15; font-size: .68rem; font-weight: 600; padding: 3px 4px 3px 10px; }
-.pb-chip > span { margin-right: 2px; }
+.pb-nested-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 6px; }
+.pb-chip { display: flex; align-items: center; gap: 4px; border-radius: 8px; border: 1px solid rgba(250,204,21,.3); background: rgba(250,204,21,.08); color: #FACC15; font-size: .72rem; font-weight: 600; padding: 6px 8px; }
+.pb-chip > span { flex: 1; margin-right: 4px; }
 .pb-nested-pal { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
 .pb-nested-pal button { border-radius: 8px; border: 1px solid rgba(255,255,255,.12); background: #101012; color: #e4e4e7; font-size: .72rem; padding: 8px; cursor: pointer; text-align: left; }
 .pb-nested-pal button:hover { border-color: rgba(250,204,21,.5); color: #FACC15; }

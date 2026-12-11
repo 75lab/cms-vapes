@@ -1,0 +1,63 @@
+---
+// Endpoint per generare l'anteprima HTML dei blocchi del page builder.
+// Usa gli stessi componenti Astro del frontend per un rendering identico.
+
+interface Block { type: string; props?: Record<string, any> }
+
+let blocks: Block[] = [];
+if (Astro.request.method === "POST") {
+  try {
+    const body = await Astro.request.json();
+    blocks = Array.isArray(body) ? body : [];
+  } catch {
+    blocks = [];
+  }
+}
+
+import BlockList from "../../components/Content/BlockList.astro";
+---
+
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Anteprima</title>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap');
+    
+    :root {
+      --color-brand-yellow: #FACC15;
+      --color-brand-gold: #EAB308;
+      --color-brand-dark: #0A0A0A;
+      --color-brand-black: #050505;
+      --font-display: "Bebas Neue", sans-serif;
+    }
+    
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    
+    html, body {
+      font-family: 'Inter', sans-serif;
+      background: var(--color-brand-black);
+      color: white;
+      min-height: 100vh;
+    }
+    
+    .font-display { font-family: var(--font-display); letter-spacing: 0.02em; }
+  </style>
+</head>
+<body>
+  <div class="max-w-7xl mx-auto px-4 py-8">
+    <BlockList blocks={blocks} />
+  </div>
+  
+  <script is:inline>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (typeof lucide !== 'undefined') {
+        lucide.createIcons();
+      }
+    });
+  </script>
+</body>
+</html>

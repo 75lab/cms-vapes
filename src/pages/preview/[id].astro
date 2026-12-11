@@ -1,0 +1,17 @@
+---
+import Frontend from "../../layouts/Frontend.astro";
+import ContentRenderer from "../../components/ContentRenderer.astro";
+import { prisma } from "../../server/db.ts";
+
+const id = Astro.params.id;
+const entry = await prisma.content.findUnique({ where: { id: Number(id) } });
+
+if (!entry) return Astro.rewrite("/404");
+---
+
+<Frontend title={`Anteprima: ${entry.title}`} auth={undefined}>
+  <header class="max-w-7xl mx-auto px-4 pt-12 pb-2">
+    <h1 class="font-display text-5xl sm:text-6xl">{entry.title}</h1>
+  </header>
+  <ContentRenderer content={entry.content} />
+</Frontend>
