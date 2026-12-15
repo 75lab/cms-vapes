@@ -13,8 +13,10 @@ if (!entry) return Astro.rewrite("/404");
 ---
 
 <Frontend title={`${entry.title} | 1.9.VAPES`} auth={auth}>
-  <header class="max-w-7xl mx-auto px-4 pt-12 pb-2">
-    <h1 class="font-display text-5xl sm:text-6xl">{entry.title}</h1>
-  </header>
+  {entry.showTitle ? (
+    <header class="max-w-7xl mx-auto px-4 pt-12 pb-2">
+      <h1 class="font-display text-5xl sm:text-6xl">{entry.title}</h1>
+    </header>
+  ) : null}
   <ContentRenderer content={entry.content} />
 </Frontend>

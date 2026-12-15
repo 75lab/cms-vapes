@@ -7,7 +7,7 @@ import { prisma } from "../server/db.ts";
 
 // Pagina iniziale del sito (flag "isHomepage" nell'admin): il suo contenuto
 // viene servito direttamente su "/" — la URL resta quella del dominio.
-const homePage = await prisma.content.findFirst({ where: { type: "PAGE", published: true, isHomepage: true }, select: { title: true, content: true } });
+const homePage = await prisma.content.findFirst({ where: { type: "PAGE", published: true, isHomepage: true }, select: { title: true, content: true, showTitle: true } });
 const useHomePage = !!homePage;
 
 const { request } = Astro;
@@ -17,9 +17,11 @@ const featured = await listProducts({ page: 1, limit: 8 });
 
 {useHomePage ? (
   <Frontend title={`${homePage!.title} | 1.9.VAPES`} auth={auth}>
-    <header class="max-w-7xl mx-auto px-4 pt-12 pb-2">
-      <h1 class="font-display text-5xl sm:text-6xl">{homePage!.title}</h1>
-    </header>
+    {homePage!.showTitle ? (
+      <header class="max-w-7xl mx-auto px-4 pt-12 pb-2">
+        <h1 class="font-display text-5xl sm:text-6xl">{homePage!.title}</h1>
+      </header>
+    ) : null}
     <ContentRenderer content={homePage!.content} />
   </Frontend>
 ) : (

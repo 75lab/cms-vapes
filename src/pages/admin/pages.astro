@@ -25,6 +25,7 @@ if (request.method === "POST") {
   if (contentRaw) { try { contentVal = JSON.parse(contentRaw); } catch {} }
   const isHomepage = fd.get("isHomepage") === "1";
   const inMenu = fd.get("inMenu") === "1";
+  const showTitle = fd.get("showTitle") === "1";
 
   if (deleteId) {
     try { await prisma.content.delete({ where: { id: Number(deleteId) } }); } catch {}
@@ -42,14 +43,14 @@ if (request.method === "POST") {
     if (isHomepage) {
       await prisma.content.updateMany({ where: { isHomepage: true, id: { not: Number(editId) } }, data: { isHomepage: false } });
     }
-    await prisma.content.update({ where: { id: Number(editId) }, data: { title, slug, body: bodyVal, content: (contentVal ?? undefined) as any, isHomepage, inMenu } });
+    await prisma.content.update({ where: { id: Number(editId) }, data: { title, slug, body: bodyVal, content: (contentVal ?? undefined) as any, isHomepage, inMenu, showTitle } });
   } else {
     const conflict = await prisma.content.findFirst({ where: { slug, type: "PAGE" } });
     if (conflict) return new Response(JSON.stringify({ error: "Slug già in uso" }), { status: 400 });
     if (isHomepage) {
       await prisma.content.updateMany({ where: { isHomepage: true }, data: { isHomepage: false } });
     }
-    await prisma.content.create({ data: { authorId: auth.sub, type: "PAGE", title, slug, body: bodyVal, content: (contentVal ?? undefined) as any, published: true, isHomepage, inMenu } });
+    await prisma.content.create({ data: { authorId: auth.sub, type: "PAGE", title, slug, body: bodyVal, content: (contentVal ?? undefined) as any, published: true, isHomepage, inMenu, showTitle } });
   }
 
   return new Response(null, { status: 303, headers: { Location: "/admin/pages" } });
@@ -58,10 +59,10 @@ if (request.method === "POST") {
 const pages = await prisma.content.findMany({
   where: { type: "PAGE" },
   orderBy: { createdAt: "desc" },
-  select: { id: true, title: true, slug: true, body: true, content: true, createdAt: true, isHomepage: true, inMenu: true },
+  select: { id: true, title: true, slug: true, body: true, content: true, createdAt: true, isHomepage: true, inMenu: true, showTitle: true },
 });
 
-const pagesJson = JSON.stringify(pages.map(p => ({ id: p.id, title: p.title, slug: p.slug, body: p.body ?? "", content: p.content ?? null, createdAt: p.createdAt.toISOString(), isHomepage: p.isHomepage, inMenu: p.inMenu }))).replace('</', '<\\/');
+const pagesJson = JSON.stringify(pages.map(p => ({ id: p.id, title: p.title, slug: p.slug, body: p.body ?? "", content: p.content ?? null, createdAt: p.createdAt.toISOString(), isHomepage: p.isHomepage, inMenu: p.inMenu, showTitle: p.showTitle }))).replace('</', '<\\/');
 ---
 
 <Layout title="Pagine" auth={auth} />
@@ -100,6 +101,10 @@ const pagesJson = JSON.stringify(pages.map(p => ({ id: p.id, title: p.title, slu
           <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 select-none dark:text-slate-300">
             <input type="checkbox" name="inMenu" id="fieldInMenu" value="1" class="h-3.5 w-3.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500 dark:border-slate-600 dark:bg-slate-800" />
             Aggiungi al menù
+          </label>
+          <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 select-none dark:text-slate-300">
+            <input type="checkbox" name="showTitle" id="fieldShowTitle" value="1" class="h-3.5 w-3.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500 dark:border-slate-600 dark:bg-slate-800" />
+            Mostra titolo della pagina
           </label>
         </div>
         <div class="flex flex-wrap gap-2 mt-3">
@@ -206,6 +211,7 @@ function resetPageForm() {
   document.getElementById("fieldSlug").value = "";
   document.getElementById("fieldIsHomepage").checked = false;
   document.getElementById("fieldInMenu").checked = false;
+  document.getElementById("fieldShowTitle").checked = false;
   if (window.setBuilderContent) setBuilderContent([]);
 }
 
@@ -219,6 +225,7 @@ function populatePageForm(p) {
   document.getElementById("fieldSlug").value = p.slug || "";
   document.getElementById("fieldIsHomepage").checked = !!p.isHomepage;
   document.getElementById("fieldInMenu").checked = !!p.inMenu;
+  document.getElementById("fieldShowTitle").checked = !!p.showTitle;
   document.getElementById("fieldBody")?.remove();
   if (window.setBuilderContent) setBuilderContent(p.content);
 }
