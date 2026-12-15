@@ -166,11 +166,19 @@ if (rootEl && rootEl.textContent.trim()) {
   try { pagesData = JSON.parse(rootEl.textContent); } catch {}
 }
 
+function setSubmitLabel() {
+  const btn = document.getElementById("formSubmitBtn");
+  if (!btn) return;
+  const editing = document.getElementById("fieldEditId")?.value;
+  btn.textContent = editing ? "Salva" : "Aggiungi";
+}
+
 function resetPageForm() {
   const form = document.getElementById("newPageForm");
   if (!form) return;
   form.removeAttribute("open");
   document.getElementById("fieldEditId").value = "";
+  setSubmitLabel();
   document.getElementById("fieldTitle").value = "";
   document.getElementById("fieldSlug").value = "";
   if (window.setBuilderContent) setBuilderContent([]);
@@ -181,6 +189,7 @@ function populatePageForm(p) {
   if (!form) return;
   form.setAttribute("open", "");
   document.getElementById("fieldEditId").value = String(p.id);
+  setSubmitLabel();
   document.getElementById("fieldTitle").value = p.title;
   document.getElementById("fieldSlug").value = p.slug || "";
   document.getElementById("fieldBody")?.remove();

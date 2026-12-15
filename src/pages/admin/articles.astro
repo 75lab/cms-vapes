@@ -92,7 +92,7 @@ const articlesJson = JSON.stringify(articles.map(a => ({ id: a.id, title: a.titl
         </label>
 
         <div class="flex flex-wrap gap-2 mt-3">
-          <button type="submit" class="rounded-lg bg-blue-600 px-3 py-[7px] text-xs font-semibold text-white hover:bg-blue-700 active:scale-[.98] transition">Aggiungi</button>
+          <button type="submit" id="formSubmitBtn" class="rounded-lg bg-blue-600 px-3 py-[7px] text-xs font-semibold text-white hover:bg-blue-700 active:scale-[.98] transition">Aggiungi</button>
           <button type="button" onclick="resetArticleForm()" class="rounded-lg bg-slate-300 px-3 py-[7px] text-xs font-semibold text-slate-800 hover:bg-slate-400 active:scale-[.98] transition">Chiudi</button>
         </div>
       </form>
@@ -174,11 +174,19 @@ if (rootEl && rootEl.textContent.trim()) {
   try { articlesData = JSON.parse(rootEl.textContent); } catch {}
 }
 
+function setSubmitLabel() {
+  const btn = document.getElementById("formSubmitBtn");
+  if (!btn) return;
+  const editing = document.getElementById("fieldEditId")?.value;
+  btn.textContent = editing ? "Salva" : "Aggiungi";
+}
+
 function resetArticleForm() {
   const form = document.getElementById("newArticleForm");
   if (!form) return;
   form.removeAttribute("open");
   document.getElementById("fieldEditId").value = "";
+  setSubmitLabel();
   document.getElementById("fieldTitle").value = "";
   document.getElementById("fieldSlug").value = "";
   if (window.setArticleBuilderContent) setArticleBuilderContent([]);
@@ -190,6 +198,7 @@ function populateArticleForm(a) {
   if (!form) return;
   form.setAttribute("open", "");
   document.getElementById("fieldEditId").value = String(a.id);
+  setSubmitLabel();
   document.getElementById("fieldTitle").value = a.title;
   document.getElementById("fieldSlug").value = a.slug || "";
   if (window.setArticleBuilderContent) setArticleBuilderContent(a.content);
