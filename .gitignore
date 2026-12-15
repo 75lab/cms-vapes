@@ -19,3 +19,6 @@ public/uploads/*
 
 # File generati da Astro (non tracciare)
 .astro/content.d.ts
+
+# Dump SQL a livello di root (backup DB, mai in repo; le migration Prisma restano valide)
+/*.sql
