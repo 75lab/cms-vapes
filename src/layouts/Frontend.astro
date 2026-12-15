@@ -30,14 +30,12 @@ const auth = (Astro.props.auth as AuthPayload | undefined) ?? undefined;
     <i data-lucide="chevron-up" class="w-7 h-7"></i>
   </button>
 
-  <!-- WhatsApp (always visible on non-admin pages if user is not logged in) -->
-  {auth ? null : (
-    <a href="https://wa.me/393332534530" target="_blank" rel="noopener noreferrer"
-       id="whatsappBtn" tabindex="-1"
-       aria-label="Contattaci su WhatsApp" class="fixed top-[50%] -translate-y-1/2 right-[26px] z-[65]" style="transform:translateX(100vw);transition:transform 800ms cubic-bezier(.25,.1,.25,1);">
-      <img src="/assets/frontend/imgs/whatsapp-svgrepo-com.svg" alt="WhatsApp" class="w-12 h-12 drop-shadow-lg hover:scale-110 transition-transform" />
-    </a>
-  )}
+  <!-- WhatsApp slide-in (sempre visibile, anche da loggato) -->
+  <a href="https://wa.me/393332534530" target="_blank" rel="noopener noreferrer"
+     id="whatsappBtn" tabindex="-1"
+     aria-label="Contattaci su WhatsApp" class="fixed top-[50%] -translate-y-1/2 right-[26px] z-[65]" style="transform:translateX(100vw);transition:transform 800ms cubic-bezier(.25,.1,.25,1);">
+    <img src="/assets/frontend/imgs/whatsapp-svgrepo-com.svg" alt="WhatsApp" class="w-12 h-12 drop-shadow-lg hover:scale-110 transition-transform" />
+  </a>
 
   <!-- Age Gate — verifica maggiore età (compliance nicotina) -->
   <div class="age-gate fixed inset-0 z-[60] flex items-center justify-center p-4 bg-brand-black/85" style="background-image:url('/assets/frontend/imgs/bg_intro.png'); background-size:cover; background-position:center;background-blend-mode:multiply;" role="dialog" aria-modal="true" aria-labelledby="ageGateTitle">
