@@ -74,11 +74,9 @@ const colCount = Math.min(4, Math.max(2, Number(cols) || 3));
         ))}
       </div>
     )}
-    {isCarousel && products.length > 1 && (
-      <div class="mt-4 flex items-center justify-center gap-2" data-dots>
-        {products.map((_, i) => (
-          <button type="button" class="h-2 w-2 rounded-full bg-white/25 transition-all duration-300 aria-[current=true]:bg-brand-yellow aria-[current=true]:w-5" aria-label={`Vai alla slide ${i + 1}`} data-dot={i}></button>
-        ))}
+    {isCarousel && (
+      <div class="mt-4 flex items-center justify-center gap-2" data-dots aria-hidden="true">
+        {/* I bullet sono generati dal JS: un bullet per scroll, non uno per card. */}
       </div>
     )}
     {isCarousel && (
@@ -87,32 +85,50 @@ const colCount = Math.min(4, Math.max(2, Number(cols) || 3));
           const track = el.querySelector("[data-track]");
           if (!track) return;
           const dotsWrap = el.parentElement?.querySelector("[data-dots]");
-          const dots = dotsWrap ? Array.from(dotsWrap.querySelectorAll("[data-dot]")) : [];
-          // Slide attiva = elemento più vicino al centro del track.
+          // Un bullet per "scatto": ogni scatto mostra un gruppo di card (quello
+          // che riempie la larghezza visibile), quindi i bullet seguono gli scroll possibili.
+          let dots = [];
+          function stepSize() {
+            const first = track.children[0];
+            if (!first) return track.clientWidth;
+            const gap = parseFloat(getComputedStyle(track).columnGap || getComputedStyle(track).gap) || 0;
+            return first.offsetWidth + gap;
+          }
+          function buildDots() {
+            if (!dotsWrap) return;
+            const steps = Math.max(1, Math.ceil((track.scrollWidth - track.clientWidth) / stepSize())) + 1;
+            dotsWrap.innerHTML = "";
+            dots = [];
+            for (let i = 0; i < steps; i++) {
+              const dot = document.createElement("button");
+              dot.type = "button";
+              dot.className = "h-2 w-2 rounded-full bg-white/25 transition-all duration-300 aria-[current=true]:bg-brand-yellow aria-[current=true]:w-5";
+              dot.setAttribute("aria-label", `Vai alla sezione ${i + 1}`);
+              dot.addEventListener("click", () => {
+                track.scrollTo({ left: i * stepSize(), behavior: "smooth" });
+              });
+              dotsWrap.appendChild(dot);
+              dots.push(dot);
+            }
+            updateDots();
+          }
           function updateDots() {
             if (!dots.length) return;
-            const center = track.scrollLeft + track.clientWidth / 2;
-            let best = 0, bestDist = Infinity;
-            Array.from(track.children).forEach((child, i) => {
-              const c = child.offsetLeft + child.offsetWidth / 2;
-              const d = Math.abs(c - center);
-              if (d < bestDist) { bestDist = d; best = i; }
-            });
-            dots.forEach((dot, i) => dot.setAttribute("aria-current", String(i === best)));
+            const active = Math.min(dots.length - 1, Math.round(track.scrollLeft / stepSize()));
+            dots.forEach((dot, i) => dot.setAttribute("aria-current", String(i === active)));
           }
           el.querySelectorAll("[data-dir]").forEach((btn) => {
             btn.addEventListener("click", () => {
-              track.scrollBy({ left: Number(btn.dataset.dir) * (track.clientWidth * 0.8), behavior: "smooth" });
-            });
-          });
-          dots.forEach((dot, i) => {
-            dot.addEventListener("click", () => {
-              const child = track.children[i];
-              if (child) track.scrollTo({ left: child.offsetLeft - (track.clientWidth - child.offsetWidth) / 2, behavior: "smooth" });
+              track.scrollBy({ left: Number(btn.dataset.dir) * stepSize(), behavior: "smooth" });
             });
           });
           track.addEventListener("scroll", updateDots, { passive: true });
-          updateDots();
+          buildDots();
+          let resizeTimer;
+          window.addEventListener("resize", () => {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(buildDots, 200);
+          });
         });
       </script>
     )}
