@@ -1,0 +1,91 @@
+---
+// ProductsBlock — prodotti del catalogo inseriti nel page builder.
+// Props: productIds (array di id prodotto), layout ("grid" | "carousel"),
+// cols (colonne per la griglia, 2-4), title (intestazione opzionale).
+import { prisma } from "../../server/db.ts";
+import { formatPrice, productSlug } from "../../server/api/products.ts";
+
+interface Props {
+  productIds?: unknown;
+  layout?: string;
+  cols?: unknown;
+  title?: string;
+}
+
+const { productIds, layout = "grid", cols = 3, title } = Astro.props as Props;
+
+const ids = (Array.isArray(productIds) ? productIds : [])
+  .map((n: unknown) => Number(n))
+  .filter((n: number) => Number.isFinite(n) && n > 0);
+
+let products: any[] = [];
+if (ids.length) {
+  products = await prisma.product.findMany({ where: { id: { in: ids } } });
+  // Mantiene l'ordine scelto dall'admin.
+  const byId = new Map(products.map((p) => [p.id, p]));
+  products = ids.map((id: number) => byId.get(id)).filter(Boolean);
+}
+
+const isCarousel = layout === "carousel";
+const colCount = Math.min(4, Math.max(2, Number(cols) || 3));
+---
+
+{products.length > 0 && (
+  <section class="max-w-7xl mx-auto px-4 py-10">
+    {title ? <h2 class="mb-6 font-display text-3xl sm:text-4xl">{title}</h2> : null}
+    {isCarousel ? (
+      <div class="pb-products-carousel relative" data-carousel>
+        <button type="button" class="pb-prod-nav pb-prod-prev absolute left-0 top-1/2 -translate-y-1/2 z-10 h-10 w-10 inline-flex items-center justify-center rounded-full bg-black/60 border border-white/20 hover:border-brand-yellow hover:text-brand-yellow transition-colors" aria-label="Precedente" data-dir="-1">‹</button>
+        <div class="flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2" data-track>
+          {products.map((p) => (
+            <a href={"/product/" + productSlug(p)} class="snap-start shrink-0 w-56 sm:w-64 rounded-2xl bg-zinc-900/40 border border-white/10 overflow-hidden hover:border-brand-yellow/50 transition-all duration-300">
+              <div class="relative aspect-square overflow-hidden">
+                {p.ecigImageUrl ? (
+                  <img src={p.ecigImageUrl} alt={p.name} loading="lazy" decoding="async" class="w-full h-full object-cover" />
+                ) : (
+                  <div class="w-full h-full flex items-center justify-center bg-[#1a1a1a] text-white/20"><i data-lucide="package" class="w-12 h-12"></i></div>
+                )}
+              </div>
+              <div class="p-4">
+                <h3 class="mt-1 font-semibold">{p.name}</h3>
+                <span class="font-display text-xl text-brand-yellow mt-2 inline-block">{formatPrice(p.price)} €</span>
+              </div>
+            </a>
+          ))}
+        </div>
+        <button type="button" class="pb-prod-nav pb-prod-next absolute right-0 top-1/2 -translate-y-1/2 z-10 h-10 w-10 inline-flex items-center justify-center rounded-full bg-black/60 border border-white/20 hover:border-brand-yellow hover:text-brand-yellow transition-colors" aria-label="Successivo" data-dir="1">›</button>
+      </div>
+    ) : (
+      <div class="grid gap-3 sm:gap-5" style={`grid-template-columns:repeat(${colCount},minmax(0,1fr))`}>
+        {products.map((p) => (
+          <a href={"/product/" + productSlug(p)} class="group rounded-2xl bg-zinc-900/40 border border-white/10 overflow-hidden hover:border-brand-yellow/50 transition-all duration-300">
+            <div class="relative aspect-square overflow-hidden">
+              {p.ecigImageUrl ? (
+                <img src={p.ecigImageUrl} alt={p.name} loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+              ) : (
+                <div class="w-full h-full flex items-center justify-center bg-[#1a1a1a] text-white/20"><i data-lucide="package" class="w-12 h-12"></i></div>
+              )}
+            </div>
+            <div class="p-4">
+              <h3 class="mt-1 font-semibold">{p.name}</h3>
+              <span class="font-display text-xl text-brand-yellow mt-2 inline-block">{formatPrice(p.price)} €</span>
+            </div>
+          </a>
+        ))}
+      </div>
+    )}
+    {isCarousel && (
+      <script is:inline>
+        document.querySelectorAll("[data-carousel]").forEach((el) => {
+          const track = el.querySelector("[data-track]");
+          if (!track) return;
+          el.querySelectorAll("[data-dir]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              track.scrollBy({ left: Number(btn.dataset.dir) * (track.clientWidth * 0.8), behavior: "smooth" });
+            });
+          });
+        });
+      </script>
+    )}
+  </section>
+)}

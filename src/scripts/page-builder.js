@@ -29,6 +29,11 @@ const BLOCK_DEFS = [
       { key: "url", label: "URL", kind: "text", required: true },
       { key: "variant", label: "Stile", kind: "select", options: [["primary","Primario"],["secondary","Secondario"]] } ] },
   { type: "divider", label: "Separatore", icon: "\u2014", fields: [] },
+  { type: "products", label: "Prodotti", icon: "\u{1F6CD}", fields: [
+      { key: "title", label: "Intestazione (opzionale)", kind: "text" },
+      { key: "productIds", label: "Prodotti", kind: "productPicker" },
+      { key: "layout", label: "Visualizzazione", kind: "select", options: [["grid","Righe e colonne"],["carousel","Carosello"]] },
+      { key: "cols", label: "Colonne (griglia: 2-4)", kind: "number" } ] },
   { type: "slider",  label: "Slider",    icon: "\u{1F3A0}", fields: [
       { key: "slides", label: "Slide", kind: "repeater", itemLabel: "Slide", fields: [
           { key: "badge", label: "Badge (etichetta)", kind: "text" },
@@ -68,6 +73,12 @@ function previewHtml(block) {
     case "columns": { const items = Array.isArray(p.items) ? p.items : []; return `<div class="pb-cols" style="grid-template-columns:repeat(${Number(p.cols)||2},1fr)">${items.map(i => `<div><strong>${esc(i.title ?? "")}</strong><p>${esc(i.body ?? "")}${nestedHtml(i.blocks)}</p></div>`).join("")}</div>`; }
     case "cta": return `<span class="pb-cta ${p.variant === "secondary" ? "pb-cta-secondary" : ""}">${esc(p.text)}</span>`;
     case "divider": return `<hr style="border:0;border-top:1px solid rgba(255,255,255,.15);margin:16px 0;" />`;
+    case "products": {
+      const ids = Array.isArray(p.productIds) ? p.productIds : [];
+      const label = p.layout === "carousel" ? "Carosello" : `Griglia ${Number(p.cols) || 3} col`;
+      const chips = (window.__PB_PRODUCTS || []).filter(x => ids.includes(x.id)).map(x => `<span style="background:#18181b;border:1px solid rgba(255,255,255,.15);border-radius:999px;padding:2px 10px;font-size:.65rem;">${esc(x.name)}</span>`).join(" ");
+      return `<div class="pb-products-preview"><strong>\u{1F6CD} ${ids.length} prodott${ids.length === 1 ? "o" : "i"}</strong> <span style="color:#71717a;font-size:.7rem;">${esc(label)}</span><div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;">${chips || '<span style="color:#71717a;font-size:.7rem;">Nessun prodotto selezionato</span>'}</div></div>`;
+    }
     case "slider": {
       const items = Array.isArray(p.slides) ? p.slides : [];
       if (!items.length) return `<div class="pb-slider-preview">Nessuna slide configurata</div>`;
@@ -136,10 +147,87 @@ export function initPageBuilder(opts) {
 
   function fieldHtml(f, val, namePrefix) {
     const name = namePrefix ? `${namePrefix}.${f.key}` : f.key;
+    if (f.kind === "productPicker") {
+      const ids = Array.isArray(val) ? val : [];
+      return `<label>${f.label}<span class="pb-picker-btn" data-picker-key="${escAttr(name)}" role="button" tabindex="0">\u{1F6CD} Seleziona prodotti… <em>(${ids.length} scelti)</em></span>
+        <input type="hidden" name="${escAttr(name)}" value="${escAttr(JSON.stringify(ids))}" data-picker-ids="1" /></label>`;
+    }
     if (f.kind === "select") return `<label>${f.label}<select name="${escAttr(name)}">${f.options.map(([ov, ol]) => `<option value="${escAttr(ov)}" ${String(val)===ov?"selected":""}>${ol}</option>`).join("")}</select></label>`;
     if (f.kind === "textarea") return `<label>${f.label}<textarea name="${escAttr(name)}" rows="3">${escAttr(val)}</textarea></label>`;
     const extra = f.upload ? ` <button type="button" class="pb-upload" data-target="${escAttr(name)}">Carica</button>` : "";
     return `<label>${f.label}${extra}<input type="${f.kind === "number" ? "number" : "text"}" name="${escAttr(name)}" value="${escAttr(val)}" /></label>`;
+  }
+
+  // Carica i prodotti del sito (id + nome) per il picker — usa la ricerca admin esistente.
+  async function loadCatalogProducts(q) {
+    try {
+      const res = await fetch(`/api/search-products?q=${encodeURIComponent(q || "")}&page=1&limit=50`);
+      const data = await res.json();
+      return (data.products ?? []).map(p => ({ id: p.id, name: p.name }));
+    } catch { return []; }
+  }
+
+  // Apre un selettore multipla dei prodotti da catalogo.
+  function bindProductPickers(overlay) {
+    overlay.querySelectorAll("[data-picker-key]").forEach(btn => {
+      btn.onclick = async () => {
+        const hidden = overlay.querySelector(`[name="${CSS.escape(btn.dataset.pickerKey)}"][data-picker-ids]`);
+        if (!hidden) return;
+        let selected = [];
+        try { selected = JSON.parse(hidden.value || "[]"); } catch {}
+        // Elenco noto dei selezionati (per etichette anteprima) anche se non nel catalogo caricato.
+        const known = new Map((window.__PB_PRODUCTS || []).map(x => [x.id, x.name]));
+        selected.forEach(id => { if (!known.has(id)) known.set(id, null); });
+        const all = await loadCatalogProducts("");
+        if (!all.length) { alert("Nessun prodotto disponibile"); return; }
+        all.forEach(p => known.set(p.id, p.name));
+        window.__PB_PRODUCTS = Array.from(known, ([id, name]) => ({ id, name: name || "Prodotto #" + id }));
+        const pick = document.createElement("div");
+        pick.className = "pb-overlay";
+        pick.innerHTML = `<div class="pb-panel pb-panel-wide">
+          <h3>Seleziona prodotti</h3>
+          <input type="search" placeholder="Cerca prodotto…" class="pb-picker-search" />
+          <div class="pb-picker-list"></div>
+          <div class="pb-actions"><button type="button" class="pb-picker-ok">OK (${selected.length})</button><button type="button" class="pb-cancel">Annulla</button></div>
+        </div>`;
+        document.body.appendChild(pick);
+        const listEl = pick.querySelector(".pb-picker-list");
+        const okBtn = pick.querySelector(".pb-picker-ok");
+        function renderList(items) {
+          listEl.innerHTML = "";
+          items.forEach(p => {
+            const row = document.createElement("label");
+            row.className = "pb-picker-row";
+            row.innerHTML = `<input type="checkbox" value="${p.id}" ${selected.includes(p.id) ? "checked" : ""} /> <span>${escAttr(p.name)}</span>`;
+            row.querySelector("input").onchange = (e) => {
+              const id = Number(e.target.value);
+              if (e.target.checked) { if (!selected.includes(id)) selected.push(id); }
+              else selected = selected.filter(x => x !== id);
+              okBtn.textContent = `OK (${selected.length})`;
+            };
+            listEl.appendChild(row);
+          });
+        }
+        renderList(all);
+        let searchTimer;
+        pick.querySelector(".pb-picker-search").oninput = (e) => {
+          const term = e.target.value.trim();
+          clearTimeout(searchTimer);
+          if (!term) { renderList(all); return; }
+          searchTimer = setTimeout(async () => {
+            const found = await loadCatalogProducts(term);
+            found.forEach(p => known.set(p.id, p.name));
+            renderList(found);
+          }, 250);
+        };
+        pick.querySelector(".pb-cancel").onclick = () => pick.remove();
+        okBtn.onclick = () => {
+          hidden.value = JSON.stringify(selected);
+          btn.innerHTML = `\u{1F6CD} Seleziona prodotti… <em>(${selected.length} scelti)</em>`;
+          pick.remove();
+        };
+      };
+    });
   }
 
   function repeaterHtml(f, list, canNest) {
@@ -386,6 +474,7 @@ export function initPageBuilder(opts) {
 
     bindFormUploads(overlay);
     (def.fields ?? []).forEach(f => { if (f.kind === "repeater") bindRepeater(overlay, f); });
+    bindProductPickers(overlay);
 
     overlay.querySelector(".pb-cancel").onclick = () => overlay.remove();
     overlay.querySelector("#pbPropsForm").onsubmit = (e) => {
@@ -394,6 +483,8 @@ export function initPageBuilder(opts) {
       def.fields.forEach(f => {
         if (f.kind === "repeater") {
           block.props[f.key] = collectRepeater(overlay, f);
+        } else if (f.kind === "productPicker") {
+          try { block.props[f.key] = JSON.parse(overlay.querySelector(`[name="${CSS.escape(f.key)}"][data-picker-ids]`)?.value || "[]"); } catch { block.props[f.key] = []; }
         } else {
           let v = fd.get(f.key);
           if (f.kind === "number") v = Number(v) || 0;
