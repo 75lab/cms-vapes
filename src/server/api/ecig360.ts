@@ -212,11 +212,11 @@ export async function fetchStock(ecigId: number): Promise<{ count: number }> {
 
     const stock = parseStock(a.giacenza);
 
-    // Se il prodotto non esiste ancora, lo crea (nome dalla risposta o fallback alla reference).
-    let product = await prisma.product.findFirst({ where: { ecigReference: ref } });
-    if (!product) {
-      product = await prisma.product.create({ data: { ecigReference: ref, name: String((a as any).name ?? ref), price: 0 } });
-    }
+    // Se il prodotto non esiste nel catalogo, SALTA la voce: le giacenze
+    // contengono reference assenti dal catalogo (prodotti dismessi) e crearle
+    // genererebbe prodotti spazzola senza immagine/categoria/prezzo.
+    const product = await prisma.product.findFirst({ where: { ecigReference: ref } });
+    if (!product) continue;
 
     // Upsert SEMPRE (anche se la giacenza è 0), solo per lo store di questa chiamata.
     const inv = await prisma.storeInventory.findFirst({ where: { productId: product.ecigReference!, ecigId } });
