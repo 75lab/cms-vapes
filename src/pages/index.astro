@@ -1,18 +1,28 @@
 ---
 import Frontend from "../layouts/Frontend.astro";
+import ContentRenderer from "../components/ContentRenderer.astro";
 import { listProducts, formatPrice, productSlug } from "../server/api/products.ts";
 import { getTokenFromCookie } from "../server/auth.ts";
 import { prisma } from "../server/db.ts";
 
-// Se nell'admin è stata marcata una pagina come iniziale del sito, / punta a lei.
-const homePage = await prisma.content.findFirst({ where: { type: "PAGE", published: true, isHomepage: true }, select: { slug: true } });
-if (homePage) return Astro.redirect(`/pagina/${homePage.slug}`, 302);
+// Pagina iniziale del sito (flag "isHomepage" nell'admin): il suo contenuto
+// viene servito direttamente su "/" — la URL resta quella del dominio.
+const homePage = await prisma.content.findFirst({ where: { type: "PAGE", published: true, isHomepage: true }, select: { title: true, content: true } });
+const useHomePage = !!homePage;
 
 const { request } = Astro;
 const auth = getTokenFromCookie(request.headers.get("cookie") ?? undefined);
 const featured = await listProducts({ page: 1, limit: 8 });
 ---
 
+{useHomePage ? (
+  <Frontend title={`${homePage!.title} | 1.9.VAPES`} auth={auth}>
+    <header class="max-w-7xl mx-auto px-4 pt-12 pb-2">
+      <h1 class="font-display text-5xl sm:text-6xl">{homePage!.title}</h1>
+    </header>
+    <ContentRenderer content={homePage!.content} />
+  </Frontend>
+) : (
 <Frontend title="Home | 1.9.VAPES" auth={auth}>
 
 <!-- ===== HERO SLIDER ===== -->
@@ -399,3 +409,4 @@ const featured = await listProducts({ page: 1, limit: 8 });
 </script>
 
 </Frontend>
+)}
