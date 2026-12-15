@@ -2,6 +2,11 @@
 import Frontend from "../layouts/Frontend.astro";
 import { listProducts, formatPrice, productSlug } from "../server/api/products.ts";
 import { getTokenFromCookie } from "../server/auth.ts";
+import { prisma } from "../server/db.ts";
+
+// Se nell'admin è stata marcata una pagina come iniziale del sito, / punta a lei.
+const homePage = await prisma.content.findFirst({ where: { type: "PAGE", published: true, isHomepage: true }, select: { slug: true } });
+if (homePage) return Astro.redirect(`/pagina/${homePage.slug}`, 302);
 
 const { request } = Astro;
 const auth = getTokenFromCookie(request.headers.get("cookie") ?? undefined);

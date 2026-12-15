@@ -1,8 +1,20 @@
 ---
 import type { AuthPayload } from "../server/auth.ts";
+import { prisma } from "../server/db.ts";
 import "../styles/frontend.css";
 
 const auth = (Astro.props.auth as AuthPayload | undefined) ?? undefined;
+
+// Voci di menù: pagine marcate "inMenu" nell'admin.
+let menuPages: { title: string; slug: string }[] = [];
+try {
+  const rows = await prisma.content.findMany({
+    where: { type: "PAGE", inMenu: true },
+    orderBy: { title: "asc" },
+    select: { title: true, slug: true },
+  });
+  menuPages = rows;
+} catch {}
 ---
 
 <!doctype html>
@@ -73,6 +85,9 @@ const auth = (Astro.props.auth as AuthPayload | undefined) ?? undefined;
         <a href="#punti-vendita" class="hover:text-brand-yellow transition-colors">Punti di Vendita</a>
         <a href="#recensioni" class="hover:text-brand-yellow transition-colors">Recensioni</a>
         <a href="#chi-siamo" class="hover:text-brand-yellow transition-colors">Chi Siamo</a>
+        {menuPages.map((mp) => (
+          <a href={`/pagina/${mp.slug}`} class="hover:text-brand-yellow transition-colors">{mp.title}</a>
+        ))}
       </nav>
 
       <div class="flex items-center gap-2 sm:gap-3">
@@ -113,6 +128,9 @@ const auth = (Astro.props.auth as AuthPayload | undefined) ?? undefined;
         <a href="#punti-vendita" class="py-3 border-b border-white/10 hover:text-brand-yellow">Punti di Vendita</a>
         <a href="#recensioni" class="py-3 border-b border-white/10 hover:text-brand-yellow">Recensioni</a>
         <a href="#chi-siamo" class="py-3 hover:text-brand-yellow">Chi Siamo</a>
+        {menuPages.map((mp) => (
+          <a href={`/pagina/${mp.slug}`} class="py-3 border-b border-white/10 hover:text-brand-yellow">{mp.title}</a>
+        ))}
         {auth ? (
           <div class="pt-3">
             <a href="/profilo" class="py-3 text-brand-yellow font-semibold">Profilo</a>
