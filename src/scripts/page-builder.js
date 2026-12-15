@@ -55,13 +55,17 @@ function defaultPropsFor(type) {
 function previewHtml(block) {
   const p = block.props ?? {};
   const esc = (s) => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-  const nestedBadge = (i) => Array.isArray(i?.blocks) && i.blocks.length ? ` <span class="pb-nested-badge">\u2295 ${i.blocks.length} blocchi annidati</span>` : "";
+  // Anteprima ricorsiva dei blocchi annidati: stesso markup del blocco principale.
+  const nestedHtml = (blocks) => {
+    if (!Array.isArray(blocks) || !blocks.length) return "";
+    return `<div class="pb-nested-preview">${blocks.map(b => previewHtml(b)).join("")}</div>`;
+  };
   switch (block.type) {
     case "hero": return `<div class="pb-hero"><h1>${esc(p.title)}</h1>${p.subtitle ? `<p>${esc(p.subtitle)}</p>` : ""}${p.ctaText ? `<span class="pb-cta">${esc(p.ctaText)}</span>` : ""}</div>`;
     case "text": return `<div class="pb-text">${p.heading ? `<h2>${esc(p.heading)}</h2>` : ""}<p>${esc(p.body)}</p></div>`;
     case "image": return `<img src="${esc(p.src)}" alt="${esc(p.alt ?? "")}" style="max-width:${p.size === "half" ? "50%" : "100%"};border-radius:12px;" />`;
-    case "grid": { const items = Array.isArray(p.items) ? p.items : []; return `<ul class="pb-grid">${items.map(i => `<li><strong>${esc(i.title)}</strong><br>${esc(i.description ?? "")}${nestedBadge(i)}</li>`).join("")}</ul>`; }
-    case "columns": { const items = Array.isArray(p.items) ? p.items : []; return `<div class="pb-cols" style="grid-template-columns:repeat(${Number(p.cols)||2},1fr)">${items.map(i => `<div><strong>${esc(i.title ?? "")}</strong><p>${esc(i.body ?? "")}${nestedBadge(i)}</p></div>`).join("")}</div>`; }
+    case "grid": { const items = Array.isArray(p.items) ? p.items : []; return `<ul class="pb-grid">${items.map(i => `<li><strong>${esc(i.title)}</strong><br>${esc(i.description ?? "")}${nestedHtml(i.blocks)}</li>`).join("")}</ul>`; }
+    case "columns": { const items = Array.isArray(p.items) ? p.items : []; return `<div class="pb-cols" style="grid-template-columns:repeat(${Number(p.cols)||2},1fr)">${items.map(i => `<div><strong>${esc(i.title ?? "")}</strong><p>${esc(i.body ?? "")}${nestedHtml(i.blocks)}</p></div>`).join("")}</div>`; }
     case "cta": return `<span class="pb-cta ${p.variant === "secondary" ? "pb-cta-secondary" : ""}">${esc(p.text)}</span>`;
     case "divider": return `<hr style="border:0;border-top:1px solid rgba(255,255,255,.15);margin:16px 0;" />`;
     case "slider": {

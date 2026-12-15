@@ -61,6 +61,9 @@
 .pb-nested-pal button { border-radius: 8px; border: 1px solid rgba(255,255,255,.12); background: #101012; color: #e4e4e7; font-size: .72rem; padding: 8px; cursor: pointer; text-align: left; }
 .pb-nested-pal button:hover { border-color: rgba(250,204,21,.5); color: #FACC15; }
 .pb-nested-badge { display: inline-block; margin-top: 4px; border-radius: 999px; background: rgba(250,204,21,.12); color: #FACC15; font-size: .62rem; font-weight: 700; padding: 2px 8px; }
+/* Anteprima canvas: blocchi annidati renderizzati davvero nel builder */
+.pb-nested-preview { margin-top: 6px; padding: 8px; border-left: 2px solid rgba(250,204,21,.35); border-radius: 6px; background: rgba(250,204,21,.05); }
+.pb-nested-preview > * { margin: 4px 0; }
 .pb-actions { display: flex; gap: 8px; margin-top: 16px; }
 .pb-actions button[type="submit"] { border-radius: 8px; border: none; background: #FACC15; color: #000; font-weight: 700; font-size: .75rem; padding: 8px 16px; cursor: pointer; }
 .pb-cancel { border-radius: 8px; border: 1px solid rgba(255,255,255,.15); background: transparent; color: #d4d4d8; font-size: .75rem; padding: 8px 16px; cursor: pointer; }
