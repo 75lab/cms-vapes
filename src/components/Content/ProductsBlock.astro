@@ -36,7 +36,7 @@ const colCount = Math.min(4, Math.max(2, Number(cols) || 3));
     {isCarousel ? (
       <div class="pb-products-carousel relative" data-carousel>
         <button type="button" class="pb-prod-nav pb-prod-prev absolute left-0 top-1/2 -translate-y-1/2 z-10 h-10 w-10 inline-flex items-center justify-center rounded-full bg-black/60 border border-white/20 hover:border-brand-yellow hover:text-brand-yellow transition-colors" aria-label="Precedente" data-dir="-1">‹</button>
-        <div class="flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2" data-track>
+        <div class="flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-track>
           {products.map((p) => (
             <a href={"/product/" + productSlug(p)} class="snap-start shrink-0 w-56 sm:w-64 rounded-2xl bg-zinc-900/40 border border-white/10 overflow-hidden hover:border-brand-yellow/50 transition-all duration-300">
               <div class="relative aspect-square overflow-hidden">
@@ -74,16 +74,45 @@ const colCount = Math.min(4, Math.max(2, Number(cols) || 3));
         ))}
       </div>
     )}
+    {isCarousel && products.length > 1 && (
+      <div class="mt-4 flex items-center justify-center gap-2" data-dots>
+        {products.map((_, i) => (
+          <button type="button" class="h-2 w-2 rounded-full bg-white/25 transition-all duration-300 aria-[current=true]:bg-brand-yellow aria-[current=true]:w-5" aria-label={`Vai alla slide ${i + 1}`} data-dot={i}></button>
+        ))}
+      </div>
+    )}
     {isCarousel && (
       <script is:inline>
         document.querySelectorAll("[data-carousel]").forEach((el) => {
           const track = el.querySelector("[data-track]");
           if (!track) return;
+          const dotsWrap = el.parentElement?.querySelector("[data-dots]");
+          const dots = dotsWrap ? Array.from(dotsWrap.querySelectorAll("[data-dot]")) : [];
+          // Slide attiva = elemento più vicino al centro del track.
+          function updateDots() {
+            if (!dots.length) return;
+            const center = track.scrollLeft + track.clientWidth / 2;
+            let best = 0, bestDist = Infinity;
+            Array.from(track.children).forEach((child, i) => {
+              const c = child.offsetLeft + child.offsetWidth / 2;
+              const d = Math.abs(c - center);
+              if (d < bestDist) { bestDist = d; best = i; }
+            });
+            dots.forEach((dot, i) => dot.setAttribute("aria-current", String(i === best)));
+          }
           el.querySelectorAll("[data-dir]").forEach((btn) => {
             btn.addEventListener("click", () => {
               track.scrollBy({ left: Number(btn.dataset.dir) * (track.clientWidth * 0.8), behavior: "smooth" });
             });
           });
+          dots.forEach((dot, i) => {
+            dot.addEventListener("click", () => {
+              const child = track.children[i];
+              if (child) track.scrollTo({ left: child.offsetLeft - (track.clientWidth - child.offsetWidth) / 2, behavior: "smooth" });
+            });
+          });
+          track.addEventListener("scroll", updateDots, { passive: true });
+          updateDots();
         });
       </script>
     )}
