@@ -113,3 +113,12 @@
 .pb-picker-ok { border-radius: 8px; border: none; background: #FACC15; color: #000; font-weight: 700; font-size: .75rem; padding: 8px 16px; cursor: pointer; }
 /* Anteprima canvas del blocco prodotti */
 .pb-products-preview { display: block; }
+
+/* Drag & drop gestione menù (/admin/menus) */
+.menu-row.menu-dragging { opacity: .45; }
+.menu-row.menu-drop-before { box-shadow: 0 -3px 0 0 #eab308; }
+.menu-row.menu-drop-after { box-shadow: 0 3px 0 0 #eab308; }
+details.footer-menu.menu-drop-before { box-shadow: 0 -3px 0 0 #eab308; }
+details.footer-menu.menu-drop-after { box-shadow: 0 3px 0 0 #eab308; }
+details.footer-menu.menu-dragging { opacity: .45; }
+.menu-handle { cursor: grab; }

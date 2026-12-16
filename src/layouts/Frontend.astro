@@ -89,11 +89,6 @@ try {
       </a>
 
       <nav class="hidden lg:flex items-center gap-8 text-sm font-medium" aria-label="Navigazione principale">
-        <a href="#offerte" class="hover:text-brand-yellow transition-colors">Offerte</a>
-        <a href="/prodotti" class="hover:text-brand-yellow transition-colors">Prodotti</a>
-        <a href="#punti-vendita" class="hover:text-brand-yellow transition-colors">Punti di Vendita</a>
-        <a href="#recensioni" class="hover:text-brand-yellow transition-colors">Recensioni</a>
-        <a href="#chi-siamo" class="hover:text-brand-yellow transition-colors">Chi Siamo</a>
         {headerItems.length > 0
           ? headerItems.map((hi) => (
               <a href={hi.url} class="hover:text-brand-yellow transition-colors">{hi.label}</a>
@@ -136,14 +131,13 @@ try {
     <!-- Mobile Menu -->
     <div class="lg:hidden hidden border-t border-white/10 bg-brand-black/95 mobile-menu">
       <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col gap-1">
-        <a href="#offerte" class="py-3 border-b border-white/10 hover:text-brand-yellow">Offerte</a>
-        <a href="/prodotti" class="py-3 border-b border-white/10 hover:text-brand-yellow">Prodotti</a>
-        <a href="#punti-vendita" class="py-3 border-b border-white/10 hover:text-brand-yellow">Punti di Vendita</a>
-        <a href="#recensioni" class="py-3 border-b border-white/10 hover:text-brand-yellow">Recensioni</a>
-        <a href="#chi-siamo" class="py-3 hover:text-brand-yellow">Chi Siamo</a>
-        {menuPages.map((mp) => (
-          <a href={`/pagina/${mp.slug}`} class="py-3 border-b border-white/10 hover:text-brand-yellow">{mp.title}</a>
-        ))}
+        {headerItems.length > 0
+          ? headerItems.map((hi) => (
+              <a href={hi.url} class="py-3 border-b border-white/10 hover:text-brand-yellow">{hi.label}</a>
+            ))
+          : menuPages.map((mp) => (
+              <a href={`/pagina/${mp.slug}`} class="py-3 border-b border-white/10 hover:text-brand-yellow">{mp.title}</a>
+            ))}
         {auth ? (
           <div class="pt-3">
             <a href="/profilo" class="py-3 text-brand-yellow font-semibold">Profilo</a>
