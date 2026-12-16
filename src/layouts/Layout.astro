@@ -5,8 +5,9 @@ import type { AuthPayload } from "../server/auth.ts";
 // auth = utente autenticato (opzionale): decide i link dell'header.
 const auth = (Astro.props.auth as AuthPayload | undefined) ?? undefined;
 
-// Saluto con "Ciao, Nome Cognome" (fallback: email).
-const greeting = auth ? ((auth.nome || "") + " " + (auth.cognome || "").trim() || auth.email) + " (" + (auth.role || "") + ")" : "";
+// Saluto con "Ciao, Nome Cognome" (fallback: email). Il ruolo non va nel saluto:
+// appesantiva l'header e si impagina male; è visibile nel profilo e nelle tabelle.
+const greeting = auth ? ((auth.nome || "") + " " + (auth.cognome || "").trim() || auth.email) : "";
 ---
 
 <!doctype html>
