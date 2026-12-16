@@ -15,6 +15,13 @@
 .pb-toolbar button { border-radius: 6px; border: none; background: transparent; color: #d4d4d8; width: 24px; height: 24px; font-size: .75rem; cursor: pointer; }
 .pb-toolbar button:hover { background: rgba(250,204,21,.15); color: #FACC15; }
 
+/* Drag & drop blocchi: handle ≡ nella toolbar + feedback visivo */
+.pb-toolbar[draggable="true"] { cursor: grab; }
+.pb-drag-handle { margin-left: auto; color: #52525b; font-size: .8rem; padding: 0 4px; cursor: grab; user-select: none; }
+.pb-card.pb-dragging { opacity: .45; }
+.pb-card.pb-drop-before { box-shadow: 0 -3px 0 0 #FACC15; }
+.pb-card.pb-drop-after { box-shadow: 0 3px 0 0 #FACC15; }
+
 .pb-preview { padding: 12px 14px; color: #e4e4e7; font-size: .8rem; }
 .pb-hero h1 { font-family: "Bebas Neue", sans-serif; font-size: 1.6rem; color: #FACC15; letter-spacing: .02em; }
 .pb-hero p { color: #a1a1aa; margin-top: 4px; }

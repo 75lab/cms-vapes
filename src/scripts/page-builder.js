@@ -205,12 +205,13 @@ export function initPageBuilder(opts) {
       const def = BLOCK_DEFS.find(d => d.type === b.type);
       const card = document.createElement("div");
       card.className = "pb-card";
+      card.dataset.idx = String(idx);
       card.innerHTML = `
-        <div class="pb-toolbar">
+        <div class="pb-toolbar" draggable="true">
           <span class="pb-label">${def ? def.icon + " " + def.label : b.type}</span>
+          <span class="pb-drag-handle" title="Trascina per spostare">\u2261</span>
           <button type="button" data-act="up" title="Sposta giu">\u2191</button>
           <button type="button" data-act="down" title="Sposta giu">\u2193</button>
-          <button type="button" data-act="preview" title="Anteprima pagina completa">\u{1F441}</button>
           <button type="button" data-act="edit" title="Modifica">\u2699</button>
           <button type="button" data-act="del" title="Elimina">\u2715</button>
         </div>
@@ -218,11 +219,51 @@ export function initPageBuilder(opts) {
       card.querySelector('[data-act="up"]').onclick = () => { if (idx > 0) { [blocks[idx-1], blocks[idx]] = [blocks[idx], blocks[idx-1]]; render(); persist(); } };
       card.querySelector('[data-act="down"]').onclick = () => { if (idx < blocks.length - 1) { [blocks[idx+1], blocks[idx]] = [blocks[idx], blocks[idx+1]]; render(); persist(); } };
       card.querySelector('[data-act="del"]').onclick = () => { blocks.splice(idx, 1); render(); persist(); };
-      card.querySelector('[data-act="preview"]').onclick = () => openLivePreview();
       card.querySelector('[data-act="edit"]').onclick = () => openPropsEditor(b, idx);
+      bindCardDrag(card);
       canvas.appendChild(card);
     });
     if (!blocks.length) canvas.innerHTML = '<p class="pb-empty">Nessun blocco. Aggiungine uno dalla palette.</p>';
+  }
+
+  // Drag & drop dei blocchi: si trascina dalla barra del titolo (drag handle),
+  // le frecce ↑↓ restano come metodo alternativo.
+  function bindCardDrag(card) {
+    const handle = card.querySelector(".pb-toolbar");
+    let dragIdx = null;
+    handle.addEventListener("dragstart", (e) => {
+      dragIdx = Number(card.dataset.idx);
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", String(dragIdx));
+      card.classList.add("pb-dragging");
+    });
+    handle.addEventListener("dragend", () => {
+      dragIdx = null;
+      card.classList.remove("pb-dragging");
+      root.querySelectorAll(".pb-card.pb-drop-before, .pb-card.pb-drop-after").forEach((c) => c.classList.remove("pb-drop-before", "pb-drop-after"));
+    });
+    handle.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+      const r = card.getBoundingClientRect();
+      const before = e.clientY < r.top + r.height / 2;
+      card.classList.toggle("pb-drop-before", before);
+      card.classList.toggle("pb-drop-after", !before);
+    });
+    handle.addEventListener("dragleave", () => card.classList.remove("pb-drop-before", "pb-drop-after"));
+    handle.addEventListener("drop", (e) => {
+      e.preventDefault();
+      const from = Number(e.dataTransfer.getData("text/plain"));
+      const to = Number(card.dataset.idx);
+      if (!Number.isInteger(from) || from === to) return;
+      const r = card.getBoundingClientRect();
+      const before = e.clientY < r.top + r.height / 2;
+      // Rimuovo prima il blocco trascinatore: l'indice di destinazione si adegga.
+      const [moved] = blocks.splice(from, 1);
+      let insertAt = from < to ? to - (before ? 1 : 0) : to + (before ? 0 : 1);
+      blocks.splice(Math.max(0, Math.min(insertAt, blocks.length)), 0, moved);
+      render(); persist();
+    });
   }
 
   function addBlock(type) {
