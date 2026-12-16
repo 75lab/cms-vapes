@@ -27,8 +27,34 @@ if (request.method === "POST") {
   const inMenu = fd.get("inMenu") === "1";
   const showTitle = fd.get("showTitle") === "1";
 
+  // Sincronizza la voce di menù principale (gruppo "header") con il flag inMenu.
+  async function syncMenuEntry(pageSlug: string, pageTitle: string, wantInMenu: boolean) {
+    const url = `/pagina/${pageSlug}`;
+    try {
+      const existing = await prisma.menuItem.findFirst({ where: { group: "header", OR: [{ url }, { label: pageTitle }] } });
+      if (wantInMenu) {
+        if (existing) {
+          await prisma.menuItem.update({ where: { id: existing.id }, data: { label: pageTitle, url } });
+        } else {
+          const last = await prisma.menuItem.findFirst({ where: { group: "header" }, orderBy: { sort: "desc" } });
+          await prisma.menuItem.create({ data: { group: "header", label: pageTitle, url, sort: (last?.sort ?? -1) + 1 } });
+        }
+      } else if (existing) {
+        await prisma.menuItem.delete({ where: { id: existing.id } });
+      }
+    } catch {}
+  }
+
   if (deleteId) {
-    try { await prisma.content.delete({ where: { id: Number(deleteId) } }); } catch {}
+    const pageId = Number(deleteId);
+    try {
+      // Rimuove anche la voce corrispondente dal menù principale (URL /pagina/<slug>).
+      const deleted = await prisma.content.findUnique({ where: { id: pageId }, select: { slug: true } });
+      if (deleted) {
+        await prisma.menuItem.deleteMany({ where: { group: "header", url: `/pagina/${deleted.slug}` } });
+      }
+      await prisma.content.delete({ where: { id: pageId } });
+    } catch {}
     return new Response(null, { status: 303, headers: { Location: "/admin/pages" } });
   }
 
@@ -44,13 +70,15 @@ if (request.method === "POST") {
       await prisma.content.updateMany({ where: { isHomepage: true, id: { not: Number(editId) } }, data: { isHomepage: false } });
     }
     await prisma.content.update({ where: { id: Number(editId) }, data: { title, slug, body: bodyVal, content: (contentVal ?? undefined) as any, isHomepage, inMenu, showTitle } });
+    await syncMenuEntry(slug, title, inMenu);
   } else {
     const conflict = await prisma.content.findFirst({ where: { slug, type: "PAGE" } });
     if (conflict) return new Response(JSON.stringify({ error: "Slug già in uso" }), { status: 400 });
     if (isHomepage) {
       await prisma.content.updateMany({ where: { isHomepage: true }, data: { isHomepage: false } });
     }
-    await prisma.content.create({ data: { authorId: auth.sub, type: "PAGE", title, slug, body: bodyVal, content: (contentVal ?? undefined) as any, published: true, isHomepage, inMenu, showTitle } });
+    const created = await prisma.content.create({ data: { authorId: auth.sub, type: "PAGE", title, slug, body: bodyVal, content: (contentVal ?? undefined) as any, published: true, isHomepage, inMenu, showTitle } });
+    if (inMenu) await syncMenuEntry(slug, title, true);
   }
 
   return new Response(null, { status: 303, headers: { Location: "/admin/pages" } });

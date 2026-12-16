@@ -20,6 +20,14 @@ if (request.method === "POST") {
     return new Response(null, { status: 303, headers: { Location: `/admin/menus?${qs}` } });
   };
 
+  // Se la voce riguarda una pagina del CMS (/pagina/<slug>), tiene
+  // sincronizzato il flag "inMenu" della pagina stessa.
+  async function syncPageFlag(url: string, inMenu: boolean) {
+    const m = /^\/pagina\/([^/?#]+)$/.exec(url);
+    if (!m) return;
+    try { await prisma.content.updateMany({ where: { type: "PAGE", slug: m[1] }, data: { inMenu } }); } catch {}
+  }
+
   if (action === "add_item") {
     const groupId = String(fd.get("groupId") ?? "");
     const label = String(fd.get("label") ?? "").trim();
@@ -27,6 +35,7 @@ if (request.method === "POST") {
     if (!groupId || !label || !url) return new Response(JSON.stringify({ error: "Compila etichetta e URL" }), { status: 400 });
     const last = await prisma.menuItem.findFirst({ where: { group: groupId }, orderBy: { sort: "desc" } });
     await prisma.menuItem.create({ data: { group: groupId, label, url, sort: (last?.sort ?? -1) + 1 } });
+    await syncPageFlag(url, true);
     return redirect({ added: "1" });
   }
 
@@ -35,13 +44,20 @@ if (request.method === "POST") {
     const label = String(fd.get("label") ?? "").trim();
     const url = String(fd.get("url") ?? "").trim();
     if (!itemId || !label || !url) return new Response(JSON.stringify({ error: "Compila etichetta e URL" }), { status: 400 });
+    const prev = await prisma.menuItem.findUnique({ where: { id: itemId }, select: { url: true } });
     await prisma.menuItem.update({ where: { id: itemId }, data: { label, url } });
+    if (prev && prev.url !== url) await syncPageFlag(prev.url, false);
+    await syncPageFlag(url, true);
     return redirect();
   }
 
   if (action === "delete_item") {
     const itemId = Number(fd.get("itemId"));
-    if (itemId) await prisma.menuItem.delete({ where: { id: itemId } });
+    if (itemId) {
+      const item = await prisma.menuItem.findUnique({ where: { id: itemId }, select: { url: true } });
+      await prisma.menuItem.delete({ where: { id: itemId } });
+      if (item) await syncPageFlag(item.url, false);
+    }
     return redirect();
   }
 
