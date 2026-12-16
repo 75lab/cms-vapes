@@ -5,15 +5,24 @@ import "../styles/frontend.css";
 
 const auth = (Astro.props.auth as AuthPayload | undefined) ?? undefined;
 
-// Voci di menù: pagine marcate "inMenu" nell'admin.
+// Voci di menù: gestite da /admin/menus (MenuGroup/MenuItem). Fallback: pagine "inMenu".
 let menuPages: { title: string; slug: string }[] = [];
+let headerItems: { label: string; url: string }[] = [];
+let footerMenus: { name: string; items: { label: string; url: string }[] }[] = [];
 try {
-  const rows = await prisma.content.findMany({
-    where: { type: "PAGE", inMenu: true },
-    orderBy: { title: "asc" },
-    select: { title: true, slug: true },
+  const g = await prisma.menuGroup.findMany({
+    orderBy: { position: "asc" },
+    include: { items: { orderBy: { sort: "asc" }, select: { label: true, url: true } } },
   });
-  menuPages = rows;
+  headerItems = g.find((x) => x.id === "header")?.items ?? [];
+  footerMenus = g.filter((x) => x.id !== "header").map((x) => ({ name: x.name, items: x.items }));
+  if (headerItems.length === 0) {
+    menuPages = await prisma.content.findMany({
+      where: { type: "PAGE", inMenu: true },
+      orderBy: { title: "asc" },
+      select: { title: true, slug: true },
+    });
+  }
 } catch {}
 ---
 
@@ -85,9 +94,13 @@ try {
         <a href="#punti-vendita" class="hover:text-brand-yellow transition-colors">Punti di Vendita</a>
         <a href="#recensioni" class="hover:text-brand-yellow transition-colors">Recensioni</a>
         <a href="#chi-siamo" class="hover:text-brand-yellow transition-colors">Chi Siamo</a>
-        {menuPages.map((mp) => (
-          <a href={`/pagina/${mp.slug}`} class="hover:text-brand-yellow transition-colors">{mp.title}</a>
-        ))}
+        {headerItems.length > 0
+          ? headerItems.map((hi) => (
+              <a href={hi.url} class="hover:text-brand-yellow transition-colors">{hi.label}</a>
+            ))
+          : menuPages.map((mp) => (
+              <a href={`/pagina/${mp.slug}`} class="hover:text-brand-yellow transition-colors">{mp.title}</a>
+            ))}
       </nav>
 
       <div class="flex items-center gap-2 sm:gap-3">
@@ -165,34 +178,22 @@ try {
             <a href="/" aria-label="X" class="h-9 w-9 inline-flex items-center justify-center rounded-full border border-white/15 hover:bg-brand-yellow hover:text-brand-black text-white transition-colors"><svg viewBox="0 0 24 24" class="w-4 h-4" fill="currentColor" aria-hidden="true"><path d="M18.5 3H21L13.6 14.2L21.8 21H17.2L11.2 15.2L4.8 21H1.3L8.9 12.6L1.3 3H5.9L11.4 8.6L18.5 3Z"/></svg></a>
           </div>
         </div>
-        <div>
-          <h3 class="font-semibold">Shop</h3>
-          <ul class="mt-4 space-y-2.5 text-sm text-white/60">
-            <li><a href="/prodotti" class="hover:text-brand-yellow">Box Mod</a></li>
-            <li><a href="/prodotti" class="hover:text-brand-yellow">Liquidi</a></li>
-            <li><a href="/prodotti" class="hover:text-brand-yellow">Pod System</a></li>
-            <li><a href="/prodotti" class="hover:text-brand-yellow">Coils &amp; Ricambi</a></li>
-          </ul>
-        </div>
-        <div>
-          <h3 class="font-semibold">Assistenza</h3>
-          <ul class="mt-4 space-y-2.5 text-sm text-white/60">
-            <li><a href="#contatti" class="hover:text-brand-yellow">Contatti</a></li>
-            <li><a href="#contatti" class="hover:text-brand-yellow">Ritiro in negozio</a></li>
-            <li><a href="#contatti" class="hover:text-brand-yellow">Resi e Rimborsi</a></li>
-            <li><a href="#contatti" class="hover:text-brand-yellow">FAQ</a></li>
-            <li><a href="https://wa.me/393332534530" class="hover:text-brand-yellow flex items-center gap-1.5" id="footerWhatsApp"><i data-lucide="message-circle" class="w-4 h-4 text-green-500"></i> WhatsApp</a></li>
-          </ul>
-        </div>
-        <div>
-          <h3 class="font-semibold">Azienda</h3>
-          <ul class="mt-4 space-y-2.5 text-sm text-white/60">
-            <li><a href="#chi-siamo" class="hover:text-brand-yellow">Chi Siamo</a></li>
-            <li><a href="#punti-vendita" class="hover:text-brand-yellow">Punti di Vendita</a></li>
-            <li><a href="#contatti" class="hover:text-brand-yellow">Privacy &amp; Cookie</a></li>
-            <li><a href="#contatti" class="hover:text-brand-yellow">Termini e Condizioni</a></li>
-          </ul>
-        </div>
+        {footerMenus.map((fm) => (
+          <div>
+            <h3 class="font-semibold">{fm.name}</h3>
+            <ul class="mt-4 space-y-2.5 text-sm text-white/60">
+              {fm.items.map((fi) => (
+                <li>
+                  {fi.url.includes("wa.me") ? (
+                    <a href={fi.url} class="hover:text-brand-yellow flex items-center gap-1.5" id="footerWhatsApp"><i data-lucide="message-circle" class="w-4 h-4 text-green-500"></i> {fi.label}</a>
+                  ) : (
+                    <a href={fi.url} class="hover:text-brand-yellow">{fi.label}</a>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </div>
       <div class="mt-10 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-white/50">
         <p>© 2026 1.9.VAPES Tutti i diritti riservati.</p>

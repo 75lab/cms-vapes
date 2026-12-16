@@ -1,0 +1,240 @@
+---
+// Gestione menù: voce principale header + tre menù footer (titolo, posizione, voci).
+import Layout from "@layouts/Layout.astro";
+import { prisma } from "../../server/db.ts";
+import { getTokenFromCookie, isAdmin } from "../../server/auth.ts";
+
+const { request } = Astro;
+const auth = getTokenFromCookie(request.headers.get("cookie") ?? undefined);
+
+if (!auth || !isAdmin(auth.role)) {
+  return new Response("Admin richiesto", { status: 302 });
+}
+
+if (request.method === "POST") {
+  const fd = await request.formData();
+  const action = String(fd.get("action") ?? "");
+  const redirect = (params: Record<string, string> = {}) => {
+    const qs = new URLSearchParams({ ...Object.fromEntries(fd.getAll("groupId").map(g => ["groupId", String(g)])), ...params }).toString();
+    return new Response(null, { status: 303, headers: { Location: `/admin/menus?${qs}` } });
+  };
+
+  if (action === "add_item") {
+    const groupId = String(fd.get("groupId") ?? "");
+    const label = String(fd.get("label") ?? "").trim();
+    const url = String(fd.get("url") ?? "").trim();
+    if (!groupId || !label || !url) return new Response(JSON.stringify({ error: "Compila etichetta e URL" }), { status: 400 });
+    const last = await prisma.menuItem.findFirst({ where: { group: groupId }, orderBy: { sort: "desc" } });
+    await prisma.menuItem.create({ data: { group: groupId, label, url, sort: (last?.sort ?? -1) + 1 } });
+    return redirect({ added: "1" });
+  }
+
+  if (action === "update_item") {
+    const itemId = Number(fd.get("itemId"));
+    const label = String(fd.get("label") ?? "").trim();
+    const url = String(fd.get("url") ?? "").trim();
+    if (!itemId || !label || !url) return new Response(JSON.stringify({ error: "Compila etichetta e URL" }), { status: 400 });
+    await prisma.menuItem.update({ where: { id: itemId }, data: { label, url } });
+    return redirect();
+  }
+
+  if (action === "delete_item") {
+    const itemId = Number(fd.get("itemId"));
+    if (itemId) await prisma.menuItem.delete({ where: { id: itemId } });
+    return redirect();
+  }
+
+  if (action === "move_item") {
+    const itemId = Number(fd.get("itemId"));
+    const dir = String(fd.get("dir") ?? "");
+    const item = await prisma.menuItem.findUnique({ where: { id: itemId } });
+    if (item) {
+      const others = dir === "up"
+        ? await prisma.menuItem.findMany({ where: { group: item.group, sort: { lt: item.sort } }, orderBy: { sort: "desc" }, take: 1 })
+        : await prisma.menuItem.findMany({ where: { group: item.group, sort: { gt: item.sort } }, orderBy: { sort: "asc" }, take: 1 });
+      const neighbor = others[0];
+      if (neighbor) {
+        await prisma.$transaction([
+          prisma.menuItem.update({ where: { id: item.id }, data: { sort: neighbor.sort } }),
+          prisma.menuItem.update({ where: { id: neighbor.id }, data: { sort: item.sort } }),
+        ]);
+      }
+    }
+    return redirect();
+  }
+
+  if (action === "rename_group") {
+    const groupId = String(fd.get("groupId") ?? "");
+    const name = String(fd.get("name") ?? "").trim();
+    if (groupId !== "header" && name) {
+      await prisma.menuGroup.update({ where: { id: groupId }, data: { name } });
+    }
+    return redirect();
+  }
+
+  if (action === "move_group") {
+    const groupId = String(fd.get("groupId") ?? "");
+    const dir = String(fd.get("dir") ?? "");
+    if (groupId !== "header") {
+      const group = await prisma.menuGroup.findUnique({ where: { id: groupId } });
+      if (group) {
+        const others = dir === "up"
+          ? await prisma.menuGroup.findMany({ where: { id: { not: "header" }, position: { lt: group.position } }, orderBy: { position: "desc" }, take: 1 })
+          : await prisma.menuGroup.findMany({ where: { id: { not: "header" }, position: { gt: group.position } }, orderBy: { position: "asc" }, take: 1 });
+        const neighbor = others[0];
+        if (neighbor) {
+          await prisma.$transaction([
+            prisma.menuGroup.update({ where: { id: group.id }, data: { position: neighbor.position } }),
+            prisma.menuGroup.update({ where: { id: neighbor.id }, data: { position: group.position } }),
+          ]);
+        }
+      }
+    }
+    return redirect();
+  }
+
+  if (action === "delete_group") {
+    const groupId = String(fd.get("groupId") ?? "");
+    if (groupId !== "header") await prisma.menuGroup.delete({ where: { id: groupId } });
+    return redirect();
+  }
+
+  return new Response(JSON.stringify({ error: "Azione sconosciuta" }), { status: 400 });
+}
+
+const focusGroup = String(Astro.url.searchParams.get("groupId") ?? "header");
+const added = Astro.url.searchParams.get("added") === "1";
+
+const groups = await prisma.menuGroup.findMany({
+  orderBy: [{ position: "asc" }, { id: "asc" }],
+  include: { items: { orderBy: { sort: "asc" } } },
+});
+const footerGroups = groups.filter(g => g.id !== "header");
+const headerGroup = groups.find(g => g.id === "header");
+---
+
+<Layout title="Menù" auth={auth} />
+
+<div class="mx-auto max-w-5xl px-3 py-6 sm:px-4 sm:py-[1.2rem]">
+  <div class="mb-5 flex items-end justify-between sm:mb-6">
+    <div>
+      <h1 class="text-xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-2xl">Menù</h1>
+      <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Gestisci le voci del menù principale (header) e i tre menù del footer: inserimento, modifica, cancellazione e ordinamento.</p>
+    </div>
+  </div>
+
+  {added && (
+    <div class="mb-4 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-950 dark:text-emerald-300">Voce aggiunta.</div>
+  )}
+
+  <!-- Menù principale (header) -->
+  <details class="mb-5 rounded-xl border border-slate-200 px-4 py-[1.15rem] dark:border-slate-700/60 dark:bg-slate-900" open={focusGroup === "header"}>
+    <summary class="cursor-pointer list-none text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+      <i data-lucide="align-justify" class="w-4 h-4"></i> Menù principale (header)
+    </summary>
+
+    <ul class="mt-4 space-y-2">
+      {headerGroup?.items.map((it, idx) => (
+        <li class="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-slate-700/60 dark:bg-slate-800">
+          <form method="POST" class="flex items-center gap-1">
+            <input type="hidden" name="action" value="move_item" />
+            <input type="hidden" name="itemId" value={it.id} />
+            <button type="submit" name="dir" value="up" class="rounded px-1.5 py-1 text-xs hover:bg-slate-100 disabled:opacity-30 dark:hover:bg-slate-700" disabled={idx === 0} title="Sposta su">↑</button>
+            <button type="submit" name="dir" value="down" class="rounded px-1.5 py-1 text-xs hover:bg-slate-100 disabled:opacity-30 dark:hover:bg-slate-700" disabled={idx === (headerGroup?.items.length ?? 1) - 1} title="Sposta giù">↓</button>
+          </form>
+          <form method="POST" class="flex flex-1 items-center gap-2">
+            <input type="hidden" name="action" value="update_item" />
+            <input type="hidden" name="itemId" value={it.id} />
+            <input type="text" name="label" value={it.label} class="w-40 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
+            <input type="text" name="url" value={it.url} class="flex-1 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
+            <button type="submit" class="rounded-lg bg-blue-600 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-blue-700">Salva</button>
+          </form>
+          <form method="POST" onsubmit="return confirm('Eliminare la voce di menù?')">
+            <input type="hidden" name="action" value="delete_item" />
+            <input type="hidden" name="itemId" value={it.id} />
+            <button type="submit" class="rounded-lg border border-red-300 px-2.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 dark:border-red-800/60 dark:text-red-400 dark:hover:bg-red-950">Elimina</button>
+          </form>
+        </li>
+      ))}
+    </ul>
+
+    <form method="POST" class="mt-4 flex items-center gap-2 border-t border-slate-200 pt-4 dark:border-slate-700/60">
+      <input type="hidden" name="action" value="add_item" />
+      <input type="hidden" name="groupId" value="header" />
+      <input type="text" name="label" placeholder="Etichetta" class="w-40 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-slate-600 dark:bg-slate-900 dark:text-white" required />
+      <input type="text" name="url" placeholder="/url oppure #ancora" class="flex-1 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-slate-600 dark:bg-slate-900 dark:text-white" required />
+      <button type="submit" class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700">+ Aggiungi</button>
+    </form>
+  </details>
+
+  <!-- Menù footer -->
+  {footerGroups.map((g) => (
+    <details class="mb-5 rounded-xl border border-slate-200 px-4 py-[1.15rem] dark:border-slate-700/60 dark:bg-slate-900" open={focusGroup === g.id}>
+      <summary class="cursor-pointer list-none flex items-center gap-2">
+        <i data-lucide="align-right" class="w-4 h-4"></i>
+        <span class="text-sm font-semibold text-slate-900 dark:text-white">Menù footer</span>
+        <span class="rounded-full bg-slate-100 px-2 py-[1px] text-[.6rem] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">posizione {g.position}</span>
+      </summary>
+
+      <div class="mt-4 flex items-center gap-2 border-b border-slate-200 pb-4 dark:border-slate-700/60">
+        <form method="POST" class="flex items-center gap-2">
+          <input type="hidden" name="action" value="rename_group" />
+          <input type="hidden" name="groupId" value={g.id} />
+          <label class="text-xs text-slate-500 dark:text-slate-400">Titolo</label>
+          <input type="text" name="name" value={g.name} class="w-52 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
+          <button type="submit" class="rounded-lg bg-blue-600 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-blue-700">Salva titolo</button>
+        </form>
+        <div class="ml-auto flex items-center gap-1">
+          <form method="POST">
+            <input type="hidden" name="action" value="move_group" />
+            <input type="hidden" name="groupId" value={g.id} />
+            <button type="submit" name="dir" value="up" class="rounded-lg border border-slate-300 px-2 py-1.5 text-xs hover:bg-slate-100 dark:border-slate-600 dark:hover:bg-slate-800" title="Sposta il menù prima">↑</button>
+          </form>
+          <form method="POST">
+            <input type="hidden" name="action" value="move_group" />
+            <input type="hidden" name="groupId" value={g.id} />
+            <button type="submit" name="dir" value="down" class="rounded-lg border border-slate-300 px-2 py-1.5 text-xs hover:bg-slate-100 dark:border-slate-600 dark:hover:bg-slate-800" title="Sposta il menù dopo">↓</button>
+          </form>
+          <form method="POST" onsubmit="return confirm('Eliminare questo menù footer e tutte le sue voci?')">
+            <input type="hidden" name="action" value="delete_group" />
+            <input type="hidden" name="groupId" value={g.id} />
+            <button type="submit" class="rounded-lg border border-red-300 px-2.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 dark:border-red-800/60 dark:text-red-400 dark:hover:bg-red-950">Elimina menù</button>
+          </form>
+        </div>
+      </div>
+
+      <ul class="mt-4 space-y-2">
+        {g.items.map((it, idx) => (
+          <li class="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-slate-700/60 dark:bg-slate-800">
+            <form method="POST" class="flex items-center gap-1">
+              <input type="hidden" name="action" value="move_item" />
+              <input type="hidden" name="itemId" value={it.id} />
+              <button type="submit" name="dir" value="up" class="rounded px-1.5 py-1 text-xs hover:bg-slate-100 disabled:opacity-30 dark:hover:bg-slate-700" disabled={idx === 0} title="Sposta su">↑</button>
+              <button type="submit" name="dir" value="down" class="rounded px-1.5 py-1 text-xs hover:bg-slate-100 disabled:opacity-30 dark:hover:bg-slate-700" disabled={idx === g.items.length - 1} title="Sposta giù">↓</button>
+            </form>
+            <form method="POST" class="flex flex-1 items-center gap-2">
+              <input type="hidden" name="action" value="update_item" />
+              <input type="hidden" name="itemId" value={it.id} />
+              <input type="text" name="label" value={it.label} class="w-40 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
+              <input type="text" name="url" value={it.url} class="flex-1 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
+              <button type="submit" class="rounded-lg bg-blue-600 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-blue-700">Salva</button>
+            </form>
+            <form method="POST" onsubmit="return confirm('Eliminare la voce di menù?')">
+              <input type="hidden" name="action" value="delete_item" />
+              <input type="hidden" name="itemId" value={it.id} />
+              <button type="submit" class="rounded-lg border border-red-300 px-2.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 dark:border-red-800/60 dark:text-red-400 dark:hover:bg-red-950">Elimina</button>
+            </form>
+          </li>
+        ))}
+      </ul>
+
+      <form method="POST" class="mt-4 flex items-center gap-2 border-t border-slate-200 pt-4 dark:border-slate-700/60">
+        <input type="hidden" name="action" value="add_item" />
+        <input type="hidden" name="groupId" value={g.id} />
+        <input type="text" name="label" placeholder="Etichetta" class="w-40 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-slate-600 dark:bg-slate-900 dark:text-white" required />
+        <input type="text" name="url" placeholder="/url oppure #ancora" class="flex-1 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-slate-600 dark:bg-slate-900 dark:text-white" required />
+        <button type="submit" class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700">+ Aggiungi</button>
+      </form>
+    </details>
+  ))}
+</div>

@@ -254,3 +254,24 @@ enum ContentType {
   PAGE
   ARTICLE
 }
+
+model MenuGroup {
+  id       String   @id // es. "header", "footer-1"...
+  name     String   @default("") // titolo (usato per i gruppi footer)
+  position Int      @default(0) // ordine del gruppo (footer)
+  items    MenuItem[]
+
+  @@map("MenuGroup")
+}
+
+model MenuItem {
+  id       Int      @id @default(autoincrement())
+  group    String   @map("group_id")
+  groupRel MenuGroup @relation(fields: [group], references: [id], onDelete: Cascade)
+  label    String
+  url      String
+  sort     Int      @default(0)
+
+  @@index([group], map: "MenuItem_group_idx")
+  @@map("MenuItem")
+}
