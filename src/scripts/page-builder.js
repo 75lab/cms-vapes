@@ -242,16 +242,25 @@ export function initPageBuilder(opts) {
       card.classList.remove("pb-dragging");
       root.querySelectorAll(".pb-card.pb-drop-before, .pb-card.pb-drop-after").forEach((c) => c.classList.remove("pb-drop-before", "pb-drop-after"));
     });
-    handle.addEventListener("dragover", (e) => {
-      e.preventDefault();
-      e.dataTransfer.dropEffect = "move";
+    // Dragover/drop sull'intera card (non solo la barra): il puntatore viene
+    // accettato anche nel gap tra due blocchi o sulla parte bassa di una card.
+    const placeIndicator = (e) => {
       const r = card.getBoundingClientRect();
       const before = e.clientY < r.top + r.height / 2;
       card.classList.toggle("pb-drop-before", before);
       card.classList.toggle("pb-drop-after", !before);
+    };
+    card.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+      placeIndicator(e);
     });
-    handle.addEventListener("dragleave", () => card.classList.remove("pb-drop-before", "pb-drop-after"));
-    handle.addEventListener("drop", (e) => {
+    card.addEventListener("dragleave", (e) => {
+      // L'indicatore si pulisce solo quando il puntatore lascia davvero la card.
+      if (card.contains(e.relatedTarget)) return;
+      card.classList.remove("pb-drop-before", "pb-drop-after");
+    });
+    card.addEventListener("drop", (e) => {
       e.preventDefault();
       const from = Number(e.dataTransfer.getData("text/plain"));
       const to = Number(card.dataset.idx);
