@@ -22,3 +22,6 @@ public/uploads/*
 
 # Dump SQL a livello di root (backup DB, mai in repo; le migration Prisma restano valide)
 /*.sql
+
+# Credenziali git locali (non committare mai)
+.git-credentials
