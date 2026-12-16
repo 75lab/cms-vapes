@@ -1,16 +1,18 @@
 ---
-import Layout from "../layouts/Layout.astro";
-import { getTokenFromCookie, isAdmin } from "../server/auth.ts";
+import Frontend from "../layouts/Frontend.astro";
+import { getTokenFromCookie } from "../server/auth.ts";
 import { prisma } from "../server/db.ts";
+import { formatPrice } from "../server/api/products.ts";
 
-const { request, form } = Astro;
+const { request } = Astro;
 const auth = getTokenFromCookie(request.headers.get("cookie") ?? undefined);
 
+// Pagina riservata agli utenti loggati: rimando al login con ritorno alla pagina.
 if (!auth) {
-  return new Response("Non autenticato", { status: 401 });
+  return Astro.redirect("/login?returnTo=/profilo");
 }
 
-// POST: gestire sia dati personali (nome/cognome/telefono/email) che password.
+// POST: gestisce i dati personali (nome/cognome/telefono/email) e il cambio password.
 if (request.method === "POST") {
   const fd = await request.formData();
 
@@ -57,15 +59,17 @@ const isUser = auth.role === "USER";
 // GET: leggere i dati attuali dal DB.
 const profile = await prisma.user.findUnique({
   where: { id: auth.sub },
-  select: { nome: true, cognome: true, telefono: true, fidelityCard: true },
+  select: { nome: true, cognome: true, telefono: true, fidelityCard: true, createdAt: true },
 });
 
-// Solo per ruoli USER (gli admin hanno la Dashboard con gli ultimi ordini).
-const orders = isUser ? await prisma.order.findMany({
-  where: { userId: auth.sub },
-  include: { items: { include: { product: true } } },
-  orderBy: { createdAt: "desc" },
-}) : [];
+// Storico acquisti: solo per il ruolo cliente (gli admin usano la Dashboard).
+const orders = isUser
+  ? await prisma.order.findMany({
+      where: { userId: auth.sub },
+      include: { items: { include: { product: true } } },
+      orderBy: { createdAt: "desc" },
+    })
+  : [];
 
 const status = await prisma.user.findUnique({ where: { id: auth.sub }, select: { status: true } });
 
@@ -81,155 +85,207 @@ if (usp.get("saved") === "1") {
   msg = "Errore: password corrente non valida o password non corrispondenti.";
 }
 
+// Badge stato account (stile frontend scuro).
 const statusLabel: Record<string, { label: string; color: string }> = {
-  PENDING:   { label: "In attesa",    color: "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300" },
-  APPROVED:  { label: "Approvato",    color: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300" },
-  REJECTED:  { label: "Respinto",     color: "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300" },
+  PENDING:  { label: "In attesa",  color: "bg-amber-400/15 text-amber-300 border-amber-400/30" },
+  APPROVED: { label: "Approvato",  color: "bg-emerald-400/15 text-emerald-300 border-emerald-400/30" },
+  REJECTED: { label: "Respinto",   color: "bg-red-400/15 text-red-300 border-red-400/30" },
 };
 const statusInfo = status?.status ? statusLabel[status.status] : null;
+
+// Badge stato ordine.
+const orderStatusLabel: Record<string, { label: string; color: string }> = {
+  PENDING:   { label: "In attesa",  color: "bg-amber-400/15 text-amber-300 border-amber-400/30" },
+  PAID:      { label: "Pagato",     color: "bg-emerald-400/15 text-emerald-300 border-emerald-400/30" },
+  SHIPPED:   { label: "Spedito",    color: "bg-sky-400/15 text-sky-300 border-sky-400/30" },
+  CANCELLED: { label: "Annullato",  color: "bg-red-400/15 text-red-300 border-red-400/30" },
+};
+
+const fmtDate = (d: Date) =>
+  new Intl.DateTimeFormat("it-IT", { day: "2-digit", month: "long", year: "numeric" }).format(d);
+
+const inputClass =
+  "w-full rounded-lg bg-black border border-white/20 px-3 py-2 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-brand-yellow";
+const labelClass = "mb-1 block text-xs font-medium uppercase tracking-wider text-white/40";
+const cardClass = "rounded-2xl bg-zinc-900/40 border border-white/10 p-5 sm:p-6";
 ---
 
-<Layout title="Profilo" auth={auth} />
+<Frontend title="Il mio profilo | 1.9.VAPES" auth={auth}>
 
-<div class="mx-auto max-w-5xl px-3 py-6 sm:px-4 sm:py-8">
+<section class="max-w-7xl mx-auto px-4 py-8 sm:py-12">
 
-  <!-- Header: titolo + badge status -->
-  <div class="mb-5 flex items-end justify-between sm:mb-6">
-    <div class="flex items-center gap-x-3">
-      <h1 class="text-xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-2xl">Profilo</h1>
-      {auth.role === "USER" && statusInfo ? (
-        <span class={`rounded-md px-2 py-[3px] text-xs font-semibold uppercase tracking-wider ${statusInfo.color}`}>
-          {statusInfo.label}
-        </span>
-      ) : null}</div>
+  <!-- Header pagina -->
+  <div class="mb-8 flex flex-wrap items-center gap-3">
+    <h1 class="font-display text-4xl sm:text-5xl">Il mio <span class="text-gradient">Profilo</span></h1>
+    {isUser && statusInfo ? (
+      <span class={`rounded-full border px-3 py-1 text-xs font-semibold uppercase tracking-wider ${statusInfo.color}`}>
+        {statusInfo.label}
+      </span>
+    ) : null}
   </div>
 
-  <!-- Feedback message -->
+  <!-- Feedback messaggi -->
   {msg && (
-    <div class="mb-4 rounded-xl border px-4 py-2.5 text-sm font-medium"
-         class:list={{ "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-950 dark:text-emerald-300": usp.get("saved") === "1" || usp.get("pw") === "1",
-                        "border-red-300 bg-red-50 text-red-700 dark:border-red-800/60 dark:bg-red-950 dark:text-red-300": usp.get("error") === "1" || usp.get("pwerr") === "1" }}>
+    <div class={`mb-6 rounded-xl border px-4 py-3 text-sm font-medium ${
+        usp.get("saved") === "1" || usp.get("pw") === "1"
+          ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-300"
+          : "border-red-400/30 bg-red-400/10 text-red-300"}`}>
       {msg}
     </div>
   )}
 
-  <!-- Dati personali: form unico con bottone Salva -->
-  <section class="mb-5 mx-auto max-w-5xl rounded-xl border border-slate-200 px-4 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600"
-           aria-label="Dati personali">
+  <div class="grid gap-6 lg:grid-cols-3">
 
-    <form action="/profilo" method="post" class="grid gap-4 sm:grid-cols-3">
-      <div>
-        <label class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Nome</label>
-        <input name="nome" value={profile?.nome ?? ""} maxlength="60"
-               class="w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500"
-               style="box-sizing:border-box;" />
-      </div>
+    <!-- Colonna principale: dati personali + password -->
+    <div class="space-y-6 lg:col-span-2">
 
-      <div>
-        <label class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Cognome</label>
-        <input name="cognome" value={profile?.cognome ?? ""} maxlength="60"
-               class="w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500"
-               style="box-sizing:border-box;" />
-      </div>
+      <!-- Dati personali -->
+      <section class={cardClass} aria-label="Dati personali">
+        <h2 class="mb-5 flex items-center gap-2 font-display text-2xl tracking-wide">
+          <i data-lucide="user-round" class="w-5 h-5 text-brand-yellow"></i> Dati personali
+        </h2>
+        <form action="/profilo" method="post" class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label class={labelClass} for="p-nome">Nome</label>
+            <input id="p-nome" name="nome" value={profile?.nome ?? ""} maxlength="60" class={inputClass} />
+          </div>
+          <div>
+            <label class={labelClass} for="p-cognome">Cognome</label>
+            <input id="p-cognome" name="cognome" value={profile?.cognome ?? ""} maxlength="60" class={inputClass} />
+          </div>
+          <div>
+            <label class={labelClass} for="p-telefono">Telefono</label>
+            <input id="p-telefono" name="telefono" value={profile?.telefono ?? ""} maxlength="30" class={inputClass} />
+          </div>
+          <div>
+            <label class={labelClass} for="p-email">Email</label>
+            <input id="p-email" name="email" type="email" value={auth.email} maxlength="120" class={inputClass} />
+          </div>
+          <div class="sm:col-span-2 flex justify-end">
+            <button type="submit"
+                    class="inline-flex items-center gap-2 rounded-full bg-brand-yellow px-5 py-2.5 text-sm font-semibold text-brand-black transition-colors hover:bg-brand-gold">
+              <i data-lucide="save" class="w-4 h-4"></i> Salva modifiche
+            </button>
+          </div>
+        </form>
+      </section>
 
-      <div class="flex items-end justify-between gap-3">
-        <div>
-          <label class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Telefono</label>
-          <input name="telefono" value={profile?.telefono ?? ""} maxlength="30"
-                 class="w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500"
-                 style="box-sizing:border-box;" />
+      <!-- Cambia password -->
+      <section class={cardClass} aria-label="Cambia password">
+        <h2 class="mb-5 flex items-center gap-2 font-display text-2xl tracking-wide">
+          <i data-lucide="key-round" class="w-5 h-5 text-brand-yellow"></i> Cambia password
+        </h2>
+        <form action="/profilo" method="post" class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label class={labelClass} for="pw-current">Password attuale</label>
+            <input id="pw-current" name="currentPw" type="password" placeholder="Inserisci password attuale" required autocomplete="current-password" class={inputClass} />
+          </div>
+          <div>
+            <label class={labelClass} for="pw-new">Nuova password</label>
+            <input id="pw-new" name="newPw" type="password" placeholder="Min. 6 caratteri" required minlength="6" autocomplete="new-password" class={inputClass} />
+          </div>
+          <div>
+            <label class={labelClass} for="pw-confirm">Conferma nuova password</label>
+            <input id="pw-confirm" name="confirmPw" type="password" placeholder="Ripeti nuova password" required minlength="6" autocomplete="new-password" class={inputClass} />
+          </div>
+          <div class="flex items-end">
+            <p class="text-xs text-white/40">Le due password devono coincidere.</p>
+          </div>
+          <div class="sm:col-span-2 flex justify-end">
+            <button type="submit"
+                    class="inline-flex items-center gap-2 rounded-full border border-white/25 px-5 py-2.5 text-sm font-semibold transition-colors hover:border-brand-yellow hover:text-brand-yellow">
+              <i data-lucide="shield-check" class="w-4 h-4"></i> Cambia password
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <!-- Colonna laterale: account -->
+    <aside class="space-y-6">
+      <section class={cardClass} aria-label="Il mio account">
+        <h2 class="mb-4 flex items-center gap-2 font-display text-2xl tracking-wide">
+          <i data-lucide="badge-check" class="w-5 h-5 text-brand-yellow"></i> Il mio account
+        </h2>
+        <dl class="space-y-3 text-sm">
+          <div>
+            <dt class="text-xs font-medium uppercase tracking-wider text-white/40">Nome completo</dt>
+            <dd class="mt-0.5 font-medium text-white">{[profile?.nome, profile?.cognome].filter(Boolean).join(" ") || "—"}</dd>
+          </div>
+          <div>
+            <dt class="text-xs font-medium uppercase tracking-wider text-white/40">Email</dt>
+            <dd class="mt-0.5 font-medium text-white break-all">{auth.email}</dd>
+          </div>
+          {isUser && (
+            <div>
+              <dt class="text-xs font-medium uppercase tracking-wider text-white/40">FidelityCard</dt>
+              <dd class="mt-0.5 font-mono font-medium text-brand-yellow">{profile?.fidelityCard ?? "—"}</dd>
+              <p class="mt-1 text-xs text-white/30">Codice usato come nome utente al login (non modificabile)</p>
+            </div>
+          )}
+          {profile?.createdAt && (
+            <div>
+              <dt class="text-xs font-medium uppercase tracking-wider text-white/40">Cliente dal</dt>
+              <dd class="mt-0.5 font-medium text-white">{fmtDate(profile.createdAt)}</dd>
+            </div>
+          )}
+        </dl>
+      </section>
+    </aside>
+  </div>
+
+  <!-- Storico acquisti (solo ruolo cliente) -->
+  {isUser && (
+    <section class="mt-10" aria-label="Storico acquisti">
+      <h2 class="mb-6 flex items-center gap-2 font-display text-3xl sm:text-4xl tracking-wide">
+        <i data-lucide="shopping-bag" class="w-6 h-6 text-brand-yellow"></i> Storico acquisti
+      </h2>
+
+      {orders.length === 0 ? (
+        <div class={`${cardClass} flex flex-col items-center gap-3 py-12 text-center`}>
+          <i data-lucide="package-open" class="w-10 h-10 text-white/20"></i>
+          <p class="text-sm text-white/50">Nessun ordine registrato. Quando effettuerai una prenotazione la troverai qui.</p>
+          <a href="/prodotti"
+             class="inline-flex items-center gap-2 rounded-full bg-brand-yellow px-5 py-2.5 text-sm font-semibold text-brand-black transition-colors hover:bg-brand-gold">
+            <i data-lucide="store" class="w-4 h-4"></i> Vai ai prodotti
+          </a>
         </div>
+      ) : (
+        <div class="space-y-5">
+          {orders.map((o) => {
+            const st = orderStatusLabel[o.status] ?? { label: o.status, color: "bg-white/10 text-white/60 border-white/20" };
+            return (
+              <article class={cardClass}>
+                <!-- Intestazione ordine -->
+                <header class="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-white/10 pb-4">
+                  <span class="font-mono text-sm font-semibold text-brand-yellow">#{o.id}</span>
+                  <span class="text-sm text-white/50">{fmtDate(o.createdAt)}</span>
+                  <span class={`rounded-full border px-2.5 py-0.5 text-[.65rem] font-semibold uppercase tracking-wider ${st.color}`}>{st.label}</span>
+                  <span class="ml-auto font-display text-2xl text-brand-yellow">{formatPrice(o.total)} €</span>
+                </header>
 
-        <button type="submit" class="rounded-lg bg-blue-600 px-3 py-[7px] text-xs font-semibold text-white hover:bg-blue-700 active:scale-[.98] transition">
-          Salva
-        </button>
-      </div>
-
-    <!-- Chiusura form -->
-    </form>
-
-  <div class="mt-4 mx-auto max-w-5xl grid gap-3 sm:grid-cols-2">
-    <!-- FidelityCard (read-only, solo USER): usato come nome utente nel login -->
-    {auth.role === "USER" && (
-      <div class="rounded-xl border border-slate-200 px-3 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-600">
-        <p class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">FidelityCard</p>
-        <input type="text" value={profile?.fidelityCard ?? ""} readonly
-               class="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-[6px] text-sm font-medium text-slate-700 dark:bg-slate-800/50 dark:text-white"
-               style="box-sizing:border-box;" />
-        <p class="mt-1 text-[.6rem] text-slate-400 dark:text-slate-500">Codice usato come nome utente al login (non modificabile)</p>
-      </div>
-    )}
-
-    <!-- Email (editabile) -->
-    <div class="rounded-xl border border-slate-200 px-3 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-600">
-      <p class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Email</p>
-      <input name="email" value={auth.email} maxlength="120"
-             class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500"
-             style="box-sizing:border-box;" />
-    </div>
-
-  <!-- Chiusura grid -->
-  </div>
-
-</section>
-
-<!-- Sezione Cambia password: form separato con doppio controllo -->
-<section class="mt-5 mx-auto max-w-5xl rounded-xl border border-slate-200 px-4 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600"
-         aria-label="Cambia password">
-
-  <form action="/profilo" method="post" class="grid gap-3 sm:grid-cols-2">
-    <div>
-      <label class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Password attuale</label>
-      <input name="currentPw" type="password" placeholder="Inserisci password attuale" required
-             class="w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800"
-             style="box-sizing:border-box;" />
-    </div>
-
-    <div>
-      <label class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Nuova password</label>
-      <input name="newPw" type="password" placeholder="Min. 6 caratteri" required minlength="6"
-             class="w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800"
-             style="box-sizing:border-box;" />
-    </div>
-
-    <div class="sm:col-span-2">
-      <label class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Conferma nuova password</label>
-      <input name="confirmPw" type="password" placeholder="Ripeti nuova password" required minlength="6"
-             class="w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800"
-             style="box-sizing:border-box;" />
-      <p class="mt-1 text-[.6rem] text-slate-400 dark:text-slate-500">Le due password devono coincidere.</p>
-    </div>
-
-  <div class="mt-2 flex justify-end">
-    <button type="submit" class="rounded-lg bg-violet-600 px-4 py-[7px] text-xs font-semibold text-white hover:bg-violet-700 active:scale-[.98] transition">
-      Cambia password
-    </button>
-  </div>
-
-  <!-- Chiusura form -->
-  </form>
+                <!-- Dettaglio articoli -->
+                <ul class="divide-y divide-white/10 text-sm">
+                  {o.items.map((it) => (
+                    <li class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 first:pt-0 last:pb-0">
+                      <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/5 text-white/40">
+                        <i data-lucide="package" class="w-4 h-4"></i>
+                      </span>
+                      <span class="min-w-0 flex-1 truncate font-medium text-white">{it.product?.name ?? "Prodotto non più disponibile"}</span>
+                      <span class="text-white/40">q.ta {it.quantity}</span>
+                      <span class="text-white/60">{formatPrice(it.price)} €</span>
+                      <span class="w-20 text-right font-semibold text-white">{formatPrice(Number(it.price) * it.quantity)} €</span>
+                    </li>
+                  ))}
+                </ul>
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  )}
 
 </section>
 
-{isUser && (
-  <section class="mx-auto mt-5 max-w-5xl rounded-xl border border-slate-200 px-4 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600"
-           aria-label="Storico ordini">
-    <p class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Storico ordini</p>
-    {orders.length === 0 ? (
-      <div class="mt-2 text-xs text-slate-400 dark:text-slate-500">Nessun ordine registrato.</div>
-    ) : (
-      <ul class="mt-2 space-y-[5px] text-xs">
-        {orders.slice(0, 8).map((o) => (
-          <li class="flex items-center gap-3 rounded-lg border border-slate-100 bg-slate-50 px-2.5 py-2 dark:border-slate-700/40 dark:bg-slate-800">
-            <span class="font-mono text-[.6rem] text-slate-400 dark:text-slate-500">#{o.id}</span>
-            <span class="rounded-md bg-slate-200 px-1.5 py-[2px] text-[.6rem] font-semibold uppercase tracking-wider text-slate-600 dark:bg-slate-700 dark:text-slate-300">{o.status}</span>
-            <span class="ml-auto font-medium text-slate-800 dark:text-white">{o.total} €</span>
-            <span class="text-slate-400 dark:text-slate-500">{o.items.length} articoli</span>
-          </li>
-        ))}
-      </ul>
-    )}
-  </section>
-)}
-
-</div>
+</Frontend>
