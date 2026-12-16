@@ -216,6 +216,10 @@ const cardClass = "rounded-2xl bg-zinc-900/40 border border-white/10 p-5 sm:p-6"
             <dt class="text-xs font-medium uppercase tracking-wider text-white/40">Email</dt>
             <dd class="mt-0.5 font-medium text-white break-all">{auth.email}</dd>
           </div>
+          <div>
+            <dt class="text-xs font-medium uppercase tracking-wider text-white/40">Telefono</dt>
+            <dd class="mt-0.5 font-medium text-white">{profile?.telefono ?? "—"}</dd>
+          </div>
           {isUser && (
             <div>
               <dt class="text-xs font-medium uppercase tracking-wider text-white/40">FidelityCard</dt>
