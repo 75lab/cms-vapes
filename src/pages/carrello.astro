@@ -16,11 +16,11 @@ if (!auth) {
 
 const stores = await prisma.store.findMany({ orderBy: { name: "asc" } });
 
+// Opzioni per il select dei negozi (chiavi value/label attese dal JS client).
+const storeOptions = stores.map((s) => ({ value: String(s.id), label: s.name }));
+
 // Dati serializzati per il client (JSON rigoroso con virgolette doppie).
-const storesJson = JSON.stringify(
-  stores.map((s) => ({ value: String(s.id), label: s.name })),
-);
-const cartDataJson = JSON.stringify({ stores, params: url.search });
+const cartDataJson = JSON.stringify({ stores: storeOptions, params: url.search });
 ---
 
 <Frontend
