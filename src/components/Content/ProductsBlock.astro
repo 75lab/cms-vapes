@@ -4,6 +4,9 @@
 // cols (colonne per la griglia, 2-4), title (intestazione opzionale).
 import { prisma } from "../../server/db.ts";
 import { formatPrice, productSlug } from "../../server/api/products.ts";
+import { getTokenFromCookie } from "../../server/auth.ts";
+
+const auth = getTokenFromCookie(Astro.request.headers.get("cookie") ?? undefined);
 
 interface Props {
   productIds?: unknown;
@@ -48,7 +51,11 @@ const colCount = Math.min(4, Math.max(2, Number(cols) || 3));
               </div>
               <div class="p-4">
                 <h3 class="mt-1 font-semibold">{p.name}</h3>
-                <span class="font-display text-xl text-brand-yellow mt-2 inline-block">{formatPrice(p.price)} €</span>
+                {auth ? (
+                  <span class="font-display text-xl text-brand-yellow mt-2 inline-block">{formatPrice(p.price)} €</span>
+                ) : (
+                  <span class="text-white/30 text-xs italic mt-2 inline-block">Prezzo riservato</span>
+                )}
               </div>
             </a>
           ))}
@@ -68,7 +75,11 @@ const colCount = Math.min(4, Math.max(2, Number(cols) || 3));
             </div>
             <div class="p-4">
               <h3 class="mt-1 font-semibold">{p.name}</h3>
-              <span class="font-display text-xl text-brand-yellow mt-2 inline-block">{formatPrice(p.price)} €</span>
+              {auth ? (
+                <span class="font-display text-xl text-brand-yellow mt-2 inline-block">{formatPrice(p.price)} €</span>
+              ) : (
+                <span class="text-white/30 text-xs italic mt-2 inline-block">Prezzo riservato</span>
+              )}
             </div>
           </a>
         ))}
