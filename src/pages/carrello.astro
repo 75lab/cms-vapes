@@ -16,11 +16,24 @@ if (!auth) {
 
 const stores = await prisma.store.findMany({ orderBy: { name: "asc" } });
 
+// Store di appartenenza del cliente loggato (pre-selezionato nel select).
+const clientStoreId =
+  (
+    await prisma.user.findUnique({
+      where: { id: auth.sub },
+      select: { storeId: true },
+    })
+  )?.storeId ?? null;
+
 // Opzioni per il select dei negozi (chiavi value/label attese dal JS client).
 const storeOptions = stores.map((s) => ({ value: String(s.id), label: s.name }));
 
 // Dati serializzati per il client (JSON rigoroso con virgolette doppie).
-const cartDataJson = JSON.stringify({ stores: storeOptions, params: url.search });
+const cartDataJson = JSON.stringify({
+  stores: storeOptions,
+  userStoreId: clientStoreId,
+  params: url.search,
+});
 ---
 
 <Frontend
@@ -541,6 +554,10 @@ const cartDataJson = JSON.stringify({ stores: storeOptions, params: url.search }
         opt.textContent = s.label;
         storeSelect.appendChild(opt);
       });
+      // Pre-selezione automatica: lo store di appartenenza del cliente loggato.
+      if (cartData.userStoreId != null) {
+        storeSelect.value = String(cartData.userStoreId);
+      }
     }
 
     // ---- Data di ritiro: non prima di oggi e massima 3 giorni da =====
