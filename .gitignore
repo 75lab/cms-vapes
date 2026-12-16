@@ -25,3 +25,4 @@ public/uploads/*
 
 # Credenziali git locali (non committare mai)
 .git-credentials
+.astro/dev.json
