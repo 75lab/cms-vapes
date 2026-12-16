@@ -100,6 +100,16 @@
 .pb-picker-list { max-height: 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; border: 1px solid rgba(255,255,255,.1); border-radius: 8px; padding: 8px; }
 .pb-picker-row { display: flex; align-items: center; gap: 8px; font-size: .75rem; color: #e4e4e7; padding: 5px 6px; border-radius: 6px; cursor: pointer; }
 .pb-picker-row:hover { background: rgba(255,255,255,.05); }
+
+/* Sezione "Ordinati" del picker prodotti: riordino con frecce o drag */
+.pb-picker-sel { margin-top: 10px; }
+.pb-picker-sel-list { display: flex; flex-direction: column; gap: 2px; max-height: 180px; overflow-y: auto; border: 1px solid rgba(250,204,21,.35); border-radius: 8px; padding: 6px; background: rgba(250,204,21,.04); }
+.pb-picker-sel-row { cursor: grab; user-select: none; }
+.pb-picker-sel-row.pb-dragging { opacity: .45; }
+.pb-picker-sel-row.pb-drop-before { box-shadow: 0 -2px 0 0 #FACC15; }
+.pb-picker-sel-row.pb-drop-after { box-shadow: 0 2px 0 0 #FACC15; }
+.pb-picker-num { min-width: 18px; text-align: center; border-radius: 999px; background: rgba(250,204,21,.15); color: #FACC15; font-size: .65rem; font-weight: 700; padding: 1px 5px; }
+.pb-picker-name { flex: 1; }
 .pb-picker-ok { border-radius: 8px; border: none; background: #FACC15; color: #000; font-weight: 700; font-size: .75rem; padding: 8px 16px; cursor: pointer; }
 /* Anteprima canvas del blocco prodotti */
 .pb-products-preview { display: block; }

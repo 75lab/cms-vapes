@@ -306,6 +306,8 @@ export function initPageBuilder(opts) {
   }
 
   // Apre un selettore multipla dei prodotti da catalogo.
+  // I selezionati vivono in una sezione in cima con ordinamento manuale
+  // (frecce ↑↓ o trascinamento); l'array `selected` DEFINISCE l'ordine finale.
   function bindProductPickers(overlay) {
     overlay.querySelectorAll("[data-picker-key]").forEach(btn => {
       btn.onclick = async () => {
@@ -320,18 +322,78 @@ export function initPageBuilder(opts) {
         if (!all.length) { alert("Nessun prodotto disponibile"); return; }
         all.forEach(p => known.set(p.id, p.name));
         window.__PB_PRODUCTS = Array.from(known, ([id, name]) => ({ id, name: name || "Prodotto #" + id }));
+        const nameOf = (id) => known.get(id) || "Prodotto #" + id;
         const pick = document.createElement("div");
         pick.className = "pb-overlay";
         pick.innerHTML = `<div class="pb-panel pb-panel-wide">
           <h3>Seleziona prodotti</h3>
+          <div class="pb-picker-sel">
+            <span class="pb-rep-label">Ordinati (${selected.length}) — trascina o usa le frecce</span>
+            <div class="pb-picker-sel-list"></div>
+          </div>
           <input type="search" placeholder="Cerca prodotto…" class="pb-picker-search" />
           <div class="pb-picker-list"></div>
           <div class="pb-actions"><button type="button" class="pb-picker-ok">OK (${selected.length})</button><button type="button" class="pb-cancel">Annulla</button></div>
         </div>`;
         document.body.appendChild(pick);
+        const selEl = pick.querySelector(".pb-picker-sel-list");
         const listEl = pick.querySelector(".pb-picker-list");
         const okBtn = pick.querySelector(".pb-picker-ok");
+        // Trascinamento dei selezionati: si tiene premuto sulla riga.
+        let dragId = null;
+        let lastFound = all; // lista catalogo attualmente mostrata (per non perderla ai ri-ordini)
+        function moveSel(id, dir) {
+          const i = selected.indexOf(id);
+          const j = i + dir;
+          if (i < 0 || j < 0 || j >= selected.length) return;
+          [selected[i], selected[j]] = [selected[j], selected[i]];
+          renderSel(); renderList(pick.querySelector(".pb-picker-search").value.trim() ? lastFound : all);
+        }
+        function dropSel(fromId, toId, before) {
+          const fi = selected.indexOf(fromId), ti = selected.indexOf(toId);
+          if (fi < 0 || ti < 0 || fi === ti) return;
+          const [moved] = selected.splice(fi, 1);
+          // Dopo il pop, la posizione reale del target si sposta di -1 se era dopo il sorgente.
+          const eff = ti > fi ? ti - 1 : ti;
+          const at = before ? eff : eff + 1;
+          selected.splice(Math.max(0, Math.min(at, selected.length)), 0, moved);
+          renderSel(); renderList(pick.querySelector(".pb-picker-search").value.trim() ? lastFound : all);
+        }
+        function renderSel() {
+          selEl.innerHTML = "";
+          okBtn.textContent = `OK (${selected.length})`;
+          if (!selected.length) { selEl.innerHTML = '<p class="pb-rep-empty">Nessun prodotto selezionato.</p>'; return; }
+          selected.forEach((id, i) => {
+            const row = document.createElement("div");
+            row.className = "pb-picker-row pb-picker-sel-row";
+            row.draggable = true;
+            row.innerHTML = `<span class="pb-picker-num">${i + 1}</span><span class="pb-picker-name">${escAttr(nameOf(id))}</span>
+              <button type="button" class="pb-rep-btn" data-dir="-1" title="Sposta su" ${i === 0 ? "disabled" : ""}>\u2191</button>
+              <button type="button" class="pb-rep-btn" data-dir="1" title="Sposta giu" ${i === selected.length - 1 ? "disabled" : ""}>\u2193</button>
+              <button type="button" class="pb-rep-btn pb-rep-del" title="Rimuovi">\u2715</button>`;
+            row.querySelectorAll("[data-dir]").forEach(b => { b.onclick = (e) => { e.stopPropagation(); moveSel(id, Number(b.dataset.dir)); }; });
+            row.querySelector(".pb-rep-del").onclick = (e) => {
+              e.stopPropagation();
+              selected = selected.filter(x => x !== id);
+              renderSel(); renderList(pick.querySelector(".pb-picker-search").value.trim() ? lastFound : all);
+            };
+            row.addEventListener("dragstart", (e) => { dragId = id; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(id)); row.classList.add("pb-dragging"); });
+            row.addEventListener("dragend", () => { dragId = null; row.classList.remove("pb-dragging"); selEl.querySelectorAll(".pb-drop-before,.pb-drop-after").forEach(r => r.classList.remove("pb-drop-before","pb-drop-after")); });
+            row.addEventListener("dragover", (e) => {
+              if (dragId === null || dragId === id) return;
+              e.preventDefault(); e.dataTransfer.dropEffect = "move";
+              const r = row.getBoundingClientRect();
+              const before = e.clientY < r.top + r.height / 2;
+              row.classList.toggle("pb-drop-before", before);
+              row.classList.toggle("pb-drop-after", !before);
+            });
+            row.addEventListener("dragleave", (e) => { if (row.contains(e.relatedTarget)) return; row.classList.remove("pb-drop-before","pb-drop-after"); });
+            row.addEventListener("drop", (e) => { if (dragId === null) return; e.preventDefault(); dropSel(dragId, id, e.clientY < row.getBoundingClientRect().top + row.getBoundingClientRect().height / 2); });
+            selEl.appendChild(row);
+          });
+        }
         function renderList(items) {
+          lastFound = items;
           listEl.innerHTML = "";
           items.forEach(p => {
             const row = document.createElement("label");
@@ -342,10 +404,12 @@ export function initPageBuilder(opts) {
               if (e.target.checked) { if (!selected.includes(id)) selected.push(id); }
               else selected = selected.filter(x => x !== id);
               okBtn.textContent = `OK (${selected.length})`;
+              renderSel();
             };
             listEl.appendChild(row);
           });
         }
+        renderSel();
         renderList(all);
         let searchTimer;
         pick.querySelector(".pb-picker-search").oninput = (e) => {
