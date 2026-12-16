@@ -1,4 +1,6 @@
 ---
+import { richHtml } from "../../utils/rich-text.ts";
+
 // Blocco "Slider": carosello a tutto schermo come l'hero della home.
 // Props: slides (array di {badge, title, subtitle, image, ctaText, ctaUrl, cta2Text, cta2Url}), interval (ms autoplay).
 interface Slide {
@@ -12,7 +14,7 @@ interface Slide {
   cta2Url?: string;
 }
 const { slides, interval } = Astro.props as { slides?: Slide[]; interval?: number };
-const list: Slide[] = Array.isArray(slides) ? slides.filter((s) => s && typeof s === "object") : [];
+const list = (Array.isArray(slides) ? slides.filter((s) => s && typeof s === "object") : []).map((s) => ({ ...s, subtitleRich: richHtml(s.subtitle) }));
 const ms = Number(interval) > 0 ? Number(interval) : 5500;
 ---
 
@@ -28,7 +30,9 @@ const ms = Number(interval) > 0 ? Number(interval) : 5500;
           <div class="max-w-xl animate-rise">
             {s.badge && <span class="inline-flex items-center gap-2 bg-brand-yellow/15 border border-brand-yellow/40 text-brand-yellow text-xs font-semibold px-3 py-1.5 rounded-full uppercase tracking-wider">{s.badge}</span>}
             <h2 class="mt-5 font-display text-5xl sm:text-7xl lg:text-8xl leading-[0.92]">{s.title}</h2>
-            {s.subtitle && <p class="mt-5 text-white/70 text-base sm:text-lg max-w-md">{s.subtitle}</p>}
+            {s.subtitle && (s.subtitleRich
+              ? <div class="rich-body mt-5 text-white/70 text-base sm:text-lg max-w-md" set:html={s.subtitleRich} />
+              : <p class="mt-5 text-white/70 text-base sm:text-lg max-w-md">{s.subtitle}</p>)}
             {(s.ctaText || s.cta2Text) && (
               <div class="mt-8 flex flex-col sm:flex-row gap-3">
                 {s.ctaText && s.ctaUrl && (

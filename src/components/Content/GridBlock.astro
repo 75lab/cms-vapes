@@ -1,5 +1,6 @@
 ---
 import BlockList from "./BlockList.astro";
+import { richHtml } from "../../utils/rich-text.ts";
 
 interface NestedBlock { type: string; props?: Record<string, any> }
 interface GridItem {
@@ -8,7 +9,7 @@ interface GridItem {
   blocks?: NestedBlock[];
 }
 const { items, gridType } = Astro.props as { items?: GridItem[]; gridType?: string };
-const list: GridItem[] = Array.isArray(items) ? items : [];
+const list = (Array.isArray(items) ? items : []).map((item) => ({ ...item, descriptionRich: richHtml(item.description) }));
 ---
 
 <div class="max-w-7xl mx-auto px-4 py-10">
@@ -18,7 +19,9 @@ const list: GridItem[] = Array.isArray(items) ? items : [];
     {list.map((item) => (
       <li class="rounded-2xl border border-white/10 bg-zinc-900/60 p-5">
         {item.title && <h3 class="font-semibold text-brand-yellow">{item.title}</h3>}
-        {item.description && <p class="mt-2 text-sm text-white/70 whitespace-pre-line">{item.description}</p>}
+        {item.description && (item.descriptionRich
+          ? <div class="rich-body mt-2 text-sm text-white/70" set:html={item.descriptionRich} />
+          : <p class="mt-2 text-sm text-white/70 whitespace-pre-line">{item.description}</p>)}
         {Array.isArray(item.blocks) && item.blocks.length > 0 && (
           // Voce con blocchi annidati: si renderizzano IN AGGIUNTA a title/description.
           <div class="pb-nested mt-3 space-y-1 [&_.max-w-7xl]:px-0 [&_.max-w-3xl]:px-0 [&_.px-4]:px-0">

@@ -72,3 +72,17 @@ html { font-family: 'Inter', sans-serif; }
 .loader-spinner { width: 48px; height: 48px; border: 3px solid rgba(250,204,21,.2); border-top-color: #FACC15; border-radius: 50%; animation: spin .7s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+/* === Contenuto rich del page builder (HTML dell'editor WYSIWYG) ===
+   Il preflight di Tailwind azzera liste, margini e stile dei link: qui le
+   formattazioni dell'editor vengono ripristinate. Regole fuori da @layer,
+   quindi hanno la precedenza sul preflight. */
+.rich-body p, .rich-body div { margin: .5em 0; }
+.rich-body b, .rich-body strong { font-weight: 700; }
+.rich-body u { text-decoration: underline; }
+.rich-body s, .rich-body del { text-decoration: line-through; }
+.rich-body ul { list-style: disc outside; padding-left: 1.4em; margin: .5em 0; }
+.rich-body ol { list-style: decimal outside; padding-left: 1.4em; margin: .5em 0; }
+.rich-body li { margin: .15em 0; }
+.rich-body a { color: var(--color-brand-yellow); text-decoration: underline; }
+.rich-body a:hover { color: #fff; }
+

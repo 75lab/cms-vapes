@@ -57,6 +57,94 @@ function defaultPropsFor(type) {
   return props;
 }
 
+// --- Editor WYSIWYG dei campi textarea ------------------------------------
+
+const WYS_BTNS = [
+  ["bold", "<b>B</b>", "Grassetto"],
+  ["italic", "<i>I</i>", "Corsivo"],
+  ["underline", "<u>U</u>", "Sottolineato"],
+  ["strikeThrough", "<s>S</s>", "Barrato"],
+  ["createLink", "\u{1F517}", "Inserisci link"],
+  ["unlink", "⛓", "Rimuovi link"],
+  ["insertUnorderedList", "•", "Elenco puntato"],
+  ["insertOrderedList", "1.", "Elenco numerato"],
+  ["removeFormat", "⌫", "Rimuovi formattazione"],
+];
+const WYS_BAR_HTML = WYS_BTNS.map(([cmd, label, title]) => `<button type="button" data-wys-cmd="${cmd}" title="${title}">${label}</button>`).join("");
+
+// Allowlist in uscita: i tag non ammessi diventano testo, tutti gli attributi
+// spariscono tranne href su <a> (e solo se non è javascript:).
+const WYS_ALLOWED = new Set(["B","STRONG","I","EM","U","S","STRIKE","DEL","A","UL","OL","LI","P","BR","DIV","SPAN"]);
+function cleanWysHtml(html) {
+  const tpl = document.createElement("template");
+  tpl.innerHTML = html;
+  tpl.content.querySelectorAll("*").forEach((el) => {
+    if (!WYS_ALLOWED.has(el.tagName)) {
+      while (el.firstChild) el.parentNode.insertBefore(el.firstChild, el); // mantiene il testo
+      el.remove();
+      return;
+    }
+    [...el.attributes].forEach((a) => {
+      const keep = el.tagName === "A" && a.name === "href" && !/^\s*javascript:/i.test(a.value);
+      if (!keep) el.removeAttribute(a.name);
+    });
+  });
+  return tpl.innerHTML;
+}
+
+// Inizializza i widget WYSIWYG presenti in scope (idempotente: i repeater
+// ri-renderizzano le righe e richiama questa funzione dopo ogni rebuild).
+function bindWysiwygs(scope) {
+  scope.querySelectorAll("[data-wys]").forEach((wrap) => {
+    if (wrap.dataset.wysBound) return;
+    wrap.dataset.wysBound = "1";
+    const edit = wrap.querySelector("[data-wys-edit]");
+    const hidden = wrap.querySelector("[data-wys-value]");
+    if (!edit || !hidden) return;
+    const sync = () => { hidden.value = cleanWysHtml(edit.innerHTML); };
+    edit.innerHTML = hidden.value; // HTML salvato dall'editor, oppure testo legacy
+    edit.addEventListener("input", sync);
+    edit.addEventListener("blur", sync);
+    // Incolla solo testo semplice: niente HTML esterni.
+    edit.addEventListener("paste", (e) => {
+      e.preventDefault();
+      document.execCommand("insertText", false, e.clipboardData?.getData("text/plain") ?? "");
+    });
+    wrap.querySelectorAll("[data-wys-cmd]").forEach((btn) => {
+      // mousedown preventDefault: la selezione nella zona editabile non si perde.
+      btn.addEventListener("mousedown", (e) => e.preventDefault());
+      btn.onclick = () => {
+        edit.focus();
+        const cmd = btn.dataset.wysCmd;
+        if (cmd === "createLink") {
+          const sel = window.getSelection();
+          if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return; // niente testo selezionato
+          const url = prompt("URL del link:", "https://");
+          if (!url || url === "https://") return;
+          document.execCommand("createLink", false, url);
+        } else {
+          document.execCommand(cmd, false, null);
+        }
+        sync();
+      };
+    });
+  });
+}
+
+// --- Anteprima canvas: riconosce e ripulisce l'HTML "rich" ----------------
+// Riconosce solo veri tag HTML (non "<3", "a < b", "<http://x>").
+const RICH_RE = /<[a-z!/][a-z0-9]*(?:\s[^>]*)?\/?>/i;
+const isRichHtml = (s) => typeof s === "string" && RICH_RE.test(s);
+// Doppia sicurezza sul canvas: il valore salvato passa già dall'allowlist, ma
+// contenuto legacy dal DB qui viene ripulito dai pattern pericolosi.
+function richCanvasHtml(s) {
+  return String(s)
+    .replace(/<\s*(script|style|iframe|object|embed|form)\b[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, "")
+    .replace(/<\s*\/?\s*(script|style|iframe|object|embed|form)[^>]*>/gi, "")
+    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/\s(href|src)\s*=\s*("|')\s*javascript:[^"']*\2/gi, ' $1="#"');
+}
+
 function previewHtml(block) {
   const p = block.props ?? {};
   const esc = (s) => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
@@ -67,10 +155,10 @@ function previewHtml(block) {
   };
   switch (block.type) {
     case "hero": return `<div class="pb-hero"><h1>${esc(p.title)}</h1>${p.subtitle ? `<p>${esc(p.subtitle)}</p>` : ""}${p.ctaText ? `<span class="pb-cta">${esc(p.ctaText)}</span>` : ""}</div>`;
-    case "text": return `<div class="pb-text">${p.heading ? `<h2>${esc(p.heading)}</h2>` : ""}<p>${esc(p.body)}</p></div>`;
+    case "text": return `<div class="pb-text">${p.heading ? `<h2>${esc(p.heading)}</h2>` : ""}${isRichHtml(p.body) ? `<div class="pb-rich">${richCanvasHtml(p.body)}</div>` : `<p>${esc(p.body)}</p>`}</div>`;
     case "image": return `<img src="${esc(p.src)}" alt="${esc(p.alt ?? "")}" style="max-width:${p.size === "half" ? "50%" : "100%"};border-radius:12px;" />`;
-    case "grid": { const items = Array.isArray(p.items) ? p.items : []; return `<ul class="pb-grid">${items.map(i => `<li><strong>${esc(i.title)}</strong><br>${esc(i.description ?? "")}${nestedHtml(i.blocks)}</li>`).join("")}</ul>`; }
-    case "columns": { const items = Array.isArray(p.items) ? p.items : []; return `<div class="pb-cols" style="grid-template-columns:repeat(${Number(p.cols)||2},1fr)">${items.map(i => `<div><strong>${esc(i.title ?? "")}</strong><p>${esc(i.body ?? "")}${nestedHtml(i.blocks)}</p></div>`).join("")}</div>`; }
+    case "grid": { const items = Array.isArray(p.items) ? p.items : []; return `<ul class="pb-grid">${items.map(i => `<li><strong>${esc(i.title)}</strong><br>${isRichHtml(i.description) ? richCanvasHtml(i.description) : esc(i.description ?? "")}${nestedHtml(i.blocks)}</li>`).join("")}</ul>`; }
+    case "columns": { const items = Array.isArray(p.items) ? p.items : []; return `<div class="pb-cols" style="grid-template-columns:repeat(${Number(p.cols)||2},1fr)">${items.map(i => `<div><strong>${esc(i.title ?? "")}</strong>${isRichHtml(i.body) ? `<div class="pb-rich">${richCanvasHtml(i.body)}${nestedHtml(i.blocks)}</div>` : `<p>${esc(i.body ?? "")}${nestedHtml(i.blocks)}</p>`}</div>`).join("")}</div>`; }
     case "cta": return `<span class="pb-cta ${p.variant === "secondary" ? "pb-cta-secondary" : ""}">${esc(p.text)}</span>`;
     case "divider": return `<hr style="border:0;border-top:1px solid rgba(255,255,255,.15);margin:16px 0;" />`;
     case "products": {
@@ -153,7 +241,7 @@ export function initPageBuilder(opts) {
         <input type="hidden" name="${escAttr(name)}" value="${escAttr(JSON.stringify(ids))}" data-picker-ids="1" /></label>`;
     }
     if (f.kind === "select") return `<label>${f.label}<select name="${escAttr(name)}">${f.options.map(([ov, ol]) => `<option value="${escAttr(ov)}" ${String(val)===ov?"selected":""}>${ol}</option>`).join("")}</select></label>`;
-    if (f.kind === "textarea") return `<label>${f.label}<textarea name="${escAttr(name)}" rows="3">${escAttr(val)}</textarea></label>`;
+    if (f.kind === "textarea") return `<label>${f.label}<span class="pb-wys" data-wys><span class="pb-wys-bar">${WYS_BAR_HTML}</span><span class="pb-wys-edit" contenteditable="true" data-wys-edit data-placeholder="Scrivi qui…"></span><input type="hidden" name="${escAttr(name)}" value="${escAttr(val)}" data-wys-value /></span></label>`;
     const extra = f.upload ? ` <button type="button" class="pb-upload" data-target="${escAttr(name)}">Carica</button>` : "";
     return `<label>${f.label}${extra}<input type="${f.kind === "number" ? "number" : "text"}" name="${escAttr(name)}" value="${escAttr(val)}" /></label>`;
   }
@@ -349,6 +437,7 @@ export function initPageBuilder(opts) {
   }
 
   function bindRepeater(overlay, f) {
+    bindWysiwygs(overlay); // idempotente: copre il ri-render outerHTML delle righe
     const wrap = overlay.querySelector(`[data-rep-key="${CSS.escape(f.key)}"]`);
     if (!wrap) return;
     // Il livello di annidamento è sull'overlay: canNest vale finché non superiamo MAX_NEST.
@@ -473,6 +562,7 @@ export function initPageBuilder(opts) {
     document.body.appendChild(overlay);
 
     bindFormUploads(overlay);
+    bindWysiwygs(overlay);
     (def.fields ?? []).forEach(f => { if (f.kind === "repeater") bindRepeater(overlay, f); });
     bindProductPickers(overlay);
 
