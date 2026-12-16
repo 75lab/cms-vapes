@@ -1,0 +1,202 @@
+---
+import Layout from "@layouts/Layout.astro";
+import { getTokenFromCookie, isAdmin } from "../../server/auth.ts";
+import { prisma } from "../../server/db.ts";
+import { saveProfileData, changePassword } from "../../server/api/profile.ts";
+
+const { request } = Astro;
+const auth = getTokenFromCookie(request.headers.get("cookie") ?? undefined);
+
+// Sezione riservata agli amministratori: i clienti (USER) usano /profilo nel frontend.
+if (!auth) {
+  return Astro.redirect("/login?returnTo=/admin/profilo");
+}
+if (auth.role === "USER") {
+  return Astro.redirect("/profilo");
+}
+if (!isAdmin(auth.role)) {
+  return new Response("Accesso non consentito", { status: 403 });
+}
+
+// POST: dati personali e cambio password (stesso service del profilo frontend).
+if (request.method === "POST") {
+  const fd = await request.formData();
+
+  if (fd.get("currentPw")) {
+    const res = await changePassword(
+      auth.sub,
+      String(fd.get("currentPw")),
+      String(fd.get("newPw") ?? ""),
+      String(fd.get("confirmPw") ?? ""),
+    );
+    return Astro.redirect(res.ok ? "/admin/profilo?pw=1" : "/admin/profilo?pwerr=1");
+  }
+
+  const res = await saveProfileData(auth.sub, {
+    nome: (fd.get("nome") as string | null) ?? null,
+    cognome: (fd.get("cognome") as string | null) ?? null,
+    telefono: (fd.get("telefono") as string | null) ?? null,
+    email: (fd.get("email") as string) || auth.email,
+  });
+  return Astro.redirect(res.ok ? "/admin/profilo?saved=1" : "/admin/profilo?error=1");
+}
+
+const profile = await prisma.user.findUnique({
+  where: { id: auth.sub },
+  select: { nome: true, cognome: true, telefono: true, createdAt: true },
+});
+
+const roleLabel = auth.role === "SUPERADMIN" ? "Superadmin" : "Amministratore";
+const fullName = [profile?.nome, profile?.cognome].filter(Boolean).join(" ") || auth.email;
+const fmtDate = (d: Date) =>
+  new Intl.DateTimeFormat("it-IT", { day: "2-digit", month: "long", year: "numeric" }).format(d);
+
+const usp = new URL(request.url).searchParams;
+let msg = "";
+if (usp.get("saved") === "1") {
+  msg = "Dati aggiornati con successo.";
+} else if (usp.get("error") === "1") {
+  msg = "Errore: impossibile aggiornare i dati (email già in uso?).";
+} else if (usp.get("pw") === "1") {
+  msg = "Password modificata con successo.";
+} else if (usp.get("pwerr") === "1") {
+  msg = "Errore: password corrente non valida o password non corrispondenti.";
+}
+
+const inputClass =
+  "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white";
+const labelClass = "mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400";
+const cardClass =
+  "rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900";
+---
+
+<Layout title="Il mio profilo | Admin" auth={auth}>
+  <div class="mx-auto max-w-4xl px-4 py-8 sm:px-6">
+
+    <!-- Header pagina -->
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Il mio profilo</h1>
+        <p class="mt-0.5 text-sm text-slate-500 dark:text-slate-400">Gestione dati account e password — sezione admin.</p>
+      </div>
+      <span class="rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">
+        {roleLabel}
+      </span>
+    </div>
+
+    <!-- Feedback messaggi -->
+    {msg && (
+      <div class={`mb-5 rounded-xl border px-4 py-3 text-sm font-medium ${
+        usp.get("saved") === "1" || usp.get("pw") === "1"
+          ? "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-700/60 dark:bg-emerald-900/30 dark:text-emerald-300"
+          : "border-red-300 bg-red-50 text-red-700 dark:border-red-700/60 dark:bg-red-900/30 dark:text-red-300"}`}>
+        {msg}
+      </div>
+    )}
+
+    <div class="grid gap-5 lg:grid-cols-5">
+
+      <!-- Colonna principale: dati personali + password -->
+      <div class="space-y-5 lg:col-span-3">
+
+        <!-- Dati personali -->
+        <section class={cardClass} aria-label="Dati personali">
+          <h2 class="mb-4 flex items-center gap-2 text-base font-bold text-slate-900 dark:text-white">
+            <i data-lucide="user-round" class="w-4 h-4 text-blue-600 dark:text-blue-400"></i> Dati personali
+          </h2>
+          <form action="/admin/profilo" method="post" class="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label class={labelClass} for="a-nome">Nome</label>
+              <input id="a-nome" name="nome" value={profile?.nome ?? ""} maxlength="60" class={inputClass} />
+            </div>
+            <div>
+              <label class={labelClass} for="a-cognome">Cognome</label>
+              <input id="a-cognome" name="cognome" value={profile?.cognome ?? ""} maxlength="60" class={inputClass} />
+            </div>
+            <div>
+              <label class={labelClass} for="a-telefono">Telefono</label>
+              <input id="a-telefono" name="telefono" value={profile?.telefono ?? ""} maxlength="30" class={inputClass} />
+            </div>
+            <div>
+              <label class={labelClass} for="a-email">Email</label>
+              <input id="a-email" name="email" type="email" value={auth.email} maxlength="120" class={inputClass} />
+            </div>
+            <div class="sm:col-span-2 flex justify-end">
+              <button type="submit"
+                      class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-blue-700">
+                <i data-lucide="save" class="w-4 h-4"></i> Salva modifiche
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Cambia password -->
+        <section class={cardClass} aria-label="Cambia password">
+          <h2 class="mb-4 flex items-center gap-2 text-base font-bold text-slate-900 dark:text-white">
+            <i data-lucide="key-round" class="w-4 h-4 text-blue-600 dark:text-blue-400"></i> Cambia password
+          </h2>
+          <form action="/admin/profilo" method="post" class="grid gap-4 sm:grid-cols-3">
+            <div>
+              <label class={labelClass} for="a-pw-current">Password attuale</label>
+              <input id="a-pw-current" name="currentPw" type="password" placeholder="Inserisci password attuale" required autocomplete="current-password" class={inputClass} />
+            </div>
+            <div>
+              <label class={labelClass} for="a-pw-new">Nuova password</label>
+              <input id="a-pw-new" name="newPw" type="password" placeholder="Min. 6 caratteri" required minlength="6" autocomplete="new-password" class={inputClass} />
+            </div>
+            <div>
+              <label class={labelClass} for="a-pw-confirm">Conferma nuova password</label>
+              <input id="a-pw-confirm" name="confirmPw" type="password" placeholder="Ripeti nuova password" required minlength="6" autocomplete="new-password" class={inputClass} />
+            </div>
+            <div class="sm:col-span-3 flex items-center justify-between gap-3">
+              <p class="text-xs text-slate-400 dark:text-slate-500">Le due password devono coincidere.</p>
+              <button type="submit"
+                      class="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition-colors hover:border-blue-500 hover:text-blue-600 dark:border-slate-600 dark:text-slate-200">
+                <i data-lucide="shield-check" class="w-4 h-4"></i> Cambia password
+              </button>
+            </div>
+          </form>
+        </section>
+      </div>
+
+      <!-- Colonna laterale: account + logout -->
+      <aside class="space-y-5 lg:col-span-2">
+        <section class={cardClass} aria-label="Il mio account">
+          <h2 class="mb-4 flex items-center gap-2 text-base font-bold text-slate-900 dark:text-white">
+            <i data-lucide="badge-check" class="w-4 h-4 text-blue-600 dark:text-blue-400"></i> Il mio account
+          </h2>
+          <dl class="space-y-3 text-sm">
+            <div>
+              <dt class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Nome completo</dt>
+              <dd class="mt-0.5 font-medium text-slate-900 dark:text-white">{fullName}</dd>
+            </div>
+            <div>
+              <dt class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Email</dt>
+              <dd class="mt-0.5 font-medium text-slate-900 dark:text-white break-all">{auth.email}</dd>
+            </div>
+            <div>
+              <dt class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Telefono</dt>
+              <dd class="mt-0.5 font-medium text-slate-900 dark:text-white">{profile?.telefono ?? "—"}</dd>
+            </div>
+            <div>
+              <dt class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Ruolo</dt>
+              <dd class="mt-0.5 font-medium text-slate-900 dark:text-white">{roleLabel}</dd>
+            </div>
+            {profile?.createdAt && (
+              <div>
+                <dt class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Iscritto dal</dt>
+                <dd class="mt-0.5 font-medium text-slate-900 dark:text-white">{fmtDate(profile.createdAt)}</dd>
+              </div>
+            )}
+          </dl>
+          <div class="mt-5 border-t border-slate-200 pt-4 dark:border-slate-700">
+            <a href="/logout"
+               class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-red-700">
+              <i data-lucide="log-out" class="w-4 h-4"></i> Esci
+            </a>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </div>
+</Layout>

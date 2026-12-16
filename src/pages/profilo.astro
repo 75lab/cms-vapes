@@ -3,6 +3,7 @@ import Frontend from "../layouts/Frontend.astro";
 import { getTokenFromCookie } from "../server/auth.ts";
 import { prisma } from "../server/db.ts";
 import { formatPrice } from "../server/api/products.ts";
+import { saveProfileData, changePassword } from "../server/api/profile.ts";
 
 const { request } = Astro;
 const auth = getTokenFromCookie(request.headers.get("cookie") ?? undefined);
@@ -12,46 +13,35 @@ if (!auth) {
   return Astro.redirect("/login?returnTo=/profilo");
 }
 
+// Il profilo frontend è riservato ai clienti (USER): amministratori e
+// superadmin hanno il proprio profilo nella sezione admin (/admin/profilo).
+if (auth.role !== "USER") {
+  return Astro.redirect("/admin/profilo");
+}
+
 // POST: gestisce i dati personali (nome/cognome/telefono/email) e il cambio password.
 if (request.method === "POST") {
   const fd = await request.formData();
 
   // Se contiene currentPw → cambia password.
-  const currentPw = fd.get("currentPw") as string;
-  if (currentPw) {
-    const bcrypt = await import("bcryptjs");
-    const newPw = fd.get("newPw") as string;
-    const confirmPw = fd.get("confirmPw") as string;
-
-    if (newPw !== confirmPw) return Astro.redirect("/profilo?pwerr=1");
-    if ((newPw as string).length < 6) return Astro.redirect("/profilo?pwerr=1");
-
-    const user = await prisma.user.findUnique({ where: { id: auth.sub } });
-    if (!user) return Astro.redirect("/profilo?pwerr=1");
-
-    const ok = await bcrypt.compare(currentPw, user.passwordHash);
-    if (!ok) return Astro.redirect("/profilo?pwerr=1");
-
-    const hash = await bcrypt.hash(newPw, 10);
-    await prisma.user.update({ where: { id: auth.sub }, data: { passwordHash: hash } });
-    return Astro.redirect("/profilo?pw=1");
+  if (fd.get("currentPw")) {
+    const res = await changePassword(
+      auth.sub,
+      String(fd.get("currentPw")),
+      String(fd.get("newPw") ?? ""),
+      String(fd.get("confirmPw") ?? ""),
+    );
+    return Astro.redirect(res.ok ? "/profilo?pw=1" : "/profilo?pwerr=1");
   }
 
   // Altrimenti → salva dati personali.
-  try {
-    const nome = fd.get("nome") as string | null;
-    const cognome = fd.get("cognome") as string | null;
-    const telefono = fd.get("telefono") as string | null;
-    const email = (fd.get("email") as string) || auth.email;
-
-    await prisma.user.update({
-      where: { id: auth.sub },
-      data: { nome, cognome, telefono, email },
-    });
-    return Astro.redirect("/profilo?saved=1");
-  } catch {
-    return Astro.redirect("/profilo?error=1");
-  }
+  const res = await saveProfileData(auth.sub, {
+    nome: (fd.get("nome") as string | null) ?? null,
+    cognome: (fd.get("cognome") as string | null) ?? null,
+    telefono: (fd.get("telefono") as string | null) ?? null,
+    email: (fd.get("email") as string) || auth.email,
+  });
+  return Astro.redirect(res.ok ? "/profilo?saved=1" : "/profilo?error=1");
 }
 
 const isUser = auth.role === "USER";
