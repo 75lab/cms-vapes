@@ -2,9 +2,23 @@ import pkg from "@prisma/client";
 const { Prisma, OrderStatus } = pkg;
 
 export { OrderStatus };
+
+// OrderStatus è esportato dal client solo come valore (const object): per le
+// annotazioni di tipo si usa l'unione dei suoi literal.
+type OrderStatusValue = (typeof OrderStatus)[keyof typeof OrderStatus];
+
 import { prisma } from "../db.ts";
 
-// Servizio creazione ordine — chiamato dalle route Astro.
+// Servizio ordini — chiamato dalle route Astro.
+//
+// Ciclo di vita (stato machine):
+//   NEW      → carrello attivo: il cliente aggiunge/rimuove prodotti
+//   PENDING  → prenotazione confermata dal cliente (negozio + data di ritiro);
+//              da qui non c'è più un carrello attivo e l'ordine compare nella
+//              sezione "PENDING" del profilo
+//   PAID     → contabilizzato da un admin: giacenza decrementata e ordine
+//              visibile nello storico ordini del cliente
+//   SHIPPED / CANCELLED → stati finali gestibili a parte.
 
 export interface OrderItemInput {
   productId?: number;
@@ -12,10 +26,65 @@ export interface OrderItemInput {
   quantity: number;
 }
 
+export interface ReservationOpts {
+  storeId?: number | null;
+  pickupDate?: Date | string | null;
+}
+
+function parsePickupDate(value: ReservationOpts["pickupDate"]): Date | null {
+  if (value == null || value === "") return null;
+  const d = value instanceof Date ? value : new Date(value);
+  if (isNaN(d.getTime())) throw new Error("Data di ritiro non valida");
+  return d;
+}
+
+/** ecigId del negozio di ritiro dell'ordine (fallback: negozio dell'utente). */
+async function pickupEcigId(storeId: number | null | undefined, userId: number): Promise<number | null> {
+  if (storeId) {
+    const store = await prisma.store.findUnique({ where: { id: storeId }, select: { ecigId: true } });
+    if (store?.ecigId != null) return store.ecigId;
+  }
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { store: { select: { ecigId: true } } } });
+  return user?.store?.ecigId ?? null;
+}
+
+/** Carica i prodotti degli OrderItem indicizzati per ecigReference. */
+async function loadOrderProducts(orderItems: { productId: string | null; quantity: number }[]) {
+  const lines = orderItems.map(i => ({ ecigReference: i.productId, quantity: i.quantity }));
+  const products = await prisma.product.findMany({
+    where: { ecigReference: { in: lines.map(l => l.ecigReference).filter((r): r is string => Boolean(r)) } },
+    include: { inventory: true },
+  });
+  const byRef = new Map<string, (typeof products)[number]>(products.map(p => [String(p.ecigReference ?? ''), p]));
+  for (const line of lines) {
+    if (!byRef.get(String(line.ecigReference ?? ''))) throw new Error(`Prodotto ${line.ecigReference} non valido`);
+  }
+  return { lines, byRef };
+}
+
+/** Verifica (senza decrementare) che la giacenza del negozio basti per l'ordine. */
+function assertStock(
+  byRef: Map<string, { name: string; inventory?: { ecigId: number; stock: number }[] | null }>,
+  lines: { ecigReference: string | null; quantity: number }[],
+  ecigId: number | null,
+) {
+  for (const line of lines) {
+    const product = byRef.get(String(line.ecigReference ?? ''));
+    if (!product) throw new Error(`Prodotto ${line.ecigReference} non valido`);
+    const inv = product.inventory?.find(i => i.ecigId === ecigId);
+    const available = (inv?.stock ?? 0) - line.quantity;
+    if (available < 0) throw new Error(`Giacenza insufficiente per ${product.name}`);
+  }
+}
+
+/** Crea un ordine. Default NEW (carrello attivo); "PENDING" crea direttamente
+ *  una prenotazione confermata (fallback del tasto "Conferma prenotazione"
+ *  quando il cliente non ha un carrello server-side). */
 export async function createOrder(
   userId: number,
   items: OrderItemInput[],
-  status: "PENDING" | "CONFIRMED" = "PENDING",
+  status: "NEW" | "PENDING" = "NEW",
+  opts: ReservationOpts = {},
 ) {
   if (!Array.isArray(items) || items.length === 0) {
     throw new Error("Nessun articolo");
@@ -33,74 +102,120 @@ export async function createOrder(
     },
     include: { inventory: true, store: true },
   });
-  const byRef = new Map<string, typeof products[number]>(products.map((p) => [String(p.ecigReference ?? ''), p]));
-  const byId = new Map<number, typeof products[number]>(products.map((p) => [p.id, p]));
+  const byRef = new Map<string, (typeof products)[number]>(products.map((p) => [String(p.ecigReference ?? ''), p]));
+  const byId = new Map<number, (typeof products)[number]>(products.map((p) => [p.id, p]));
 
   let total = Prisma.Decimal(0);
+  const resolved: { product: (typeof products)[number]; quantity: number }[] = [];
   for (const item of items) {
     const product = byRef.get(String(item.ecigReference ?? '')) || (item.productId !== undefined ? byId.get(item.productId) : null);
     if (!product) throw new Error(`Prodotto ${item.ecigReference ?? item.productId} non valido`);
+    resolved.push({ product, quantity: item.quantity });
     total = total.add(Prisma.Decimal(String(product.price)).mul(item.quantity));
   }
 
-	const created = await prisma.order.create({ data: { userId, status: OrderStatus.PENDING as OrderStatus, total } });
+  // Una creazione diretta in PENDING è una conferma di prenotazione: verifica
+  // la giacenza del negozio di ritiro prima di registrarla.
+  if (status === "PENDING") {
+    const ecigId = await pickupEcigId(opts.storeId, userId);
+    for (const { product, quantity } of resolved) {
+      const inv = product.inventory?.find(i => i.ecigId === ecigId);
+      if ((inv?.stock ?? 0) - quantity < 0) throw new Error(`Giacenza insufficiente per ${product.name}`);
+    }
+  }
 
-	// Inserisce gli OrderItem via SQL grezzo (Prisma 7 WASM ha productId Int: bypassa la validazione).
-	const itemRows = items.map(item => {
-		const product = byRef.get(String(item.ecigReference ?? '')) || (item.productId !== undefined ? byId.get(item.productId) : null);
-		if (!product || !product.ecigReference) throw new Error(`Prodotto ${item.ecigReference ?? item.productId} non valido`);
-		const safeRef = product.ecigReference.replace(/'/g, "''");
-		const safePrice = String(product.price).replace(/'/g, "''");
-		return `(${created.id}, '${safeRef}', ${item.quantity}, ${safePrice})`;
-	});
+  const orderStatus: OrderStatusValue = status === "PENDING"
+    ? OrderStatus.PENDING as OrderStatusValue
+    : OrderStatus.NEW as OrderStatusValue;
 
-	if (itemRows.length) {
-		await prisma.$executeRawUnsafe(`INSERT INTO OrderItem (orderId, productId, quantity, price) VALUES ${itemRows.join(', ')}`);
-	}
+  const created = await prisma.order.create({
+    data: {
+      userId,
+      status: orderStatus,
+      total,
+      storeId: opts.storeId ?? null,
+      pickupDate: parsePickupDate(opts.pickupDate),
+    },
+  });
+
+  // Inserisce gli OrderItem via SQL grezzo (Prisma 7 WASM ha productId Int: bypassa la validazione).
+  const itemRows = items.map(item => {
+    const product = byRef.get(String(item.ecigReference ?? '')) || (item.productId !== undefined ? byId.get(item.productId) : null);
+    if (!product || !product.ecigReference) throw new Error(`Prodotto ${item.ecigReference ?? item.productId} non valido`);
+    const safeRef = product.ecigReference.replace(/'/g, "''");
+    const safePrice = String(product.price).replace(/'/g, "''");
+    return `(${created.id}, '${safeRef}', ${item.quantity}, ${safePrice})`;
+  });
+
+  if (itemRows.length) {
+    await prisma.$executeRawUnsafe(`INSERT INTO OrderItem (orderId, productId, quantity, price) VALUES ${itemRows.join(', ')}`);
+  }
+
+  return created;
 }
 
-export async function listOrders(userId: number, status?: OrderStatus) {
+export async function listOrders(userId: number, status?: OrderStatusValue) {
   return prisma.order.findMany({
-    where: status ? { userId, status: (status as OrderStatus) } : { userId },
+    where: status ? { userId, status: status as OrderStatusValue } : { userId },
     include: { items: { include: { product: true } } },
     orderBy: { createdAt: "desc" },
   });
 }
 
-export async function confirmOrder(orderId: number, userId: number) {
-  const order = await prisma.order.findFirst({ where: { id: orderId, userId, status: OrderStatus.PENDING as OrderStatus }, include: { items: true } });
-  if (!order) throw new Error("Ordine non trovato o già confermato");
-
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { storeId: true, store: { select: { ecigId: true } } } });
-  if (!user) throw new Error("Utente non trovato");
-
-  const allItems = order.items.map(i => ({ ecigReference: i.productId, quantity: i.quantity }));
-
-  // Ricontrolla giacenza (può essere cambiata dall'aggiunta al carrello).
-  const products = await prisma.product.findMany({
-    where: { OR: allItems.flatMap((i) => [i.ecigReference ? { ecigReference: i.ecigReference } : {}]).filter(Boolean) },
-    include: { inventory: true, store: true },
+/** Conferma della prenotazione da parte del cliente: NEW → PENDING e memorizza
+ *  negozio + data di ritiro scelti nel riepilogo del carrello. */
+export async function confirmReservation(orderId: number, userId: number, opts: ReservationOpts = {}) {
+  const order = await prisma.order.findFirst({
+    where: { id: orderId, userId, status: OrderStatus.NEW as OrderStatusValue },
+    include: { items: true },
   });
-  const byRef = new Map<string, typeof products[number]>(products.map(p => [String(p.ecigReference ?? ''), p]));
+  if (!order) throw new Error("Carrello non trovato o già confermato");
 
-  for (const item of allItems) {
-    const product = byRef.get(String(item.ecigReference ?? ''));
-    if (!product) throw new Error(`Prodotto ${item.ecigReference} non valido`);
-    const invForStore = product.inventory?.find(inv => inv.ecigId === user.store?.ecigId);
-    const available = (invForStore?.stock ?? 0) - item.quantity;
-    if (available < 0) throw new Error(`Giacenza insufficiente per ${product.name}`);
+  const ecigId = await pickupEcigId(opts.storeId ?? order.storeId, userId);
+  const { lines, byRef } = await loadOrderProducts(order.items.map(i => ({ productId: i.productId, quantity: i.quantity })));
+  assertStock(byRef as any, lines, ecigId);
+
+  const updated = await prisma.order.update({
+    where: { id: orderId },
+    data: {
+      status: OrderStatus.PENDING as OrderStatusValue,
+      storeId: opts.storeId ?? order.storeId ?? null,
+      pickupDate: opts.pickupDate !== undefined ? parsePickupDate(opts.pickupDate) : order.pickupDate,
+    },
+  });
+  return updated;
+}
+
+/** Contabilizzazione da parte di un admin: PENDING → PAID.
+ *  Decrementa la giacenza del negozio di ritiro (fallback: negozio dell'utente). */
+export async function markOrderPaid(orderId: number) {
+  const order = await prisma.order.findFirst({
+    where: { id: orderId, status: OrderStatus.PENDING as OrderStatusValue },
+    include: { items: true, user: { select: { id: true, storeId: true, store: { select: { ecigId: true } } } } },
+  });
+  if (!order) throw new Error("Ordine non trovato o non più contabilizzabile");
+
+  // Giacenza da decrementare: prima il negozio di ritiro dell'ordine, fallback
+  // al negozio dell'utente (ordini storici senza storeId).
+  let ecigId: number | null = null;
+  if (order.storeId) {
+    ecigId = (await prisma.store.findUnique({ where: { id: order.storeId }, select: { ecigId: true } }))?.ecigId ?? null;
   }
+  if (ecigId == null) ecigId = order.user.store?.ecigId ?? null;
 
-  const updated = await prisma.order.update({ where: { id: orderId }, data: { status: OrderStatus.PAID } });
+  const { lines, byRef } = await loadOrderProducts(order.items.map(i => ({ productId: i.productId, quantity: i.quantity })));
+  assertStock(byRef as any, lines, ecigId);
 
-  for (const item of allItems) {
-    const product = byRef.get(String(item.ecigReference ?? ''));
-    if (!product) throw new Error(`Prodotto ${item.ecigReference} non valido`);
-    const invForStore = product.inventory?.find(inv => inv.ecigId === user.store?.ecigId);
-    if (!invForStore) throw new Error(`Nessuna giacenza registrata per ${product.name}`);
+  const updated = await prisma.order.update({ where: { id: orderId }, data: { status: OrderStatus.PAID as OrderStatusValue } });
+
+  for (const line of lines) {
+    const product = byRef.get(String(line.ecigReference ?? ''));
+    if (!product) throw new Error(`Prodotto ${line.ecigReference} non valido`);
+    const inv = product.inventory?.find(i => i.ecigId === ecigId);
+    if (!inv) throw new Error(`Nessuna giacenza registrata per ${product.name}`);
     await prisma.storeInventory.updateMany({
-      where: { productId: product.ecigReference!, ecigId: user.store!.ecigId! },
-      data: { stock: { decrement: item.quantity } },
+      where: { productId: product.ecigReference!, ecigId: ecigId! },
+      data: { stock: { decrement: line.quantity } },
     });
   }
 
@@ -111,10 +226,10 @@ export async function updateOrder(orderId: number, userId: number, items: OrderI
   if (!Array.isArray(items)) throw new Error("Nessun articolo");
 
   const order = await prisma.order.findFirst({
-    where: { id: orderId, userId, status: OrderStatus.PENDING as OrderStatus },
+    where: { id: orderId, userId, status: OrderStatus.NEW as OrderStatusValue },
     include: { items: true },
   });
-  if (!order) throw new Error("Ordine non trovato o già confermato");
+  if (!order) throw new Error("Carrello non trovato o non più modificabile");
 
   // Se il payload è vuoto: svuota l'ordine (elimina OrderItem + riga ordine).
   if (items.length === 0) {
@@ -132,8 +247,8 @@ export async function updateOrder(orderId: number, userId: number, items: OrderI
     ].filter(Boolean)) },
     include: { inventory: true, store: true },
   });
-  const byRef = new Map<string, typeof products[number]>(products.map((p) => [String(p.ecigReference ?? ''), p]));
-  const byId = new Map<number, typeof products[number]>(products.map((p) => [p.id, p]));
+  const byRef = new Map<string, (typeof products)[number]>(products.map((p) => [String(p.ecigReference ?? ''), p]));
+  const byId = new Map<number, (typeof products)[number]>(products.map((p) => [p.id, p]));
 
   let total = Prisma.Decimal(0);
   for (const item of items) {

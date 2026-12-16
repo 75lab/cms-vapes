@@ -1,0 +1,43 @@
+---
+import jwt from "jsonwebtoken";
+import { confirmReservation } from "@server/api/orders.ts";
+import { prismaDto } from "../../../server/db.ts";
+
+// POST /api/orders/confirm — il cliente conferma la prenotazione:
+// ordine NEW → PENDING, memorizzando negozio e data di ritiro scelti nel
+// riepilogo del carrello.
+const { request } = Astro;
+if (request.method !== "POST") return new Response(JSON.stringify({ error: "Metodo non consentito" }), { status: 405 });
+
+const cookieHeader = request.headers.get("cookie") ?? "";
+const match = cookieHeader.match(/(?:^|;\s*)token=([^;]+)/);
+if (!match) return new Response(JSON.stringify({ error: "Non autenticato" }), { status: 401 });
+
+let authPayload;
+try {
+  const jwtMod = await import("jsonwebtoken");
+  authPayload = (jwtMod.default.verify(match[1], process.env.JWT_SECRET!) as unknown) as { sub: number; role?: string; storeId?: number | null };
+} catch (_e) {
+  return new Response(JSON.stringify({ error: "Sessione non valida" }), { status: 401 });
+}
+
+let body;
+try {
+  body = await request.json();
+} catch {
+  return new Response(JSON.stringify({ error: "Corpo richiesta non valido" }), { status: 400 });
+}
+
+const orderId = Number(body.orderId);
+if (isNaN(orderId)) return new Response(JSON.stringify({ error: "ID ordine mancante" }), { status: 400 });
+
+try {
+  const updated = await confirmReservation(orderId, authPayload.sub, {
+    storeId: body.storeId != null && body.storeId !== "" ? Number(body.storeId) : null,
+    pickupDate: body.pickupDate ?? null,
+  });
+  return new Response(JSON.stringify({ ok: true, order: await prismaDto(updated) }), { status: 200 });
+} catch (e) {
+  return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "Errore" }), { status: 409 });
+}
+---

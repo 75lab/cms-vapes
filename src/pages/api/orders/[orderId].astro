@@ -33,8 +33,14 @@ if (!Array.isArray(body.items)) {
   return new Response(JSON.stringify({ error: "Nessun articolo" }), { status: 400 });
 }
 
-// Items vuoto → svuota l'ordine (elimina tutti gli OrderItem E la riga ordine).
+// Items vuoto → svuota il carrello (elimina tutti gli OrderItem E la riga ordine).
+// Solo per ordini NEW: un ordine già confermato/pagato non è più modificabile.
 if (body.items.length === 0) {
+  const cart = await prisma.order.findFirst({ where: { id: orderIdNumber, userId }, select: { status: true } });
+  if (!cart) return new Response(JSON.stringify({ error: "Ordine non trovato" }), { status: 404 });
+  if (cart.status !== "NEW") {
+    return new Response(JSON.stringify({ error: "Ordine non più modificabile" }), { status: 409 });
+  }
   const items = await prisma.orderItem.findMany({ where: { orderId: orderIdNumber } });
   for (const it of items) {
     await prisma.orderItem.delete({ where: { id: it.id } });

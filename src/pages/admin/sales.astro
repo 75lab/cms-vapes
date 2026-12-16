@@ -1,5 +1,6 @@
 ---
 import { prisma } from "../../server/db.ts";
+import { markOrderPaid } from "../../server/api/orders.ts";
 import Layout from "../../layouts/Layout.astro";
 import { getTokenFromCookie, isAdmin } from "../../server/auth.ts";
 
@@ -7,13 +8,42 @@ const PAGE_SIZE = 20;
 const fmt = (v: string) => { const n = Number(v); return Number.isFinite(n) ? n.toFixed(2) : String(v); };
 
 const { request } = Astro;
-if (request.method !== "GET") return new Response(JSON.stringify({ error: "Metodo non consentito" }), { status: 405 });
 
 const auth = getTokenFromCookie(request.headers.get("cookie") ?? undefined);
 if (!auth || !isAdmin(auth.role)) return new Response(JSON.stringify({ error: "Non autenticato" }), { status: 401 });
 
 const isSuper = auth.role === "SUPERADMIN";
 const myStoreId = isSuper ? null : auth.storeId ?? null;
+const usp = new URL(request.url).searchParams;
+
+// POST: un admin contabilizza una prenotazione (PENDING → PAID, giacenza decrementata).
+if (request.method === "POST") {
+  const fd = await request.formData();
+  if (fd.get("action") !== "markPaid") {
+    return new Response(JSON.stringify({ error: "Azione non consentita" }), { status: 400 });
+  }
+  const orderId = Number(fd.get("orderId"));
+  let redirect = "/admin/sales?paiderr=1";
+  if (!isNaN(orderId) && orderId > 0) {
+    // Scope: i non-super contabilizzano gli ordini dei clienti del proprio negozio.
+    const order = await prisma.order.findFirst({
+      where: { id: orderId },
+      select: { user: { select: { storeId: true } } },
+    });
+    const allowed = isSuper || myStoreId === null || order?.user?.storeId === myStoreId;
+    if (allowed) {
+      try {
+        await markOrderPaid(orderId);
+        redirect = `/admin/sales?paid=${orderId}`;
+      } catch {
+        // Giacenza insufficiente, ordine non più PENDING o prodotto non più disponibile.
+      }
+    }
+  }
+  return Astro.redirect(redirect);
+}
+
+if (request.method !== "GET") return new Response(JSON.stringify({ error: "Metodo non consentito" }), { status: 405 });
 
 // --- Recupera tutti gli ordini PAID (con user e items) usando raw SQL.
 const url = new URL(request.url);
@@ -50,6 +80,53 @@ const salesRows: any[] = await prisma.$queryRawUnsafe(`
 const salesSum = await prisma.order.aggregate({ where: { status: "PAID" }, _sum: { total: true } });
 const salesTotal = (salesSum._sum.total || "0").toString();
 
+// --- Ordini in attesa di contabilizzazione (PENDING), con negozio/data di ritiro.
+const pendingWhere = !isSuper && myStoreId !== null ? { user: { storeId: myStoreId } } : {};
+const pendingCount = await prisma.order.count({ where: { status: "PENDING", ...pendingWhere } });
+const pendingRows: any[] = await prisma.$queryRawUnsafe(`
+  SELECT
+    o.id AS orderId,
+    o.total,
+    o.createdAt,
+    o.storeId,
+    o.pickupDate,
+    s.name AS storeName,
+    u.nome AS userNome,
+    u.cognome AS userCognome,
+    u.fidelityCard,
+    oi.quantity,
+    p.name AS productName
+  FROM \`Order\` o
+  JOIN User u ON u.id = o.userId
+  LEFT JOIN Store s ON s.id = o.storeId
+  LEFT JOIN OrderItem oi ON oi.orderId = o.id AND oi.productId IS NOT NULL
+  LEFT JOIN Product p ON p.ecigReference = oi.productId
+  WHERE o.status = 'PENDING'${whereUser}
+  ORDER BY o.createdAt DESC, o.id DESC
+  LIMIT 100
+`);
+const pendingOrders = (pendingRows as any[]).reduce((acc, row) => {
+  const existing = acc.find(s => s.orderId === row.orderId);
+  if (existing) {
+    existing.items.push({ productName: row.productName, quantity: row.quantity });
+  } else {
+    acc.push({
+      orderId: row.orderId,
+      total: row.total,
+      createdAt: row.createdAt,
+      storeId: row.storeId,
+      pickupDate: row.pickupDate,
+      storeName: row.storeName,
+      userNome: row.userNome,
+      userCognome: row.userCognome,
+      fidelityCard: row.fidelityCard,
+      items: [{ productName: row.productName, quantity: row.quantity }],
+    });
+  }
+  return acc;
+}, [] as any[]);
+const fmtPickup = (d: any) => d ? new Date(d).toLocaleDateString("it-IT", { day: "2-digit", month: "2-digit", year: "numeric" }) : "—";
+
 // Funzione per formattare le date.
 const fmtDate = (d: Date) => new Date(d).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", year: "numeric" });
 
@@ -82,6 +159,89 @@ const fmtQty = (items: { quantity: number }[]) => items.reduce((s, i) => s + i.q
 <main class="p-4">
   <div class="max-w-6xl mx-auto" data-is-admin="${String(isAdmin(auth.role))}">
     <h1 class="text-2xl font-bold mb-4">{isSuper ? "Vendite" : "Vendite del mio negozio"}</h1>
+
+    {/* Flash contabilizzazione */}
+    {usp.get("paid") && (
+      <div class="mb-4 rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700 dark:border-emerald-700/60 dark:bg-emerald-900/30 dark:text-emerald-300">
+        Ordine #{usp.get("paid")} contabilizzato (PAID) — giacenza decrementata.
+      </div>
+    )}
+    {usp.get("paiderr") && (
+      <div class="mb-4 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:border-red-700/60 dark:bg-red-900/30 dark:text-red-300">
+        Impossibile contabilizzare l'ordine: verifica che sia PENDING e che la giacenza del negozio sia sufficiente.
+      </div>
+    )}
+
+    {/* Ordini in attesa di contabilizzazione (PENDING) */}
+    <section class="mb-8" aria-label="Ordini in attesa">
+      <h2 class="mb-3 flex items-center gap-2 text-lg font-bold text-slate-900 dark:text-white">
+        Ordini in attesa di contabilizzazione
+        <span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">{pendingCount}</span>
+      </h2>
+      {pendingOrders.length === 0 ? (
+        <p class="rounded-lg border border-dashed border-slate-300 px-4 py-6 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
+          Nessuna prenotazione in attesa di contabilizzazione.
+        </p>
+      ) : (
+        <div class="overflow-x-auto rounded-lg border">
+          <table class="w-full text-sm text-left">
+            <thead>
+              <tr class="border-b bg-slate-50 dark:bg-slate-800">
+                <th class="px-4 py-2 font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">#</th>
+                <th class="px-4 py-2 font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">Data</th>
+                <th class="px-4 py-2 font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">Cliente</th>
+                <th class="px-4 py-2 font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">Dettaglio</th>
+                <th class="px-4 py-2 font-semibold uppercase tracking-wide text-right text-slate-600 dark:text-slate-300">Articoli</th>
+                <th class="px-4 py-2 font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">Ritiro</th>
+                <th class="px-4 py-2 font-semibold uppercase tracking-wide text-right text-slate-600 dark:text-slate-300">Totale</th>
+                <th class="px-4 py-2 font-semibold uppercase tracking-wide text-center text-slate-600 dark:text-slate-300">Azione</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
+              {pendingOrders.map((o) => (
+                <tr>
+                  <td class="px-4 py-2 text-[.65rem] font-mono text-slate-500 dark:text-slate-400">#{o.orderId}</td>
+                  <td class="px-4 py-2">{fmtDate(o.createdAt)}</td>
+                  <td class="px-4 py-2">
+                    <span class="font-medium text-slate-800 dark:text-slate-200">
+                      {(o.userNome ?? "").trim() + " " + (o.userCognome ?? "")}
+                    </span>
+                    {o.fidelityCard && (
+                      <span class="ml-2 rounded bg-violet-100 px-1.5 py-[2px] text-[.6rem] font-semibold text-violet-700 dark:bg-violet-900/40 dark:text-violet-300">
+                        FC:{o.fidelityCard}
+                      </span>
+                    )}
+                  </td>
+                  <td class="px-4 py-2 text-xs text-slate-600 dark:text-slate-300">
+                    {o.items.map((item: any, i: number) => (
+                      <span class="mr-2">
+                        {i > 0 ? " · " : ""}{item.productName ?? "—"} ×{item.quantity}
+                      </span>
+                    ))}
+                  </td>
+                  <td class="px-4 py-2 text-right">{fmtQty(o.items)}</td>
+                  <td class="px-4 py-2 text-xs">
+                    <div class="font-medium text-slate-800 dark:text-slate-200">{o.storeName ?? "—"}</div>
+                    {o.pickupDate && <div class="text-slate-400 dark:text-slate-500">ritiro: {fmtPickup(o.pickupDate)}</div>}
+                  </td>
+                  <td class="px-4 py-2 text-right font-medium text-slate-900 dark:text-white">{fmt(o.total)} €</td>
+                  <td class="px-4 py-2 text-center">
+                    <form method="post">
+                      <input type="hidden" name="action" value="markPaid" />
+                      <input type="hidden" name="orderId" value={o.orderId} />
+                      <button type="submit"
+                              class="rounded border border-emerald-600/40 px-2.5 py-1 text-[.65rem] font-semibold text-emerald-700 transition-colors hover:bg-emerald-600 hover:text-white dark:border-emerald-500/40 dark:text-emerald-400 dark:hover:bg-emerald-600">
+                        Segna come pagato
+                      </button>
+                    </form>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
 
     {/* Riepilogo */}
     <div class="mb-5 grid gap-3 sm:grid-cols-2">
@@ -125,11 +285,11 @@ const fmtQty = (items: { quantity: number }[]) => items.reduce((s, i) => s + i.q
                 )}
               </td>
               <td class="px-4 py-2 text-xs text-slate-600 dark:text-slate-300">
-                {o.items.map((item) => (
+                {o.items.map((item, i) => (
                   <span class="mr-2">
-                    {item.productName ?? "—"} ×{item.quantity}
+                    {i > 0 ? " · " : ""}{item.productName ?? "—"} ×{item.quantity}
                   </span>
-                )).join(" · ")}
+                ))}
               </td>
               <td class="px-4 py-2 text-right">{fmtQty(o.items)}</td>
               <td class="px-4 py-2 text-right font-medium text-slate-900 dark:text-white">{fmt(o.total)} €</td>

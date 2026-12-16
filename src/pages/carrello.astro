@@ -302,7 +302,7 @@ const cartDataJson = JSON.stringify({
     let cart = [];
     let pendingOrder = null;
 
-    // Salva il carrello sul DB (PUT ordine pending).
+    // Salva il carrello sul DB (PUT ordine NEW).
     let _saveTimer = null;
     function savePendingOrder(items) {
       if (!pendingOrder) return;
@@ -609,7 +609,7 @@ const cartDataJson = JSON.stringify({
     });
 
     // ===========================================
-    // POST /api/orders — true prenotazione.
+    // Conferma prenotazione: NEW → PENDING (POST /api/orders/confirm).
     // ===========================================
 
     reserveBtn.addEventListener("click", async () => {
@@ -651,17 +651,26 @@ const cartDataJson = JSON.stringify({
       reserveBtn.innerHTML =
         '<span class="inline-block w-5 h-5 border-2 border-white/30 border-t-brand-black rounded-full animate-spin"></span>';
 
+      // La prenotazione passa da NEW a PENDING e memorizza negozio + data di
+      // ritiro. Se il cliente non ha un carrello server-side (es. arrivata da
+      // ?ref=) viene creato direttamente un ordine PENDING.
+      const reservation = { storeId: store, pickupDate: pickDate?.value ?? null };
+      const confirmUrl = pendingOrder ? "/api/orders/confirm" : "/api/orders";
+      const payload = pendingOrder
+        ? { orderId: pendingOrder.id, ...reservation }
+        : { items, status: "PENDING", ...reservation };
+
       try {
-        const res = await fetch("/api/orders", {
+        const res = await fetch(confirmUrl, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: (()=>{ try { return JSON.stringify({ items, status: "CONFIRMED" }); } catch { return '{}'; }})(),
+          body: (()=>{ try { return JSON.stringify(payload); } catch { return '{}'; }})(),
         });
 
         if (!res.ok) {
           const data = await res.json().catch(() => ({}));
           showToast(
-            "Errore: " + (data.error || "Impossibile creare l'ordine."),
+            "Errore: " + (data.error || "Impossibile confermare la prenotazione."),
             "error",
           );
           reserveBtn.disabled = false;
@@ -669,12 +678,15 @@ const cartDataJson = JSON.stringify({
           return;
         }
 
-        // Successo: svuota il carrello.
+        // Successo: non c'è più un carrello attivo, la prenotazione compare
+        // nella sezione PENDING del profilo.
         cart = [];
+        pendingOrder = null;
         render();
+        updateCartBadge();
 
         showToast(
-          `Prenotazione registrata! Ritiro del ${d} al negozio selezionato.`,
+          `Prenotazione registrata! La trovi nella sezione PENDING del tuo profilo — ritiro del ${d} al negozio selezionato.`,
           "success",
         );
         reserveBtn.disabled = false;
@@ -749,7 +761,7 @@ const cartDataJson = JSON.stringify({
     }
 
     // ===========================================
-    // INIT: read pending order from DB, plus handle ?ref=/add= params.
+    // INIT: read active cart (NEW order) from DB, plus handle ?ref=/add= params.
     // ===========================================
 
     let qty = 1; // captured at page-init for use in fetchProduct (stock check)
@@ -757,8 +769,8 @@ const cartDataJson = JSON.stringify({
     (async () => {
       cartLoading?.classList.remove("hidden");
 
-      // 1) Leggi l'ordine pending dal database (fonte di verità).
-      const ordRes = await fetch("/api/orders?status=PENDING", {
+      // 1) Leggi il carrello attivo (ordine NEW) dal database (fonte di verità).
+      const ordRes = await fetch("/api/orders?status=NEW", {
         credentials: "include",
       });
       let ordData;
@@ -799,6 +811,7 @@ const cartDataJson = JSON.stringify({
 
       cartLoading?.classList.add("hidden");
       render();
+      updateCartBadge();
     })();
   })();
 </script>

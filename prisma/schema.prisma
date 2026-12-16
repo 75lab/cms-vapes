@@ -95,13 +95,15 @@ model StoreInventory {
 }
 
 model Order {
-  id        Int         @id @default(autoincrement())
-  userId    Int
-  status    OrderStatus @default(PENDING)
-  total     Decimal     @db.Decimal(10, 2)
-  createdAt DateTime    @default(now())
-  user      User        @relation(fields: [userId], references: [id])
-  items     OrderItem[]
+  id         Int         @id @default(autoincrement())
+  userId     Int
+  status     OrderStatus @default(NEW)
+  total      Decimal     @db.Decimal(10, 2)
+  storeId    Int? // negozio di ritiro scelto alla conferma della prenotazione
+  pickupDate DateTime? // data di ritiro scelta alla conferma della prenotazione
+  createdAt  DateTime    @default(now())
+  user       User        @relation(fields: [userId], references: [id])
+  items      OrderItem[]
 
   @@index([userId], map: "Order_userId_fkey")
 }
@@ -242,6 +244,11 @@ enum OrderStatus {
   PAID
   SHIPPED
   CANCELLED
+  // NEW è in ultima posizione: in MySQL/MariaDB gli enum sono salvati per
+  // ordinal, quindi aggiungere un valore in coda non rigenera i dati esistenti.
+  // NEW = carrello attivo con prodotti; PENDING = prenotazione confermata dal
+  // cliente; PAID = contabilizzato da un admin.
+  NEW
 }
 
 enum StoreStatus {

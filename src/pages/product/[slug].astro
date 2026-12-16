@@ -407,8 +407,8 @@ const qtyMax = storeStock > 0 ? storeStock : availableStock || 10;
                   } else if (data.products?.length) {
                     const prodName = data.products[0].name || btn.dataset.productName;
 
-                    // 1) Ottieni l'ordine pending esistente (se c'è).
-                    const ordRes = await fetch('/api/orders?status=PENDING', { credentials: 'include' });
+                    // 1) Ottieni il carrello attivo (ordine NEW, se c'è).
+                    const ordRes = await fetch('/api/orders?status=NEW', { credentials: 'include' });
                     let ordData; try { ordData = await ordRes.json(); } catch { ordData = {}; }
                     const pendingOrder = (ordData.orders && ordData.orders.length) ? ordData.orders[0] : null;
 
@@ -424,11 +424,11 @@ const qtyMax = storeStock > 0 ? storeStock : availableStock || 10;
                         updateCartBadge(qty, pendingOrder ? pendingOrder.items : []);  // aggiorna badge header.
                       } else { let e; try { e = await updRes.json(); } catch { e = {}; } showProductToast(e.error || 'Errore di rete. Riprova.', 'error'); }
                     } else {
-                      // 2b) Primo inserimento → crea ordine pending.
+                      // 2b) Primo inserimento → crea il carrello (ordine NEW).
                       const newRes = await fetch('/api/orders', {
                         method: 'POST', credentials: 'include',
                         headers: { 'Content-Type': 'application/json' },
-                        body: (()=>{ try { return JSON.stringify({ items: [{ ecigReference: ref, quantity: qty }], status: 'PENDING' }); } catch { return '{}'; }})(),
+                        body: (()=>{ try { return JSON.stringify({ items: [{ ecigReference: ref, quantity: qty }], status: 'NEW' }); } catch { return '{}'; }})(),
                       });
                       if (newRes.ok) {
                         showProductToast(`"${prodName}" aggiunto al carrello (${qty} x)`, 'success');

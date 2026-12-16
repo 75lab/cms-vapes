@@ -267,9 +267,9 @@ try {
       function initIcons() { if (typeof lucide !== 'undefined') lucide.createIcons(); else setTimeout(initIcons, 50); }
       initIcons();
 
-      // Header cart badge: fetch pending order items count (same JWT auth as header button).
+      // Header cart badge: count of items in the active cart (NEW order; same JWT auth as header button).
       (function () { var badge = document.getElementById('headerCartBadge'); if (!badge) return;
-        fetch('/api/orders?status=PENDING').then(function (r) { return r.json(); }).then(function (data) {
+        fetch('/api/orders?status=NEW').then(function (r) { return r.json(); }).then(function (data) {
           if (!Array.isArray(data.orders)) return;
           var count = data.orders.reduce(function (n, o) { return n + (o.items || []).reduce(function (m, it) { return m + (it.quantity || 0); }, 0); }, 0);
           if (count > 0) { badge.textContent = String(count); badge.classList.remove('opacity-0'); badge.style.opacity = '1'; }

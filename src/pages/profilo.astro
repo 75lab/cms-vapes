@@ -62,14 +62,23 @@ const profile = await prisma.user.findUnique({
   select: { nome: true, cognome: true, telefono: true, fidelityCard: true, createdAt: true },
 });
 
-// Storico acquisti: solo per il ruolo cliente (gli admin usano la Dashboard).
-const orders = isUser
+// Ordini del cliente: PENDING = prenotazioni confermate (sezione "PENDING");
+// storico = ordini già contabilizzati (PAID e stati successivi). Gli ordini NEW
+// sono il carrello attivo e si vedono solo nella pagina carrello.
+const myOrders = isUser
   ? await prisma.order.findMany({
       where: { userId: auth.sub },
       include: { items: { include: { product: true } } },
       orderBy: { createdAt: "desc" },
     })
   : [];
+const pendingOrders = myOrders.filter((o) => o.status === "PENDING");
+const historyOrders = myOrders.filter((o) => o.status !== "NEW" && o.status !== "PENDING");
+
+// Nomi dei negozi per le prenotazioni in attesa.
+const storeNames = new Map(
+  (await prisma.store.findMany({ select: { id: true, name: true } })).map((s) => [s.id, s.name]),
+);
 
 const status = await prisma.user.findUnique({ where: { id: auth.sub }, select: { status: true } });
 
@@ -238,6 +247,62 @@ const cardClass = "rounded-2xl bg-zinc-900/40 border border-white/10 p-5 sm:p-6"
     </aside>
   </div>
 
+  <!-- Prenotazioni in attesa (PENDING) — solo ruolo cliente -->
+  {isUser && pendingOrders.length > 0 && (
+    <section class="mt-10" aria-label="Prenotazioni in attesa">
+      <h2 class="mb-2 flex items-center gap-2 font-display text-3xl sm:text-4xl tracking-wide">
+        <i data-lucide="clock-4" class="w-6 h-6 text-brand-yellow"></i> Prenotazioni <span class="text-gradient">PENDING</span>
+      </h2>
+      <p class="mb-6 text-sm text-white/50">Prenotazioni che hai confermato e sono in attesa di contabilizzazione da parte del negozio. Una volta contabilizzate compariranno nello storico acquisti.</p>
+
+      <div class="space-y-5">
+        {pendingOrders.map((o) => {
+          const st = orderStatusLabel[o.status] ?? { label: o.status, color: "bg-white/10 text-white/60 border-white/20" };
+          return (
+            <article class={cardClass}>
+              <!-- Intestazione prenotazione -->
+              <header class="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-white/10 pb-4">
+                <span class="font-mono text-sm font-semibold text-brand-yellow">#{o.id}</span>
+                <span class="text-sm text-white/50">{fmtDate(o.createdAt)}</span>
+                <span class={`rounded-full border px-2.5 py-0.5 text-[.65rem] font-semibold uppercase tracking-wider ${st.color}`}>{st.label}</span>
+                <span class="ml-auto font-display text-2xl text-brand-yellow">{formatPrice(o.total)} €</span>
+              </header>
+
+              <!-- Negozio e data di ritiro -->
+              <div class="mb-4 grid gap-3 text-sm sm:grid-cols-2">
+                <div class="flex items-center gap-2">
+                  <i data-lucide="store" class="w-4 h-4 text-white/40"></i>
+                  <span class="text-white/40">Negozio di ritiro:</span>
+                  <span class="font-medium text-white">{o.storeId != null ? storeNames.get(o.storeId) ?? "—" : "Da definire in negozio"}</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <i data-lucide="calendar" class="w-4 h-4 text-white/40"></i>
+                  <span class="text-white/40">Data di ritiro:</span>
+                  <span class="font-medium text-white">{o.pickupDate ? fmtDate(o.pickupDate) : "—"}</span>
+                </div>
+              </div>
+
+              <!-- Dettaglio articoli -->
+              <ul class="divide-y divide-white/10 text-sm">
+                {o.items.map((it) => (
+                  <li class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 first:pt-0 last:pb-0">
+                    <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/5 text-white/40">
+                      <i data-lucide="package" class="w-4 h-4"></i>
+                    </span>
+                    <span class="min-w-0 flex-1 truncate font-medium text-white">{it.product?.name ?? "Prodotto non più disponibile"}</span>
+                    <span class="text-white/40">q.ta {it.quantity}</span>
+                    <span class="text-white/60">{formatPrice(it.price)} €</span>
+                    <span class="w-20 text-right font-semibold text-white">{formatPrice(Number(it.price) * it.quantity)} €</span>
+                  </li>
+                ))}
+              </ul>
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  )}
+
   <!-- Storico acquisti (solo ruolo cliente) -->
   {isUser && (
     <section class="mt-10" aria-label="Storico acquisti">
@@ -245,10 +310,10 @@ const cardClass = "rounded-2xl bg-zinc-900/40 border border-white/10 p-5 sm:p-6"
         <i data-lucide="shopping-bag" class="w-6 h-6 text-brand-yellow"></i> Storico acquisti
       </h2>
 
-      {orders.length === 0 ? (
+      {historyOrders.length === 0 ? (
         <div class={`${cardClass} flex flex-col items-center gap-3 py-12 text-center`}>
           <i data-lucide="package-open" class="w-10 h-10 text-white/20"></i>
-          <p class="text-sm text-white/50">Nessun ordine registrato. Quando effettuerai una prenotazione la troverai qui.</p>
+          <p class="text-sm text-white/50">Nessun ordine contabilizzato. Le prenotazioni confermate compaiono nella sezione PENDING; quando il negozio le contabilizzerà le troverai qui.</p>
           <a href="/prodotti"
              class="inline-flex items-center gap-2 rounded-full bg-brand-yellow px-5 py-2.5 text-sm font-semibold text-brand-black transition-colors hover:bg-brand-gold">
             <i data-lucide="store" class="w-4 h-4"></i> Vai ai prodotti
@@ -256,7 +321,7 @@ const cardClass = "rounded-2xl bg-zinc-900/40 border border-white/10 p-5 sm:p-6"
         </div>
       ) : (
         <div class="space-y-5">
-          {orders.map((o) => {
+          {historyOrders.map((o) => {
             const st = orderStatusLabel[o.status] ?? { label: o.status, color: "bg-white/10 text-white/60 border-white/20" };
             return (
               <article class={cardClass}>
@@ -267,6 +332,20 @@ const cardClass = "rounded-2xl bg-zinc-900/40 border border-white/10 p-5 sm:p-6"
                   <span class={`rounded-full border px-2.5 py-0.5 text-[.65rem] font-semibold uppercase tracking-wider ${st.color}`}>{st.label}</span>
                   <span class="ml-auto font-display text-2xl text-brand-yellow">{formatPrice(o.total)} €</span>
                 </header>
+
+                <!-- Negozio e data di ritiro -->
+                <div class="mb-4 grid gap-3 text-sm sm:grid-cols-2">
+                  <div class="flex items-center gap-2">
+                    <i data-lucide="store" class="w-4 h-4 text-white/40"></i>
+                    <span class="text-white/40">Negozio di ritiro:</span>
+                    <span class="font-medium text-white">{o.storeId != null ? storeNames.get(o.storeId) ?? "—" : "—"}</span>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <i data-lucide="calendar" class="w-4 h-4 text-white/40"></i>
+                    <span class="text-white/40">Data di ritiro:</span>
+                    <span class="font-medium text-white">{o.pickupDate ? fmtDate(o.pickupDate) : "—"}</span>
+                  </div>
+                </div>
 
                 <!-- Dettaglio articoli -->
                 <ul class="divide-y divide-white/10 text-sm">
