@@ -28,9 +28,10 @@ if (!password || !nome || !cognome || !telefono || !fidelityCard) {
 }
 
 const passwordHash = await bcrypt.hash(password, 10);
-// status PENDING (in attesa di approvazione) per default.
+// status PENDING (in attesa di approvazione) per default. storeId: negozio scelto
+// nella modale di registrazione (select popolata da /api/public-stores).
 await prisma.user.create({
-  data: { email: generatedEmail, passwordHash, role: "USER", nome, cognome, telefono, fidelityCard, status: "PENDING" },
+  data: { email: generatedEmail, passwordHash, role: "USER", nome, cognome, telefono, fidelityCard, storeId, status: "PENDING" },
 });
 
 // Nessun token: l'utente non si accredità. La modale reindirizza alla page di ringraziamento.
