@@ -14,7 +14,9 @@ const sortBy = url.searchParams.get("sort") || "new";
 
 let where: import("@prisma/client").Prisma.ProductWhereInput = {};
 if (q) {
-  where.name = { contains: q, mode: "insensitive" as any };
+  // MariaDB: le collation utf8mb4 sono già case-insensitive, non serve mode "insensitive"
+  // (quella opzione è supportata solo su PostgreSQL e fa andare in errore la ricerca).
+  where.name = { contains: q };
 }
 if (categoryIdStr) {
   where.categoryId = Number(categoryIdStr);
@@ -32,7 +34,7 @@ function queryParams(extra: Record<string, string>): string {
 }
 
 const [result, categories] = await Promise.all([
-  listProducts({ page, limit: 24, where }),
+  listProducts({ page, limit: 24, where, sort: (["new", "price-asc", "price-desc"].includes(sortBy) ? sortBy : "new") as any }),
   prisma.category.findMany({ include: { products: true } }),
 ]);
 
@@ -59,6 +61,8 @@ const { products, pagination } = result;
         <h3 class="font-semibold mb-3 flex justify-left items-center gap-2"><i data-lucide="search" class="w-4 h-4 text-brand-yellow"></i> Cerca</h3>
         <form method="get" action="/prodotti">
           <label for="searchInput" class="sr-only">Cerca prodotti</label>
+          {categoryIdStr ? <input type="hidden" name="category" value={categoryIdStr} /> : null}
+          {sortBy !== "new" ? <input type="hidden" name="sort" value={sortBy} /> : null}
           <input id="searchInput" name="q" value={q} placeholder="Cerca un prodotto..."
             class="w-full rounded-lg bg-black border border-white/20 px-3 py-2 text-sm focus:outline-none focus:border-brand-yellow" />
         </form>

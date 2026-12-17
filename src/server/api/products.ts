@@ -19,10 +19,19 @@ export interface ProductInput {
   storeId?: number | null;
 }
 
+export type SortOption = "new" | "price-asc" | "price-desc";
+
+const ORDER_BY: Record<SortOption, import("@prisma/client").Prisma.ProductOrderByWithRelationInput[]> = {
+  new: [{ id: "desc" }],
+  "price-asc": [{ price: "asc" }, { id: "desc" }],
+  "price-desc": [{ price: "desc" }, { id: "desc" }],
+};
+
 export async function listProducts(opts: {
   page?: number;
   limit?: number;
   categoryId?: number;
+  sort?: SortOption;
   where?: import("@prisma/client").Prisma.ProductWhereInput;
 }) {
   const page = Math.max(1, opts.page ?? 1);
@@ -37,7 +46,7 @@ export async function listProducts(opts: {
       where,
       skip: (page - 1) * limit,
       take: limit,
-      orderBy: { id: "desc" },
+      orderBy: ORDER_BY[opts.sort ?? "new"],
       include: { category: true, store: true, inventory: true },
     }),
     prisma.product.count({ where }),
