@@ -86,7 +86,10 @@ const greeting = auth ? ((auth.nome || "") + " " + (auth.cognome || "").trim() |
     .modal-close:hover { color: #0f172a; background: #f1f5f9; }
   </style>
   <style @type="tailwindcss">@import "tailwindcss";</style>
-  <style>
+  <!-- is:global: senza il flag Astro scope il selettore e diventa
+       input[data-astro-cid-...].w-full, che non matcherebbe mai gli input
+       delle pagine figlie (slot) → content-box → overflow nelle celle griglia -->
+  <style is:global>
     /* Override Tailwind w-full per input/textarea/select: il contenuto + padding + border non deve superare il contenitore */
     html body input.w-full,
     html body textarea.w-full,

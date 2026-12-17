@@ -103,29 +103,32 @@ const btnPrimary =
       </div>
     )}
 
-    <!-- Banner profilo: avatar, identità, ruolo e logout -->
-    <section class={`mb-4 flex flex-wrap items-center gap-4 ${cardClass}`} aria-label="Profilo account">
+    <!-- Banner profilo: avatar + identità a sinistra, chip ruolo a destra per bilanciare la larghezza piena -->
+    <section class={`mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 ${cardClass}`} aria-label="Profilo account">
       <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-sm font-bold text-white" aria-hidden>
         {initials}
       </div>
-      <div class="min-w-0">
-        <p class="truncate text-lg font-bold text-slate-900 dark:text-white">{fullName}</p>
-        <p class="truncate text-xs text-slate-500 dark:text-slate-400">{auth.email}</p>
-        <p class="mt-1 flex flex-wrap items-center gap-2 text-[.7rem] text-slate-400 dark:text-slate-500">
-          <span class={`rounded-full px-2.5 py-[3px] text-[.65rem] font-bold uppercase tracking-wider ${roleChip}`}>{roleLabel}</span>
-          {profile?.createdAt && <span>Iscritto dal {fmtDate(profile.createdAt)}</span>}
+      <div class="min-w-0 flex-1">
+        <p class="truncate text-lg font-bold leading-tight text-slate-900 dark:text-white">{fullName}</p>
+        <p class="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
+          {auth.email}{profile?.createdAt && <> · Iscritto dal {fmtDate(profile.createdAt)}</>}
         </p>
       </div>
+      <span class={`ml-auto shrink-0 rounded-full px-2.5 py-[3px] text-[.65rem] font-bold uppercase tracking-wider ${roleChip}`}>{roleLabel}</span>
     </section>
 
-    <!-- Card: dati personali + sicurezza -->
-    <div class="grid gap-3 sm:grid-cols-2">
+    <!-- Sezioni a piena larghezza (una sotto l'altra): ogni card si dimensiona
+         sul proprio contenuto, nessun ribaltamento di altezze tra colonne -->
+    <div class="space-y-4">
 
       <!-- Dati personali -->
       <section class={cardClass} aria-label="Dati personali">
-        <h2 class="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-200">Dati personali</h2>
+        <div class="mb-4">
+          <h2 class="text-sm font-semibold text-slate-700 dark:text-slate-200">Dati personali</h2>
+          <p class="mt-0.5 text-xs text-slate-400 dark:text-slate-500">Aggiorna le informazioni del tuo account.</p>
+        </div>
         <form action="/admin/profilo" method="post">
-          <div class="grid grid-cols-2 gap-x-3 gap-y-2">
+          <div class="grid gap-x-3 gap-y-3 sm:grid-cols-4">
             <div>
               <label class={labelClass} for="a-nome">Nome</label>
               <input id="a-nome" name="nome" value={profile?.nome ?? ""} maxlength="60" placeholder="Nome" class={inputClass} />
@@ -143,7 +146,7 @@ const btnPrimary =
               <input id="a-email" name="email" type="email" value={auth.email} maxlength="120" placeholder="Email" class={inputClass} />
             </div>
           </div>
-          <div class="mt-3">
+          <div class="mt-4 flex justify-end">
             <button type="submit" class={btnPrimary}>Salva modifiche</button>
           </div>
         </form>
@@ -151,21 +154,26 @@ const btnPrimary =
 
       <!-- Sicurezza -->
       <section class={cardClass} aria-label="Cambia password">
-        <h2 class="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-200">Sicurezza</h2>
-        <form action="/admin/profilo" method="post" class="space-y-2">
-          <div>
-            <label class={labelClass} for="a-pw-current">Password attuale</label>
-            <input id="a-pw-current" name="currentPw" type="password" placeholder="Password attuale" required autocomplete="current-password" class={inputClass} />
+        <div class="mb-4">
+          <h2 class="text-sm font-semibold text-slate-700 dark:text-slate-200">Sicurezza</h2>
+          <p class="mt-0.5 text-xs text-slate-400 dark:text-slate-500">Le due nuove password devono coincidere.</p>
+        </div>
+        <form action="/admin/profilo" method="post">
+          <div class="grid gap-x-3 gap-y-3 sm:grid-cols-3">
+            <div>
+              <label class={labelClass} for="a-pw-current">Password attuale</label>
+              <input id="a-pw-current" name="currentPw" type="password" placeholder="Password attuale" required autocomplete="current-password" class={inputClass} />
+            </div>
+            <div>
+              <label class={labelClass} for="a-pw-new">Nuova password</label>
+              <input id="a-pw-new" name="newPw" type="password" placeholder="Minimo 6 caratteri" required minlength="6" autocomplete="new-password" class={inputClass} />
+            </div>
+            <div>
+              <label class={labelClass} for="a-pw-confirm">Conferma nuova password</label>
+              <input id="a-pw-confirm" name="confirmPw" type="password" placeholder="Ripeti la nuova password" required minlength="6" autocomplete="new-password" class={inputClass} />
+            </div>
           </div>
-          <div>
-            <label class={labelClass} for="a-pw-new">Nuova password</label>
-            <input id="a-pw-new" name="newPw" type="password" placeholder="Minimo 6 caratteri" required minlength="6" autocomplete="new-password" class={inputClass} />
-          </div>
-          <div>
-            <label class={labelClass} for="a-pw-confirm">Conferma nuova password</label>
-            <input id="a-pw-confirm" name="confirmPw" type="password" placeholder="Ripeti la nuova password" required minlength="6" autocomplete="new-password" class={inputClass} />
-          </div>
-          <div class="pt-1">
+          <div class="mt-4 flex justify-end">
             <button type="submit" class={btnPrimary}>Cambia password</button>
           </div>
         </form>
