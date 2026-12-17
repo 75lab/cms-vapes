@@ -7,6 +7,7 @@ export { OrderStatus };
 // annotazioni di tipo si usa l'unione dei suoi literal.
 type OrderStatusValue = (typeof OrderStatus)[keyof typeof OrderStatus];
 
+import { randomInt } from "node:crypto";
 import { prisma } from "../db.ts";
 
 // Servizio ordini — chiamato dalle route Astro.
@@ -24,6 +25,34 @@ export interface OrderItemInput {
   productId?: number;
   ecigReference?: string | null;
   quantity: number;
+}
+
+/** Genera un codice pubblico a 12 cifre con cifra di controllo Luhn:
+ *  numerico, casuale, verificabile e non riconducibile all'id dell'ordine. */
+export function generatePublicCode(): string {
+  const body = Array.from({ length: 11 }, () => randomInt(0, 10));
+  let sum = 0;
+  for (let i = 0; i < 11; i++) {
+    const d = body[i];
+    const doubled = d * 2;
+    sum += i % 2 === 0 ? d : doubled > 9 ? doubled - 9 : doubled;
+  }
+  const check = (10 - (sum % 10)) % 10;
+  return [...body, check].join("");
+}
+
+/** Crea l'ordine con un publicCode univoco: in caso di collisione (rarissima)
+ *  rigenera e riprova fino a 5 volte. */
+async function createOrderWithUniqueCode(data: Parameters<typeof prisma.order.create>[0]["data"]) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    try {
+      return await prisma.order.create({ data: { ...data, publicCode: generatePublicCode() } });
+    } catch (e: unknown) {
+      const code = (e as { code?: string }).code;
+      if (code !== "P2002") throw e; // violazione di unicità su publicCode → riprova
+    }
+  }
+  throw new Error("Impossibile generare un codice univoco per l'ordine");
 }
 
 export interface ReservationOpts {
@@ -128,14 +157,12 @@ export async function createOrder(
     ? OrderStatus.PENDING as OrderStatusValue
     : OrderStatus.NEW as OrderStatusValue;
 
-  const created = await prisma.order.create({
-    data: {
-      userId,
-      status: orderStatus,
-      total,
-      storeId: opts.storeId ?? null,
-      pickupDate: parsePickupDate(opts.pickupDate),
-    },
+  const created = await createOrderWithUniqueCode({
+    userId,
+    status: orderStatus,
+    total,
+    storeId: opts.storeId ?? null,
+    pickupDate: parsePickupDate(opts.pickupDate),
   });
 
   // Inserisce gli OrderItem via SQL grezzo (Prisma 7 WASM ha productId Int: bypassa la validazione).
@@ -220,6 +247,58 @@ export async function markOrderPaid(orderId: number) {
   }
 
   return updated;
+}
+
+// Transizioni di stato ammissibili da parte di un admin (state machine ordini).
+const ALLOWED_TRANSITIONS: Record<string, string[]> = {
+  PENDING: ["PAID", "SHIPPED", "CANCELLED"],
+  PAID: ["SHIPPED", "CANCELLED"],
+};
+
+/** Cambio stato generico da parte di un admin (sezione Prenotazioni).
+ *  - PENDING → PAID: delega a markOrderPaid (decrementa la giacenza).
+ *  - PENDING → SHIPPED: decreta la giacenza come il PAID (merito consegnato).
+ *  - → CANCELLED: nessun movimento di giacenza (al PENDING non era mai stata decurtata). */
+export async function setOrderStatus(orderId: number, newStatus: "PAID" | "SHIPPED" | "CANCELLED") {
+  const order = await prisma.order.findFirst({
+    where: { id: orderId },
+    select: { id: true, status: true, storeId: true, userId: true, user: { select: { storeId: true, store: { select: { ecigId: true } } } }, items: { select: { productId: true, quantity: true } } },
+  });
+  if (!order) throw new Error("Ordine non trovato");
+
+  const allowed = ALLOWED_TRANSITIONS[order.status as string] ?? [];
+  if (!allowed.includes(newStatus)) {
+    throw new Error(`Transizione non consentita: ${order.status} → ${newStatus}`);
+  }
+
+  // PAID da PENDING: usa il flusso con decremento giacenza già esistente.
+  if (newStatus === "PAID" && order.status === "PENDING") {
+    return markOrderPaid(orderId);
+  }
+
+  // SHIPPED da PENDING: la giacenza non è mai stata decurtata, ora tocca.
+  if (newStatus === "SHIPPED" && order.status === "PENDING") {
+    let ecigId: number | null = null;
+    if (order.storeId) {
+      ecigId = (await prisma.store.findUnique({ where: { id: order.storeId }, select: { ecigId: true } }))?.ecigId ?? null;
+    }
+    if (ecigId == null) ecigId = order.user?.store?.ecigId ?? null;
+
+    const { lines, byRef } = await loadOrderProducts(order.items);
+    assertStock(byRef as any, lines, ecigId);
+
+    for (const line of lines) {
+      const product = byRef.get(String(line.ecigReference ?? ""));
+      const inv = product?.inventory?.find(i => i.ecigId === ecigId);
+      if (!inv) throw new Error(`Nessuna giacenza registrata per ${product?.name ?? line.ecigReference}`);
+      await prisma.storeInventory.updateMany({
+        where: { productId: product!.ecigReference!, ecigId: ecigId! },
+        data: { stock: { decrement: line.quantity } },
+      });
+    }
+  }
+
+  return prisma.order.update({ where: { id: orderId }, data: { status: newStatus as OrderStatusValue } });
 }
 
 export async function updateOrder(orderId: number, userId: number, items: OrderItemInput[]) {

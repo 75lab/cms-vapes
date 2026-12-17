@@ -96,6 +96,9 @@ model StoreInventory {
 
 model Order {
   id         Int         @id @default(autoincrement())
+  // Codice pubblico dell'ordine: stringa numerica casuale (12 cifre, Luhn),
+  // non riconducibile all'id interno. Stampato come barcode per il ritiro.
+  publicCode String      @unique @db.VarChar(12)
   userId     Int
   status     OrderStatus @default(NEW)
   total      Decimal     @db.Decimal(10, 2)

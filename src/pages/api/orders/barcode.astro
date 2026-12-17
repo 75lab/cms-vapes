@@ -1,0 +1,57 @@
+---
+// GET /api/orders/barcode?code=<publicCode>[&download=1]
+// Rende il barcode PNG (Code 128) dell'ordine identificato dal publicCode.
+// Autenticato: il cliente vede solo i barcode dei PROPRI ordini;
+// admin/superadmin possono vederli per qualunque ordine.
+import jwt from "jsonwebtoken";
+import { prisma } from "../../../server/db.ts";
+import { renderBarcodePng } from "../../../server/barcode.ts";
+
+const { request, url } = Astro;
+if (request.method !== "GET") {
+  return new Response(JSON.stringify({ error: "Metodo non consentito" }), { status: 405 });
+}
+
+const cookieHeader = request.headers.get("cookie") ?? "";
+const match = cookieHeader.match(/(?:^|;\s*)token=([^;]+)/);
+if (!match) return new Response(JSON.stringify({ error: "Non autenticato" }), { status: 401 });
+
+let authPayload;
+try {
+  const jwtMod = await import("jsonwebtoken");
+  authPayload = (jwtMod.default.verify(match[1], process.env.JWT_SECRET!) as unknown) as {
+    sub: number;
+    role?: string;
+  };
+} catch {
+  return new Response(JSON.stringify({ error: "Sessione non valida" }), { status: 401 });
+}
+
+const code = (url.searchParams.get("code") ?? "").trim();
+if (!/^\d{12}$/.test(code)) {
+  return new Response(JSON.stringify({ error: "Codice ordine non valido" }), { status: 400 });
+}
+
+const order = await prisma.order.findUnique({
+  where: { publicCode: code },
+  select: { id: true, userId: true },
+});
+if (!order) {
+  return new Response(JSON.stringify({ error: "Ordine non trovato" }), { status: 404 });
+}
+
+const isAdmin = authPayload.role === "ADMIN" || authPayload.role === "SUPERADMIN";
+if (order.userId !== authPayload.sub && !isAdmin) {
+  return new Response(JSON.stringify({ error: "Non autorizzato" }), { status: 403 });
+}
+
+const png = await renderBarcodePng(code, { displayValue: false });
+const headers: Record<string, string> = {
+  "Content-Type": "image/png",
+  "Cache-Control": "private, max-age=86400",
+};
+if (url.searchParams.get("download") === "1") {
+  headers["Content-Disposition"] = `attachment; filename="ordine-${code}.png"`;
+}
+return new Response(png, { headers });
+---

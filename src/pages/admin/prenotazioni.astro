@@ -1,0 +1,392 @@
+---
+// Prenotazioni: elenco ordini in stato PENDING, dettaglio ordine e cambio stato.
+// Admin (del proprio negozio) o Superadmin (tutti).
+import Layout from "../../layouts/Layout.astro";
+import { renderBarcodePng } from "../../server/barcode.ts";
+import { prisma } from "../../server/db.ts";
+import { setOrderStatus } from "../../server/api/orders.ts";
+import { getTokenFromCookie, isAdmin } from "../../server/auth.ts";
+
+const { request } = Astro;
+const auth = getTokenFromCookie(request.headers.get("cookie") ?? undefined);
+if (!auth || !isAdmin(auth.role)) {
+  return Astro.redirect(`/accesso-negato?ctx=admin&code=${auth ? 403 : 401}`);
+}
+
+const isSuper = auth.role === "SUPERADMIN";
+const myStoreId = isSuper ? null : auth.storeId ?? null;
+const usp = new URL(request.url).searchParams;
+
+// POST: cambio stato di un ordine (PENDING → PAID / SHIPPED / CANCELLED).
+if (request.method === "POST") {
+  const fd = await request.formData();
+  const action = String(fd.get("action") ?? "");
+  const orderId = Number(fd.get("orderId"));
+  const newStatus = String(fd.get("newStatus") ?? "");
+  let redirect = "/admin/prenotazioni?statuserr=1";
+
+  if (action === "setStatus" && !isNaN(orderId) && ["PAID", "SHIPPED", "CANCELLED"].includes(newStatus)) {
+    const order = await prisma.order.findFirst({
+      where: { id: orderId },
+      select: { userId: true, user: { select: { storeId: true } } },
+    });
+    // Scope: i non-super gestiscono gli ordini dei clienti del proprio negozio.
+    const allowed = isSuper || myStoreId === null || order?.user?.storeId === myStoreId;
+    if (allowed) {
+      try {
+        await setOrderStatus(orderId, newStatus as "PAID" | "SHIPPED" | "CANCELLED");
+        redirect = `/admin/prenotazioni?statusok=${orderId}&to=${newStatus}`;
+      } catch {
+        // Stato non più valido o transizione non consentita.
+      }
+    }
+  }
+  return Astro.redirect(redirect);
+}
+
+if (request.method !== "GET") return new Response(JSON.stringify({ error: "Metodo non consentito" }), { status: 405 });
+
+// --- Endpoint barcode: ?barcode=png&code=PUBLICCODE ritorna un PNG Code 128
+// del publicCode dell'ordine, scansionabile dal lettore del negozio.
+if (usp.get("barcode") === "png") {
+  const code = (usp.get("code") ?? "").trim();
+  if (!/^\d{12}$/.test(code)) {
+    return new Response(JSON.stringify({ error: "Codice ordine non valido" }), { status: 400 });
+  }
+  const png = await renderBarcodePng(code);
+  return new Response(png, { headers: { "Content-Type": "image/png", "Cache-Control": "no-store" } });
+}
+
+const fmt = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? n.toFixed(2) : String(v ?? "0"); };
+const fmtDate = (d: Date) => new Date(d).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+const fmtPickup = (d: any) => d ? new Date(d).toLocaleDateString("it-IT", { day: "2-digit", month: "2-digit", year: "numeric" }) : "—";
+
+const whereUser = !isSuper && myStoreId !== null ? ` AND u.storeId = ${myStoreId}` : "";
+
+// --- Dettaglio ordine (query ?view=ID), qualunque stato, con verifica scope.
+const viewId = Number(usp.get("view"));
+let detail: any = null;
+let detailItems: any[] = [];
+if (!isNaN(viewId) && viewId > 0) {
+  const rows: any[] = await prisma.$queryRawUnsafe(`
+    SELECT o.id, o.publicCode, o.total, o.status, o.createdAt, o.storeId, o.pickupDate,
+           s.name AS storeName,
+           u.id AS userId, u.nome AS userNome, u.cognome AS userCognome,
+           u.email AS userEmail, u.telefono AS userTelefono, u.fidelityCard,
+           u.storeId AS userStoreId
+    FROM \`Order\` o
+    JOIN User u ON u.id = o.userId
+    LEFT JOIN Store s ON s.id = o.storeId
+    WHERE o.id = ${viewId}${whereUser}
+    LIMIT 1
+  `);
+  if (rows.length > 0) {
+    detail = rows[0];
+    detailItems = await prisma.$queryRawUnsafe(`
+      SELECT oi.quantity, oi.price, p.name AS productName, p.ecigReference
+      FROM OrderItem oi
+      LEFT JOIN Product p ON p.ecigReference = oi.productId
+      WHERE oi.orderId = ${viewId}
+      ORDER BY oi.id
+    `);
+  }
+}
+
+// --- Elenco ordini in stato PENDING.
+const pendingRows: any[] = await prisma.$queryRawUnsafe(`
+  SELECT
+    o.id AS orderId,
+    o.publicCode,
+    o.total,
+    o.createdAt,
+    o.storeId,
+    o.pickupDate,
+    s.name AS storeName,
+    u.nome AS userNome,
+    u.cognome AS userCognome,
+    u.fidelityCard,
+    oi.quantity,
+    p.name AS productName
+  FROM \`Order\` o
+  JOIN User u ON u.id = o.userId
+  LEFT JOIN Store s ON s.id = o.storeId
+  LEFT JOIN OrderItem oi ON oi.orderId = o.id AND oi.productId IS NOT NULL
+  LEFT JOIN Product p ON p.ecigReference = oi.productId
+  WHERE o.status = 'PENDING'${whereUser}
+  ORDER BY o.createdAt DESC, o.id DESC
+  LIMIT 200
+`);
+const pendingOrders = (pendingRows as any[]).reduce((acc, row) => {
+  const existing = acc.find((s) => s.orderId === row.orderId);
+  if (existing) {
+    existing.items.push({ productName: row.productName, quantity: row.quantity });
+  } else {
+    acc.push({
+      orderId: row.orderId,
+      publicCode: row.publicCode,
+      total: row.total,
+      createdAt: row.createdAt,
+      storeId: row.storeId,
+      pickupDate: row.pickupDate,
+      storeName: row.storeName,
+      userNome: row.userNome,
+      userCognome: row.userCognome,
+      fidelityCard: row.fidelityCard,
+      items: [{ productName: row.productName, quantity: row.quantity }],
+    });
+  }
+  return acc;
+}, [] as any[]);
+
+const pendingCount = await prisma.order.count({
+  where: { status: "PENDING", ...(!isSuper && myStoreId !== null ? { user: { storeId: myStoreId } } : {}) },
+});
+
+const statusOk = usp.get("statusok");
+const statusTo = usp.get("to");
+const statusLabel: Record<string, string> = { PAID: "contabilizzato (PAID)", SHIPPED: "segna‑to come ritirato (SHIPPED)", CANCELLED: "annullato (CANCELLED)" };
+---
+
+<Layout title="Prenotazioni" auth={auth} />
+
+<style is:global>
+  /* Stampa: mostra solo il riquadro del barcode (con ?barcode=1). */
+  @media print {
+    body * { visibility: hidden; }
+    #barcodePrint, #barcodePrint * { visibility: visible; }
+    #barcodePrint { position: absolute; inset: 0; margin: auto; height: fit-content; border: none; }
+  }
+</style>
+
+<main class="p-4">
+  <div class="mx-auto max-w-6xl">
+    <div class="mb-4 flex items-end justify-between">
+      <div>
+        <h1 class="text-2xl font-bold">{isSuper ? "Prenotazioni" : "Prenotazioni del mio negozio"}</h1>
+        <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Ordini confermati dai clienti, in attesa di ritiro.</p>
+      </div>
+      <span class="rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">{pendingCount} in attesa</span>
+    </div>
+
+    {/* Flash esito cambio stato */}
+    {statusOk && (
+      <div class="mb-4 rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700 dark:border-emerald-700/60 dark:bg-emerald-900/30 dark:text-emerald-300">
+        Ordine #{statusOk} {statusLabel[statusTo ?? ""] ?? "aggiornato"}.
+      </div>
+    )}
+    {usp.get("statuserr") && (
+      <div class="mb-4 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:border-red-700/60 dark:bg-red-900/30 dark:text-red-300">
+        Impossibile aggiornare lo stato: transizione non consentita oppure ordine già modificato.
+      </div>
+    )}
+
+    {/* Riquadro barcode stampabile (solo con ?barcode=1) */}
+    {usp.get("barcode") === "1" && detail && (
+      <section id="barcodePrint" class="mb-6 flex justify-center rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-white" aria-label="Barcode ordine">
+        <div class="text-center">
+          <img src={`/admin/prenotazioni?barcode=png&code=${detail.publicCode}`} alt={`Barcode ordine ${detail.publicCode}`} class="mx-auto h-28 bg-white" width="336" height="112" />
+          <p class="mt-2 text-sm font-semibold text-slate-900">Ordine #{detail.id} — {detail.userNome ?? ""} {detail.userCognome ?? ""} — {fmt(detail.total)} €</p>
+          <p class="text-xs text-slate-500">Ritiro: {detail.storeName ?? "—"} · {fmtPickup(detail.pickupDate)}</p>
+        </div>
+      </section>
+    )}
+
+    {/* Dettaglio ordine */}
+    {detail && (
+      <section class="mb-8 rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900" aria-label="Dettaglio ordine">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h2 class="flex items-center gap-2 text-lg font-bold text-slate-900 dark:text-white">
+            Ordine #{detail.id}
+            <span class={["inline-block rounded-full px-2 py-0.5 text-[.6rem] font-semibold text-white",
+              detail.status === "PENDING" ? "bg-amber-500" : detail.status === "PAID" ? "bg-emerald-600" : detail.status === "SHIPPED" ? "bg-blue-600" : "bg-slate-400"
+            ].join(" ")}>{detail.status}</span>
+          </h2>
+          <div class="flex items-center gap-2">
+            <a href="/admin/prenotazioni" class="flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-800">← Elenco</a>
+            <a href={`/admin/prenotazioni?view=${detail.id}&barcode=1`} class="flex items-center gap-1 rounded-lg border border-blue-600/40 px-3 py-1.5 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-600 hover:text-white dark:border-blue-500/40 dark:text-blue-400" title="Stampa barcode">
+              <i data-lucide="barcode" class="w-3.5 h-3.5"></i> Barcode
+            </a>
+            {detail.publicCode && (
+              <a href={`/admin/prenotazioni?barcode=png&code=${detail.publicCode}`} download class="flex items-center gap-1 rounded-lg border border-slate-600/40 px-3 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-600 hover:text-white dark:text-slate-300" title="Scarica PNG">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i> PNG
+              </a>
+            )}
+          </div>
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div class="rounded-lg border border-slate-200 p-3 dark:border-slate-700/60">
+            <p class="text-[.65rem] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Cliente</p>
+            <p class="mt-1 font-medium text-slate-800 dark:text-slate-200">{(detail.userNome ?? "").trim() + " " + (detail.userCognome ?? "")}</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">{detail.userEmail}</p>
+            {detail.userTelefono && <p class="text-xs text-slate-500 dark:text-slate-400">{detail.userTelefono}</p>}
+            {detail.fidelityCard && (
+              <span class="mt-1 inline-block rounded bg-violet-100 px-1.5 py-[2px] text-[.6rem] font-semibold text-violet-700 dark:bg-violet-900/40 dark:text-violet-300">FC:{detail.fidelityCard}</span>
+            )}
+          </div>
+          <div class="rounded-lg border border-slate-200 p-3 dark:border-slate-700/60">
+            <p class="text-[.65rem] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Ritiro</p>
+            <p class="mt-1 font-medium text-slate-800 dark:text-slate-200">{detail.storeName ?? "—"}</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">data: {fmtPickup(detail.pickupDate)}</p>
+          </div>
+          <div class="rounded-lg border border-slate-200 p-3 dark:border-slate-700/60">
+            <p class="text-[.65rem] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Creazione</p>
+            <p class="mt-1 font-medium text-slate-800 dark:text-slate-200">{fmtDate(detail.createdAt)}</p>
+            <p class="mt-1 text-xl font-bold text-slate-900 dark:text-white">{fmt(detail.total)} €</p>
+          </div>
+        </div>
+
+        <div class="mt-4 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700/60">
+          <table class="w-full text-sm text-left">
+            <thead>
+              <tr class="border-b bg-slate-50 dark:bg-slate-800">
+                <th class="px-4 py-2 font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">Prodotto</th>
+                <th class="px-4 py-2 font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">Ref.</th>
+                <th class="px-4 py-2 text-right font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">Q.tà</th>
+                <th class="px-4 py-2 text-right font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">Prezzo</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
+              {detailItems.map((it: any) => (
+                <tr>
+                  <td class="px-4 py-2 font-medium text-slate-800 dark:text-slate-200">{it.productName ?? "—"}</td>
+                  <td class="px-4 py-2 text-xs font-mono text-slate-500 dark:text-slate-400">{it.ecigReference ?? "—"}</td>
+                  <td class="px-4 py-2 text-right">{it.quantity}</td>
+                  <td class="px-4 py-2 text-right">{fmt(it.price)} €</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Cambio stato */}
+        {["PENDING", "PAID"].includes(detail.status) && (
+          <div class="mt-4 flex flex-wrap items-center gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Cambia stato:</span>
+            {detail.status === "PENDING" && (
+              <button type="button" data-status="PAID" data-id={detail.id}
+                      class="statusBtn rounded-lg border border-emerald-600/40 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition-colors hover:bg-emerald-600 hover:text-white dark:border-emerald-500/40 dark:text-emerald-400 dark:hover:bg-emerald-600">
+                Contabilizza (PAID)
+              </button>
+            )}
+            <button type="button" data-status="SHIPPED" data-id={detail.id}
+                    class="statusBtn rounded-lg border border-blue-600/40 px-3 py-1.5 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-600 hover:text-white dark:border-blue-500/40 dark:text-blue-400 dark:hover:bg-blue-600">
+              Segna come ritirato (SHIPPED)
+            </button>
+            <button type="button" data-status="CANCELLED" data-id={detail.id}
+                    data-confirm="Annullare questo ordine?"
+                    class="statusBtn rounded-lg border border-red-500/40 px-3 py-1.5 text-xs font-semibold text-red-600 transition-colors hover:bg-red-500 hover:text-white dark:text-red-400">
+              Annulla (CANCELLED)
+            </button>
+          </div>
+        )}
+      </section>
+    )}
+
+    {/* Elenco PENDING */}
+    <section aria-label="Ordini in attesa">
+      {pendingOrders.length === 0 ? (
+        <p class="rounded-lg border border-dashed border-slate-300 px-4 py-10 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
+          Nessuna prenotazione in attesa.
+        </p>
+      ) : (
+        <div class="overflow-x-auto rounded-lg border">
+          <table class="w-full text-sm text-left">
+            <thead>
+              <tr class="border-b bg-slate-50 dark:bg-slate-800">
+                <th class="px-4 py-2 font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">#</th>
+                <th class="px-4 py-2 font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">Data</th>
+                <th class="px-4 py-2 font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">Cliente</th>
+                <th class="px-4 py-2 font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">Prodotti</th>
+                <th class="px-4 py-2 text-right font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">Articoli</th>
+                <th class="px-4 py-2 font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">Ritiro</th>
+                <th class="px-4 py-2 text-right font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">Totale</th>
+                <th class="px-4 py-2 text-center font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">Barcode</th>
+                <th class="px-4 py-2 text-center font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">Azione</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
+              {pendingOrders.map((o) => (
+                <tr>
+                  <td class="px-4 py-2 text-[.65rem] font-mono text-slate-500 dark:text-slate-400">#{o.orderId}</td>
+                  <td class="px-4 py-2">{fmtDate(o.createdAt)}</td>
+                  <td class="px-4 py-2">
+                    <span class="font-medium text-slate-800 dark:text-slate-200">
+                      {(o.userNome ?? "").trim() + " " + (o.userCognome ?? "")}
+                    </span>
+                    {o.fidelityCard && (
+                      <span class="ml-2 rounded bg-violet-100 px-1.5 py-[2px] text-[.6rem] font-semibold text-violet-700 dark:bg-violet-900/40 dark:text-violet-300">
+                        FC:{o.fidelityCard}
+                      </span>
+                    )}
+                  </td>
+                  <td class="px-4 py-2 text-xs text-slate-600 dark:text-slate-300">
+                    {o.items.map((item: any, i: number) => (
+                      <span class="mr-2">
+                        {i > 0 ? " · " : ""}{item.productName ?? "—"} ×{item.quantity}
+                      </span>
+                    ))}
+                  </td>
+                  <td class="px-4 py-2 text-right">{o.items.reduce((s: number, i: any) => s + i.quantity, 0)}</td>
+                  <td class="px-4 py-2 text-xs">
+                    <div class="font-medium text-slate-800 dark:text-slate-200">{o.storeName ?? "—"}</div>
+                    {o.pickupDate && <div class="text-slate-400 dark:text-slate-500">ritiro: {fmtPickup(o.pickupDate)}</div>}
+                  </td>
+                  <td class="px-4 py-2 text-right font-medium text-slate-900 dark:text-white">{fmt(o.total)} €</td>
+                  <td class="px-4 py-2 text-center">
+                    {o.publicCode ? (
+                      <a href={`/admin/prenotazioni?barcode=png&code=${o.publicCode}`} download
+                         class="inline-block rounded border border-slate-200 bg-white p-1 transition hover:border-blue-500 dark:border-slate-600 dark:bg-white" aria-label={`Barcode ordine ${o.publicCode}`}>
+                        <img src={`/admin/prenotazioni?barcode=png&code=${o.publicCode}`} alt={`Barcode ordine ${o.publicCode}`} class="h-8 w-auto" loading="lazy" />
+                      </a>
+                    ) : (
+                      <span class="text-xs text-slate-400">—</span>
+                    )}
+                  </td>
+                  <td class="px-4 py-2 text-center">
+                    <a href={`/admin/prenotazioni?view=${o.orderId}`}
+                       class="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-blue-700">
+                      <i data-lucide="eye" class="w-3.5 h-3.5"></i> Dettaglio
+                    </a>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  </div>
+
+  {/* Form nascosto usato dai bottoni di cambio stato (conferma JS). */}
+  <form id="statusForm" method="post" class="hidden">
+    <input type="hidden" name="action" value="setStatus" />
+    <input type="hidden" name="orderId" value="" />
+    <input type="hidden" name="newStatus" value="" />
+  </form>
+</main>
+
+<script is:inline>
+  // I barcode ora sono PNG renderizzati server-side: qui resta solo la stampa
+  // automatica del riquadro quando si arriva con ?barcode=1.
+  (function () {
+    if (new URLSearchParams(location.search).get("barcode") === "1") {
+      window.addEventListener("load", function () { window.print(); });
+    }
+  })();
+</script>
+<script is:inline>
+  (function () {
+    const form = document.getElementById('statusForm');
+    if (!form) return;
+    document.querySelectorAll('.statusBtn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const msg = btn.getAttribute('data-confirm');
+        if (msg && !confirm(msg)) return;
+        form.querySelector('input[name="orderId"]').value = btn.getAttribute('data-id');
+        form.querySelector('input[name="newStatus"]').value = btn.getAttribute('data-status');
+        form.submit();
+      });
+    });
+  })();
+</script>

@@ -40,6 +40,11 @@ function dropdownActiveClass(href: string): boolean {
     <i data-lucide="package" class="w-4 h-4"></i> Prodotti
   </a>
 
+  <!-- Prenotazioni -->
+  <a href="/admin/prenotazioni" class={["rounded-lg px-3 py-2 text-sm font-medium transition flex items-center gap-1", activeClass("/admin/prenotazioni")].join(" ")}>
+    <i data-lucide="calendar-check" class="w-4 h-4"></i> Prenotazioni
+  </a>
+
   <!-- CMS -->
   <details class="dropdown relative">
     <summary class={["px-2 py-2 text-sm font-medium transition cursor-pointer list-none flex items-center gap-1", dropdownActiveClass("/admin/pages") ? "bg-gradient-to-br from-blue-600 to-violet-600 text-white shadow-sm" : "text-slate-600"].join(" ")}>

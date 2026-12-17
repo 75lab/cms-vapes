@@ -63,6 +63,64 @@ const cartDataJson = JSON.stringify({
     class="fixed top-4 right-4 z-[9999] flex flex-col gap-2 pointer-events-none"
   ></div>
 
+  <!-- Modale successo prenotazione: barcode da mostrare/beneficiare al ritiro -->
+  <div
+    id="reservationSuccess"
+    class="fixed inset-0 z-[10000] hidden items-center justify-center bg-black/70 p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="reservationSuccessTitle"
+  >
+    <div class="w-full max-w-md rounded-3xl border border-white/10 bg-brand-black/95 p-6 text-center shadow-2xl">
+      <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/15">
+        <i data-lucide="check-circle-2" class="h-6 w-6 text-emerald-400"></i>
+      </div>
+      <h2 id="reservationSuccessTitle" class="font-display text-2xl text-brand-yellow">
+        Prenotazione registrata!
+      </h2>
+      <p class="mt-1 text-sm text-white/60">
+        Salva o stampa questo barcode: lo mostrerai in negozio al ritiro dell'ordine.
+      </p>
+
+      <!-- Barcode (PNG renderizzato server-side dal publicCode) -->
+      <div class="mt-4 rounded-2xl bg-white p-4">
+        <img
+          id="reservationBarcode"
+          src=""
+          alt="Barcode di ritiro dell'ordine"
+          class="mx-auto h-28 w-auto bg-white"
+        />
+      </div>
+      <p id="reservationCode" class="mt-2 font-mono text-lg font-semibold tracking-widest text-white"></p>
+
+      <div class="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-center">
+        <a
+          id="reservationDownload"
+          href=""
+          download
+          class="inline-flex items-center justify-center gap-2 rounded-full bg-brand-yellow px-5 py-2.5 text-sm font-semibold text-brand-black transition-colors hover:bg-brand-gold"
+        >
+          <i data-lucide="download" class="h-4 w-4"></i>
+          Salva barcode
+        </a>
+        <a
+          href="/profilo"
+          class="inline-flex items-center justify-center gap-2 rounded-full border border-white/20 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-white/10"
+        >
+          <i data-lucide="user" class="h-4 w-4"></i>
+          Vai al profilo
+        </a>
+      </div>
+      <button
+        type="button"
+        id="reservationClose"
+        class="mt-3 text-xs text-white/40 transition-colors hover:text-white/70"
+      >
+        Chiudi
+      </button>
+    </div>
+  </div>
+
   <!-- ===================== CARRELLO / PRENOTAZIONI ===== -->
   <section id="carrello" class="max-w-7xl mx-auto px-4 py-6 sm:py-10">
     <div class="flex items-center gap-3 mb-8">
@@ -364,6 +422,41 @@ const cartDataJson = JSON.stringify({
         }, 200);
       }, 3500);
     }
+
+    // ===========================================
+    // Modale successo prenotazione con barcode di ritiro.
+    // Il barcode è un PNG Code 128 renderizzato server-side dal publicCode
+    // (endpoint /api/orders/barcode): il cliente può salvarlo e mostrarlo
+    // in negozio al ritiro.
+    // ===========================================
+    function showReservationSuccess(publicCode) {
+      const modal = document.getElementById("reservationSuccess");
+      if (!modal) return;
+      const img = document.getElementById("reservationBarcode");
+      const codeEl = document.getElementById("reservationCode");
+      const dl = document.getElementById("reservationDownload");
+      if (img) img.src = "/api/orders/barcode?code=" + encodeURIComponent(publicCode);
+      if (codeEl) codeEl.textContent = publicCode;
+      if (dl) dl.href = "/api/orders/barcode?code=" + encodeURIComponent(publicCode) + "&download=1";
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      if (window.lucide && typeof window.lucide.createIcons === "function") {
+        window.lucide.createIcons();
+      }
+    }
+
+    (function () {
+      const modal = document.getElementById("reservationSuccess");
+      if (!modal) return;
+      const close = document.getElementById("reservationClose");
+      if (close) close.addEventListener("click", () => modal.classList.add("hidden"));
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) modal.classList.add("hidden");
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") modal.classList.add("hidden");
+      });
+    })();
 
     // ===========================================
     // Load cart from localStorage (keyed by user ID).
@@ -685,10 +778,19 @@ const cartDataJson = JSON.stringify({
         render();
         updateCartBadge();
 
-        showToast(
-          `Prenotazione registrata! La trovi nella sezione PENDING del tuo profilo — ritiro del ${d} al negozio selezionato.`,
-          "success",
-        );
+        // Modale con il barcode di ritiro (publicCode dell'ordine appena
+        // confermato): il cliente può salvarlo e mostrarlo al negozio.
+        const data = await res.json().catch(() => ({}));
+        const order = data.order ?? data;
+        const publicCode = order && typeof order.publicCode === "string" ? order.publicCode : null;
+        if (publicCode) {
+          showReservationSuccess(publicCode);
+        } else {
+          showToast(
+            `Prenotazione registrata! La trovi nella sezione PENDING del tuo profilo — ritiro del ${d} al negozio selezionato.`,
+            "success",
+          );
+        }
         reserveBtn.disabled = false;
         reserveBtn.innerHTML = originalLabel;
       } catch (err) {

@@ -290,6 +290,32 @@ const cardClass = "rounded-2xl bg-zinc-900/40 border border-white/10 p-5 sm:p-6"
                   </li>
                 ))}
               </ul>
+
+              <!-- Barcode di ritiro: mostralo in negozio per il ritiro dell'ordine -->
+              {o.publicCode && (
+                <div class="mt-4 flex flex-col items-center gap-3 rounded-2xl border border-white/10 bg-black/40 p-4 sm:flex-row sm:justify-center">
+                  <div class="rounded-xl bg-white p-3">
+                    <img
+                      src={`/api/orders/barcode?code=${o.publicCode}`}
+                      alt={`Barcode di ritiro dell'ordine ${o.publicCode}`}
+                      class="h-20 w-auto bg-white"
+                      loading="lazy"
+                    />
+                  </div>
+                  <div class="text-center sm:text-left">
+                    <p class="text-xs font-medium uppercase tracking-wider text-white/40">Codice di ritiro</p>
+                    <p class="font-mono text-lg font-semibold tracking-widest text-brand-yellow">{o.publicCode}</p>
+                    <a
+                      href={`/api/orders/barcode?code=${o.publicCode}&download=1`}
+                      download
+                      class="mt-1 inline-flex items-center gap-1.5 text-xs font-semibold text-brand-yellow transition-colors hover:text-brand-gold"
+                    >
+                      <i data-lucide="download" class="h-3.5 w-3.5"></i>
+                      Salva barcode
+                    </a>
+                  </div>
+                </div>
+              )}
             </article>
           );
         })}
