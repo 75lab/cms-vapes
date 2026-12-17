@@ -1,0 +1,49 @@
+---
+// /accesso-negato — pagina stylizzata per gli accessi non autorizzati alle
+// sezioni protette. Le guardie delle pagine admin reindirizzano qui con:
+//   ?ctx=<contesto>  quale messaggio mostrare (vedi COPY)
+//   ?code=<401|403>  status HTTP della risposta
+import Frontend from "../layouts/Frontend.astro";
+import ForbiddenAccess from "../components/ForbiddenAccess.astro";
+import { getTokenFromCookie } from "../server/auth.ts";
+
+const auth = getTokenFromCookie(Astro.request.headers.get("cookie") ?? undefined);
+
+const code = Astro.url.searchParams.get("code") === "401" ? 401 : 403;
+const ctx = Astro.url.searchParams.get("ctx") ?? "admin";
+
+const COPY: Record<string, { title: string; message: string }> = {
+  dashboard: {
+    title: "Dashboard riservata",
+    message: "Questa dashboard è riservata al super amministratore.",
+  },
+  superadmin: {
+    title: "Sezione super admin",
+    message: "Questa sezione è riservata al super amministratore.",
+  },
+  admin: {
+    title: "Non sei autorizzato",
+    message: "Questa sezione è riservata agli amministratori.",
+  },
+  sales: {
+    title: "Vendite riservate",
+    message: "Devi accedere come amministratore per consultare le vendite.",
+  },
+  sync: {
+    title: "Sincronizzazione riservata",
+    message: "Devi accedere come amministratore per la sincronizzazione.",
+  },
+};
+
+const copy = COPY[ctx] ?? COPY.admin;
+Astro.response.status = code;
+---
+
+<Frontend title="Accesso negato | 1.9.VAPES" auth={auth}>
+  <ForbiddenAccess
+    status={code}
+    title={auth ? copy.title : "Accesso richiesto"}
+    message={auth ? copy.message : "Devi accedere per aprire questa pagina."}
+    showLogin={!auth || code === 401}
+  />
+</Frontend>

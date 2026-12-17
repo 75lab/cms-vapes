@@ -10,7 +10,13 @@ const fmt = (v: string) => { const n = Number(v); return Number.isFinite(n) ? n.
 const { request } = Astro;
 
 const auth = getTokenFromCookie(request.headers.get("cookie") ?? undefined);
-if (!auth || !isAdmin(auth.role)) return new Response(JSON.stringify({ error: "Non autenticato" }), { status: 401 });
+if (!auth || !isAdmin(auth.role)) {
+  // Le chiamate fetch (POST) restano JSON; le visite dirette alla pagina vengono reindirizzate.
+  if (request.method !== "GET") {
+    return new Response(JSON.stringify({ error: "Non autenticato" }), { status: 401 });
+  }
+  return Astro.redirect(`/accesso-negato?ctx=sales&code=${auth ? 403 : 401}`);
+}
 
 const isSuper = auth.role === "SUPERADMIN";
 const myStoreId = isSuper ? null : auth.storeId ?? null;

@@ -10,7 +10,7 @@ const auth = getTokenFromCookie(request.headers.get("cookie") ?? undefined);
 
 // Gestione amministratori: solo SUPERADMIN.
 if (!auth || !isSuperAdmin(auth.role)) {
-  return new Response("Solo super admin", { status: 403 });
+  return Astro.redirect(`/accesso-negato?ctx=superadmin&code=${auth ? 403 : 401}`);
 }
 
 const url = new URL(request.url);

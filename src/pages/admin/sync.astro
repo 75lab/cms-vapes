@@ -7,7 +7,12 @@ const { request } = Astro;
 if (request.method !== "GET") return new Response(JSON.stringify({ error: "Metodo non consentito" }), { status: 405 });
 
 const auth = getTokenFromCookie(request.headers.get("cookie") ?? undefined);
-if (!auth || !isAdmin(auth.role)) return new Response(JSON.stringify({ error: "Non autenticato" }), { status: 401 });
+if (!auth || !isAdmin(auth.role)) {
+  if (request.method !== "GET") {
+    return new Response(JSON.stringify({ error: "Non autenticato" }), { status: 401 });
+  }
+  return Astro.redirect(`/accesso-negato?ctx=sync&code=${auth ? 403 : 401}`);
+}
 
 const syncLogs = await prisma.syncLog.findMany({
   orderBy: { createdAt: "desc" },

@@ -15,7 +15,7 @@ if (auth.role === "USER") {
   return Astro.redirect("/profilo");
 }
 if (!isAdmin(auth.role)) {
-  return new Response("Accesso non consentito", { status: 403 });
+  return Astro.redirect("/accesso-negato?ctx=admin&code=403");
 }
 
 // POST: dati personali e cambio password (stesso service del profilo frontend).

@@ -11,7 +11,7 @@ const auth = getTokenFromCookie(request.headers.get("cookie") ?? undefined);
 
 // Area admin: ADMIN (solo del proprio store) o SUPERADMIN (tutti).
 if (!auth || !isAdmin(auth.role)) {
-  return new Response("Admin richiesto", { status: "302" });
+  return Astro.redirect(`/accesso-negato?ctx=admin&code=${auth ? 403 : 401}`);
 }
 
 const isSuper = auth.role === "SUPERADMIN";

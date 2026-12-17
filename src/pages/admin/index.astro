@@ -9,7 +9,7 @@ const auth = getTokenFromCookie(request.headers.get("cookie") ?? undefined);
 
 // La dashboard superadmin è riservata al SUPERADMIN.
 if (!auth || !isSuperAdmin(auth.role)) {
-  return new Response("Solo super admin", { status: 403 });
+  return Astro.redirect(`/accesso-negato?ctx=admin&code=${auth ? 403 : 401}`);
 }
 
 const kpi = await getDashboardKPI();
@@ -70,11 +70,11 @@ const fmt = (v: string) => (v ? new Number(v).toLocaleString("it-IT") + " €" :
       </div>
     </a>
 
-    <!-- Ordini in corso -->
-    <div class="group rounded-xl border border-slate-200 px-3 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600">
-      <p class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Ordini</p>
+    <!-- Prenotazioni in corso -->
+    <a href="/admin/prenotazioni" class="group block rounded-xl border border-slate-200 px-3 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600 no-underline">
+      <p class="text-[.7rem] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">Prenotazioni</p>
       <p class="mt-1 text-xl font-bold text-violet-600 dark:text-violet-400">{kpi.pendingOrders}</p>
-    </div>
+    </a>
 
     <!-- Storico ordini: ultimi 5 -->
     <div class="group rounded-xl border border-slate-200 px-4 py-[1.15rem] transition hover:border-slate-300 dark:border-slate-700/60 dark:bg-slate-900 dark:hover:border-slate-600">

@@ -8,15 +8,16 @@ import jwt from "jsonwebtoken";
 
 const { request } = Astro;
 const auth = getTokenFromCookie(request.headers.get("cookie") ?? undefined);
+
 if (!auth) {
-  return new Response("Non autenticato", { status: 401 });
+  return Astro.redirect("/accesso-negato?ctx=admin&code=401");
 }
 
 // Richiede token ADMIN o SUPERADMIN valido.
 const cookieHeader = request.headers.get("cookie") ?? "";
 const match = cookieHeader.match(/(?:^|;\s*)token=([^;]+)/);
 if (!match) {
-  return new Response("Non autenticato", { status: 401 });
+  return Astro.redirect("/accesso-negato?ctx=admin&code=401");
 }
 
 let payload: { sub: number; role: string };
@@ -24,11 +25,11 @@ try {
   // jwt.verify() ritorna già il payload decodificato (non la stringa del token).
   payload = jwt.verify(match[1], process.env.JWT_SECRET!) as unknown as { sub: number; role: string };
 } catch {
-  return new Response("Sessione non valida", { status: 401 });
+  return Astro.redirect("/accesso-negato?ctx=admin&code=401");
 }
 
 if (!isAdmin(payload.role)) {
-  return new Response("Admin richiesto", { status: 403 });
+  return Astro.redirect("/accesso-negato?ctx=admin&code=403");
 }
 
 // Lookup dello store dell'utente per ottenere ecigId (necessario per filtrare prodotti visibili).
