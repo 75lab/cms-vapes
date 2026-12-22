@@ -12,6 +12,18 @@ const useHomePage = !!homePage;
 
 const { request } = Astro;
 const auth = getTokenFromCookie(request.headers.get("cookie") ?? undefined);
+
+// CLIENTE (USER) loggato con store: la pagina associata allo store è la sua home
+// → "/" (logo, catalogo, ecc.) inoltra lì invece della home generica.
+if (auth?.role === "USER" && auth.storeId) {
+  const store = await prisma.store.findUnique({
+    where: { id: auth.storeId },
+    select: { homepageContent: { select: { slug: true, published: true } } },
+  });
+  const home = store?.homepageContent;
+  if (home?.published) return Astro.redirect(`/pagina/${home.slug}`);
+}
+
 const featured = await listProducts({ page: 1, limit: 8 });
 ---
 

@@ -47,7 +47,9 @@ export interface StoreInput {
   cap?: string | null;
   ecigProvincia?: string | null;
   ecigPartitaIva: string | null;
-  ecigCodiceFiscode: string | null;
+  ecigCodiceFiscale: string | null;
+  // Pagina (Content) associata allo store: home page del cliente dopo il login.
+  homepageContentId?: number | null;
 }
 
 // --- Store (solo SUPERADMIN) ---
@@ -74,7 +76,8 @@ export async function createStore(input: StoreInput) {
       ecigId: (Number(rows[0].maxId) ?? 0) + 1, // valore univoco >= 1
       ecigProvincia: input.ecigProvincia?.trim() || null,
       ecigPartitaIva: input.ecigPartitaIva?.trim() || null,
-      ecigCodiceFiscale: input.ecicCodiceFiscode?.trim() || null,
+      ecigCodiceFiscale: input.ecigCodiceFiscale?.trim() || null,
+      homepageContentId: input.homepageContentId ?? null,
     },
   });
 }
@@ -90,6 +93,7 @@ export async function updateStore(id: number, input: StoreInput) {
       ecigProvincia: input.ecigProvincia?.trim() || null,
       ecigPartitaIva: input.ecigPartitaIva?.trim() || null,
       ecigCodiceFiscale: input.ecigCodiceFiscale?.trim() || null,
+      homepageContentId: input.homepageContentId ?? null,
     },
   });
 }

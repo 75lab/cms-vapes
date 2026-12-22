@@ -139,6 +139,7 @@ model Content {
   createdAt DateTime    @default(now())
   updatedAt DateTime    @default(now()) @updatedAt
   author    User        @relation(fields: [authorId], references: [id])
+  homepageOf Store[]    @relation("StoreHomepage")
 
   @@index([authorId], map: "Content_authorId_fkey")
   @@index([published], map: "Content_published")
@@ -166,6 +167,10 @@ model Store {
   inventory         StoreInventory[]
   syncLogs          SyncLog[]
   users             User[]
+  // Pagina (Content) associata allo store: dopo il login il cliente viene
+  // reindirizzato qui, è la sua home page.
+  homepageContentId Int?
+  homepageContent   Content? @relation("StoreHomepage", fields: [homepageContentId], references: [id])
 
   @@index([ecigId])
 }

@@ -29,6 +29,8 @@ if (request.method === "POST") {
   const ecigProvincia = (fd.get("ecigProvincia") ?? "").toString().trim() || null;
   const ecigPartitaIva = (fd.get("ecigPartitaIva") ?? "").toString().trim() || null;
   const ecigCodiceFiscale = (fd.get("ecigCodiceFiscale") ?? "").toString().trim() || null;
+  const homepageContentIdRaw = String(fd.get("homepageContentId") ?? "").trim();
+  const homepageContentId = homepageContentIdRaw ? Number(homepageContentIdRaw) : null;
 
   if (deleteId) {
     // deleteId è Store.id (PK), ma Product.storeId e StoreInventory.ecigId
@@ -62,17 +64,25 @@ if (request.method === "POST") {
   }
 
   if (editId) {
-    await updateStore(Number(editId), { name, city: city || null, phone, email, address, cap, ecigProvincia, ecigPartitaIva, ecigCodiceFiscale });
+    await updateStore(Number(editId), { name, city: city || null, phone, email, address, cap, ecigProvincia, ecigPartitaIva, ecigCodiceFiscale, homepageContentId });
     return new Response(null, { status: 303, headers: { Location: "/admin/stores?edit=" + editId } });
   }
 
-  await createStore({ name, city: city || null, phone, email, address, cap, ecigProvincia, ecigPartitaIva, ecigCodiceFiscale });
+  await createStore({ name, city: city || null, phone, email, address, cap, ecigProvincia, ecigPartitaIva, ecigCodiceFiscale, homepageContentId });
   return new Response(null, { status: 303, headers: { Location: "/admin/stores" } });
 }
 
 const stores = await listStores();
 let editing = null;
 if (editIdRaw) editing = await prisma.store.findUnique({ where: { id: Number(editIdRaw) } });
+
+// Pagine pubblicabili come home store: dropdown nel form (solo PAGE pubblicate,
+// perché /pagina/[slug] rende solo contenuto pubblicato).
+const pages = await prisma.content.findMany({
+  where: { type: "PAGE", published: true },
+  select: { id: true, title: true },
+  orderBy: { title: "asc" },
+});
 ---
 
 <Layout title="Store" auth={auth} />
@@ -100,6 +110,12 @@ if (editIdRaw) editing = await prisma.store.findUnique({ where: { id: Number(edi
       <input type="text" name="ecigProvincia" value={editing ? (editing as any).ecigProvincia ?? "" : ""} placeholder="MI" class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
       <input type="text" name="ecigPartitaIva" value={editing ? (editing as any).ecigPartitaIva ?? "" : ""} placeholder="0123456789" class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
       <input type="text" name="ecigCodiceFiscale" value={editing ? (editing as any).ecigCodiceFiscale ?? "" : ""} placeholder="RMGTTR92M28F061D" class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
+      <select name="homepageContentId" aria-label="Pagina home dello store" class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white" style="box-sizing:border-box;">
+        <option value="">— Nessuna pagina —</option>
+        {pages.map((p) => (
+          <option value={p.id} selected={editing?.homepageContentId === p.id}>{p.title}</option>
+        ))}
+      </select>
       <button type="submit" aria-label="Salva store" class="rounded-lg bg-blue-600 px-3 py-[7px] text-xs font-semibold text-white hover:bg-blue-700 active:scale-[.98] transition sm:col-span-2">
         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>
       </button>

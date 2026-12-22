@@ -62,7 +62,19 @@ if (request.method === "POST") {
   headers.set("Set-Cookie", `token=${token}; HttpOnly; SameSite=Lax`);
 
   // SUPERADMIN viene indirizzato alla dashboard /admin; gli altri mantengono la pagina di origine (returnTo, default "/").
-  const location = user.role === "SUPERADMIN" ? "/admin" : returnTo;
+  let location = user.role === "SUPERADMIN" ? "/admin" : returnTo;
+
+  // CLIENTE (USER) con store: la pagina associata allo store (se pubblicata) è la sua
+  // home page → sostituisce la destinazione di default "/". Un returnTo esplicito
+  // (es. /login?returnTo=/carrello) mantiene la precedenza.
+  if (user.role === "USER" && !url.searchParams.get("returnTo") && user.storeId) {
+    const store = await prisma.store.findUnique({
+      where: { id: user.storeId },
+      select: { homepageContent: { select: { slug: true, published: true } } },
+    });
+    const home = store?.homepageContent;
+    if (home?.published) location = `/pagina/${home.slug}`;
+  }
 
   // Modale via fetch: restituisce JSON con la destinazione così il frontend può navigare.
   if (isJsonRequest) {
