@@ -14,6 +14,12 @@ const adapter = new PrismaMariaDb({
   password: url.password,
   database: url.pathname.replace(/^\//, ""),
   connectionLimit: 5,
+  // MySQL di SiteGround ha wait_timeout=60s: una connessione idle viene chiusa
+  // lato server e il pool la usa ancora → query appesa → 500/502 sulle write.
+  // idleTimeout < wait_timeout: il pool rilascia da solo le connessioni idle.
+  // minDelayValidation=0: ping di validazione a ogni checkout (rete di sicurezza).
+  idleTimeout: 30,
+  minDelayValidation: 0,
 });
 
 export const prisma = new PrismaClient({ adapter });

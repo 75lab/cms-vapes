@@ -37,7 +37,6 @@ const availableStock =
     (sum: number, inv: any) => sum + (inv.stock ?? 0),
     0,
   ) || 0;
-const isOutOfStock = availableStock === 0;
 
 // Giacenza specifica dello store del cliente loggato (per il selettore quantità).
 const clientEcigId = auth?.storeId
@@ -48,8 +47,13 @@ const storeStock = clientEcigId && finalProduct.inventory
         ?.stock ?? 0)
     : 0;
 
-// Max dinamico: se lo store del cliente ha giacenza usa quello, altrimenti totale.
-const qtyMax = storeStock > 0 ? storeStock : availableStock || 10;
+// Per il cliente con store la giacenza di riferimento è la SUA, anche se zero:
+// cadere sul totale mostrerebbe la giacenza di un altro negozio (valore errato).
+const effectiveStock = clientEcigId ? storeStock : availableStock;
+const isOutOfStock = effectiveStock === 0;
+
+// Max dinamico sulla giacenza dello store di appartenenza del cliente.
+const qtyMax = effectiveStock > 0 ? effectiveStock : 10;
 ---
 
 <Frontend title={finalProduct.name} auth={auth}>
@@ -399,7 +403,7 @@ const qtyMax = storeStock > 0 ? storeStock : availableStock || 10;
                 if (!ref) return;
                 btn.disabled = true;
                 try {
-                  const res = await fetch(`/api/products?where[ecigReference]=${encodeURIComponent(ref)}&checkStock=1`, { credentials: 'include' });
+                  const res = await fetch(`/api/products?where[ecigReference]=${encodeURIComponent(ref)}&checkStock=1&qty=${n}`, { credentials: 'include' });
                   let data; try { data = await res.json(); } catch { data = {}; }
 
                   if (data.stockError) {

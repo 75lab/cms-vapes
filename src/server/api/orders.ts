@@ -143,14 +143,14 @@ export async function createOrder(
     total = total.add(Prisma.Decimal(String(product.price)).mul(item.quantity));
   }
 
-  // Una creazione diretta in PENDING è una conferma di prenotazione: verifica
-  // la giacenza del negozio di ritiro prima di registrarla.
-  if (status === "PENDING") {
-    const ecigId = await pickupEcigId(opts.storeId, userId);
-    for (const { product, quantity } of resolved) {
-      const inv = product.inventory?.find(i => i.ecigId === ecigId);
-      if ((inv?.stock ?? 0) - quantity < 0) throw new Error(`Giacenza insufficiente per ${product.name}`);
-    }
+  // Verifica la giacenza prima di salvare: NEW (carrello) → store di
+  // appartenenza del cliente; PENDING (conferma diretta) → negozio di ritiro.
+  const checkEcigId = status === "PENDING"
+    ? await pickupEcigId(opts.storeId, userId)
+    : user.store?.ecigId ?? null;
+  for (const { product, quantity } of resolved) {
+    const inv = product.inventory?.find(i => i.ecigId === checkEcigId);
+    if ((inv?.stock ?? 0) - quantity < 0) throw new Error(`Giacenza insufficiente per ${product.name}`);
   }
 
   const orderStatus: OrderStatusValue = status === "PENDING"
@@ -330,10 +330,15 @@ export async function updateOrder(orderId: number, userId: number, items: OrderI
   const byId = new Map<number, (typeof products)[number]>(products.map((p) => [p.id, p]));
 
   let total = Prisma.Decimal(0);
+  // Giacenza per lo store di appartenenza del cliente: il payload è il carrello
+  // completo (quantità cumulative), quindi la verifica è già cumulativa.
+  const ecigId = await pickupEcigId(null, userId);
   for (const item of items) {
     const product = byRef.get(String(item.ecigReference ?? '')) || (item.productId !== undefined ? byId.get(item.productId) : null);
     if (!product) throw new Error(`Prodotto ${item.ecigReference ?? item.productId} non valido`);
     total = total.add(Prisma.Decimal(String(product.price)).mul(item.quantity));
+    const inv = product.inventory?.find(i => i.ecigId === ecigId);
+    if ((inv?.stock ?? 0) - item.quantity < 0) throw new Error(`Giacenza insufficiente per ${product.name}`);
   }
 
   await prisma.order.update({ where: { id: orderId }, data: { total } });

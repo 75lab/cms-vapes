@@ -375,7 +375,22 @@ const cartDataJson = JSON.stringify({
           });
           if (!res.ok) {
             const err = await res.json().catch(() => ({}));
-            console.error('Errore svuota carrello:', err);
+            showToast(err.error || 'Impossibile salvare il carrello.', 'error');
+            // La write è stata rifiutata (es. giacenza insufficiente): risincronizza
+            // dal DB (fonte di verità) così UI e carrello non divergono.
+            try {
+              const ordRes = await fetch('/api/orders?status=NEW', { credentials: 'include' });
+              const ordData = await ordRes.json();
+              const pending = ordData.orders?.[0] ?? null;
+              pendingOrder = pending;
+              cart.length = 0;
+              (pending?.items ?? []).forEach((it) => {
+                const p = it.product;
+                cart.push({ id: p.id, name: p.name, price: Number(p.price), qty: it.quantity, img: p.ecigImageUrl || '/assets/frontend/imgs/boxmod.jpg', cat: p.category?.name ?? 'Altro', was: null, ecigRef: it.productId });
+              });
+              render();
+              updateCartBadge();
+            } catch { /* noop */ }
           }
         } catch (e) { console.error('Errore svuota:', e); }
       }, 500);

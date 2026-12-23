@@ -44,9 +44,21 @@ if (request.method === "POST" && isSuper) {
   }
 
   if (deleteId) {
+    const uid = Number(deleteId);
+    if (!Number.isInteger(uid) || uid <= 0) {
+      return new Response(null, { status: 303, headers: { Location: "/admin/customers?deleteError=generic" } });
+    }
     try {
-      await prisma.user.delete({ where: { id: Number(deleteId) } });
-    } catch {}
+      // Cascata: OrderItem degli ordini del cliente → ordini → contenuti scritti
+      // → utente (le FK su userId/authorId sono restrittive).
+      await prisma.$executeRawUnsafe(`DELETE FROM OrderItem WHERE orderId IN (SELECT id FROM \`Order\` WHERE userId = ${uid})`);
+      await prisma.$executeRawUnsafe(`DELETE FROM \`Order\` WHERE userId = ${uid}`);
+      await prisma.$executeRawUnsafe(`DELETE FROM Content WHERE authorId = ${uid}`);
+      await prisma.user.delete({ where: { id: uid } });
+    } catch {
+      // Errore mai silent: la pagina deve dire che la cancellazione non è riuscita.
+      return new Response(null, { status: 303, headers: { Location: "/admin/customers?deleteError=generic" } });
+    }
     return new Response(null, { status: 303, headers: { Location: "/admin/customers" } });
   }
 
@@ -117,6 +129,12 @@ const generatedPassword = url.searchParams.get("created")
         : "Clienti del tuo store."}
     </p>
   </div>
+
+{url.searchParams.get("deleteError") && (
+  <div class="mb-4 rounded-xl border bg-red-50 px-4 py-[1.15rem] text-xs font-medium text-red-700 dark:border-red-800/60 dark:bg-red-950 dark:text-red-300">
+    Errore durante l'eliminazione del cliente: la cancellazione non è riuscita.
+  </div>
+)}
 
 {isSuper && (
   <>
@@ -341,5 +359,16 @@ const generatedPassword = url.searchParams.get("created")
       if (noResults) noResults.style.display = visible === 0 ? 'block' : 'none';
     });
   }
+
+  // Conferma prima della cancellazione: a cascata elimina anche ordini e contenuti
+  // del cliente, operazione irreversibile.
+  document.addEventListener("submit", (e) => {
+    const form = e.target;
+    if (form instanceof HTMLFormElement && form.querySelector('input[name="deleteId"]')) {
+      if (!confirm("Eliminare questo cliente?\nVerranno eliminati definitivamente anche tutti i suoi ordini e contenuti collegati.")) {
+        e.preventDefault();
+      }
+    }
+  });
 
 </script>
