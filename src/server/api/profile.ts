@@ -10,11 +10,27 @@ export interface ProfileDataInput {
   cognome?: string | null;
   telefono?: string | null;
   email?: string | null;
+  fidelityCard?: string | null;
 }
 
-// Salva i dati personali (nome/cognome/telefono/email). L'email è @unique:
-// se il valore inserito è già in uso la update fallisce → ok: false.
-export async function saveProfileData(userId: number, data: ProfileDataInput): Promise<{ ok: boolean }> {
+// Salva i dati personali (nome/cognome/telefono/email/fidelityCard).
+// La FidelityCard è il codice di login: se il valore impostato è già in uso
+// da un altro account ritorna ok: false con cardTaken: true. La FidelityCard
+// vuota = nessuna modifica (il codice di login non si azzera mai).
+export async function saveProfileData(userId: number, data: ProfileDataInput): Promise<{ ok: boolean; cardTaken?: boolean }> {
+  const card = data.fidelityCard?.trim() ?? "";
+  let newCard: string | undefined;
+  if (card !== "") {
+    const current = await prisma.user.findUnique({ where: { id: userId }, select: { fidelityCard: true } });
+    if (current?.fidelityCard !== card) {
+      const taken = await prisma.user.findFirst({
+        where: { fidelityCard: card, id: { not: userId } },
+        select: { id: true },
+      });
+      if (taken) return { ok: false, cardTaken: true };
+      newCard = card;
+    }
+  }
   try {
     await prisma.user.update({
       where: { id: userId },
@@ -23,6 +39,7 @@ export async function saveProfileData(userId: number, data: ProfileDataInput): P
         cognome: data.cognome ?? null,
         telefono: data.telefono ?? null,
         email: data.email ?? undefined,
+        fidelityCard: newCard,
       },
     });
     return { ok: true };

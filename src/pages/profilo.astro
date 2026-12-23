@@ -49,7 +49,7 @@ const isUser = auth.role === "USER";
 // GET: leggere i dati attuali dal DB.
 const profile = await prisma.user.findUnique({
   where: { id: auth.sub },
-  select: { nome: true, cognome: true, telefono: true, fidelityCard: true, createdAt: true },
+  select: { nome: true, cognome: true, telefono: true, createdAt: true },
 });
 
 // Ordini del cliente: PENDING = prenotazioni confermate (sezione "PENDING");
@@ -223,13 +223,6 @@ const cardClass = "rounded-2xl bg-zinc-900/40 border border-white/10 p-5 sm:p-6"
             <dt class="text-xs font-medium uppercase tracking-wider text-white/40">Telefono</dt>
             <dd class="mt-0.5 font-medium text-white">{profile?.telefono ?? "—"}</dd>
           </div>
-          {isUser && (
-            <div>
-              <dt class="text-xs font-medium uppercase tracking-wider text-white/40">FidelityCard</dt>
-              <dd class="mt-0.5 font-mono font-medium text-brand-yellow">{profile?.fidelityCard ?? "—"}</dd>
-              <p class="mt-1 text-xs text-white/30">Codice usato come nome utente al login (non modificabile)</p>
-            </div>
-          )}
           {profile?.createdAt && (
             <div>
               <dt class="text-xs font-medium uppercase tracking-wider text-white/40">Cliente dal</dt>

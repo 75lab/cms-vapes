@@ -37,13 +37,20 @@ if (request.method === "POST") {
     cognome: (fd.get("cognome") as string | null) ?? null,
     telefono: (fd.get("telefono") as string | null) ?? null,
     email: (fd.get("email") as string) || auth.email,
+    fidelityCard: (fd.get("fidelityCard") as string | null) ?? null,
   });
-  return Astro.redirect(res.ok ? "/admin/profilo?saved=1" : "/admin/profilo?error=1");
+  return Astro.redirect(
+    res.ok
+      ? "/admin/profilo?saved=1"
+      : res.cardTaken
+        ? "/admin/profilo?carderr=1"
+        : "/admin/profilo?error=1",
+  );
 }
 
 const profile = await prisma.user.findUnique({
   where: { id: auth.sub },
-  select: { nome: true, cognome: true, telefono: true, createdAt: true },
+  select: { nome: true, cognome: true, telefono: true, fidelityCard: true, createdAt: true },
 });
 
 const fullName = [profile?.nome, profile?.cognome].filter(Boolean).join(" ") || auth.email;
@@ -68,6 +75,8 @@ if (usp.get("saved") === "1") {
   msgOk = true;
 } else if (usp.get("error") === "1") {
   msg = "Impossibile aggiornare i dati — l'email potrebbe essere già in uso da un altro account.";
+} else if (usp.get("carderr") === "1") {
+  msg = "FidelityCard già in uso da un altro account: scegli un codice diverso.";
 } else if (usp.get("pw") === "1") {
   msg = "Password modificata con successo.";
   msgOk = true;
@@ -145,7 +154,14 @@ const btnPrimary =
               <label class={labelClass} for="a-email">Email</label>
               <input id="a-email" name="email" type="email" value={auth.email} maxlength="120" placeholder="Email" class={inputClass} />
             </div>
+            <div>
+              <label class={labelClass} for="a-card">FidelityCard</label>
+              <input id="a-card" name="fidelityCard" value={profile?.fidelityCard ?? ""} maxlength="60" placeholder="Codice di login" class={inputClass} />
+            </div>
           </div>
+          <p class="mt-3 text-xs text-slate-400 dark:text-slate-500">
+            FidelityCard: codice usato per il login — se lo modifichi, da subito ti servirà il nuovo codice.
+          </p>
           <div class="mt-4 flex justify-end">
             <button type="submit" class={btnPrimary}>Salva modifiche</button>
           </div>

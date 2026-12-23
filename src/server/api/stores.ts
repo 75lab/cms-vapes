@@ -192,23 +192,36 @@ export async function createUser(input: {
   password: string;
   role: "ADMIN" | "SUPERADMIN";
   storeId?: number | null;
+  fidelityCard?: string | null;
 }) {
   const existing = await prisma.user.findUnique({ where: { email: input.email.trim() } });
   if (existing) throw new Error("Email già registrata");
   const hash = await bcrypt.hash(input.password, 10);
   return prisma.user.create({
-    data: { email: input.email.trim(), passwordHash: hash, role: input.role, storeId: input.storeId },
+    data: {
+      email: input.email.trim(),
+      passwordHash: hash,
+      role: input.role,
+      storeId: input.storeId,
+      fidelityCard: input.fidelityCard || null,
+    },
   });
 }
 
-// Modifica un amministratore (email / role / storeId).
+// Modifica un amministratore (email / role / storeId / fidelityCard).
+// FidelityCard assente o vuota = nessuna modifica (è il codice di login).
 export async function updateAdmin(
   id: number,
-  input: { email?: string; role?: "ADMIN" | "SUPERADMIN"; storeId?: number | null },
+  input: { email?: string; role?: "ADMIN" | "SUPERADMIN"; storeId?: number | null; fidelityCard?: string },
 ) {
   return prisma.user.update({
     where: { id },
-    data: { email: input.email?.trim(), role: input.role, storeId: input.storeId },
+    data: {
+      email: input.email?.trim(),
+      role: input.role,
+      storeId: input.storeId,
+      fidelityCard: input.fidelityCard || undefined,
+    },
   });
 }
 

@@ -26,6 +26,7 @@ if (request.method === "POST") {
   const role = fd.get("role");
   const storeIdRaw = String(fd.get("storeId") ?? "").trim();
   const storeId = storeIdRaw ? Number(storeIdRaw) : null;
+  const card = (fd.get("fidelityCard") ?? "").toString().trim();
 
   if (deleteId) {
     try {
@@ -42,9 +43,16 @@ if (request.method === "POST") {
 
   // Nuovo amministratore: se non fornita, genera una password casuale e mostrala.
   if (!editId) {
+    // FidelityCard = codice di login: deve essere univoco (login usa findFirst).
+    if (card) {
+      const taken = await prisma.user.findFirst({ where: { fidelityCard: card }, select: { id: true } });
+      if (taken) {
+        return new Response(null, { status: 303, headers: { Location: "/admin/users?carderr=1" } });
+      }
+    }
     const pwd = password || Array.from(crypto.getRandomValues(new Uint8Array(8)))
       .map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 12);
-    await createUser({ email, password: pwd, role: adminRole, storeId });
+    await createUser({ email, password: pwd, role: adminRole, storeId, fidelityCard: card });
     return new Response(null, {
       status: 303,
       headers: { Location: "/admin/users?created=1", "X-Generated-Password": pwd },
@@ -52,8 +60,20 @@ if (request.method === "POST") {
   }
 
   // Modifica: aggiorna email/role/store; se fornita, cambia password.
-  const data: { email: string; passwordHash?: string; role: "ADMIN" | "SUPERADMIN"; storeId?: number | null } = { email, role: adminRole, storeId };
+  const data: { email: string; passwordHash?: string; role: "ADMIN" | "SUPERADMIN"; storeId?: number | null; fidelityCard?: string } = { email, role: adminRole, storeId };
   if (password) data.passwordHash = await bcrypt.hash(password, 10);
+  // FidelityCard vuota = nessuna modifica; diversa dall'attuale → verifica unicità.
+  if (card) {
+    const editIdNum = Number(editId);
+    const current = await prisma.user.findUnique({ where: { id: editIdNum }, select: { fidelityCard: true } });
+    if (current?.fidelityCard !== card) {
+      const taken = await prisma.user.findFirst({ where: { fidelityCard: card, id: { not: editIdNum } }, select: { id: true } });
+      if (taken) {
+        return new Response(null, { status: 303, headers: { Location: "/admin/users?carderr=1" } });
+      }
+      data.fidelityCard = card;
+    }
+  }
   await updateAdmin(Number(editId), data);
   return new Response(null, { status: 303, headers: { Location: "/admin/users" } });
 }
@@ -103,6 +123,10 @@ if (url.searchParams.get("created")) {
         </select>
       </div>
 
+      <div class="grid grid-cols-2 gap-2 mt-3">
+        <input type="text" name="fidelityCard" value={editing ? editing.fidelityCard ?? "" : ""} maxlength="60" placeholder={editing ? "Codice di login (vuoto = invariato)" : "Codice di login (opzionale)"} class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
+      </div>
+
       {/* Pulsanti: Chiudi (in alto) + Salva/Aggiungi (sotto) */}
       <div class="flex flex-wrap gap-2 mt-3">
         <button type="submit" class="rounded-lg bg-blue-600 px-3 py-[7px] text-xs font-semibold text-white hover:bg-blue-700 active:scale-[.98] transition">{editing ? "Salva" : "Aggiungi"}</button>
@@ -126,6 +150,12 @@ if (url.searchParams.get("created")) {
 
   {generatedPassword && (
     <div class="mb-4 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-[1.15rem] text-xs font-medium text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-950 dark:text-emerald-300">Password generata per il nuovo amministratore: <strong>{generatedPassword}</strong></div>
+  )}
+
+  {url.searchParams.get("carderr") && (
+    <div class="mb-4 rounded-xl border border-red-300 bg-red-50 px-4 py-[1.15rem] text-xs font-medium text-red-700 dark:border-red-800/60 dark:bg-red-950 dark:text-red-300">
+      FidelityCard già in uso da un altro account: scegli un codice diverso.
+    </div>
   )}
 
   <!-- Elenco amministratori -->
