@@ -20,6 +20,16 @@ const adapter = new PrismaMariaDb({
   // minDelayValidation=0: ping di validazione a ogni checkout (rete di sicurezza).
   idleTimeout: 30,
   minDelayValidation: 0,
+  // Backstop contro le connessioni morte "in black hole": se il proxy dell'hosting
+  // tronca una connessione in uso senza RST, la read resta appesa per sempre
+  // (socketTimeout default = 0) → il pool si svuota → ogni richiesta attende
+  // acquireTimeout (10s) → 500 a raffica e il processo muore senza riavvio.
+  // Con un timeout esplicito la query muore, la connessione viene scartata e
+  // il pool si riprende da solo.
+  socketTimeout: 30000,
+  // Keepalive TCP sulle connessioni idle: rileva i socket morti anche quando
+  // il ping di validazione non basta (non resetta il wait_timeout del server).
+  keepAliveDelay: 30000,
 });
 
 export const prisma = new PrismaClient({ adapter });
