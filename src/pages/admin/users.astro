@@ -29,9 +29,21 @@ if (request.method === "POST") {
   const card = (fd.get("fidelityCard") ?? "").toString().trim();
 
   if (deleteId) {
+    const uid = Number(deleteId);
+    if (!Number.isInteger(uid) || uid <= 0) {
+      return new Response(null, { status: 303, headers: { Location: "/admin/users?deleteError=generic" } });
+    }
     try {
-      await prisma.user.delete({ where: { id: Number(deleteId) } });
-    } catch {}
+      // Cascata: OrderItem degli ordini → ordini → contenuti scritti → utente
+      // (le FK su userId/authorId sono restrittive, senza questo la delete fallisce).
+      await prisma.$executeRawUnsafe(`DELETE FROM OrderItem WHERE orderId IN (SELECT id FROM \`Order\` WHERE userId = ${uid})`);
+      await prisma.$executeRawUnsafe(`DELETE FROM \`Order\` WHERE userId = ${uid}`);
+      await prisma.$executeRawUnsafe(`DELETE FROM Content WHERE authorId = ${uid}`);
+      await prisma.user.delete({ where: { id: uid } });
+    } catch {
+      // Errore mai silent: la pagina deve dire che la cancellazione non è riuscita.
+      return new Response(null, { status: 303, headers: { Location: "/admin/users?deleteError=generic" } });
+    }
     return new Response(null, { status: 303, headers: { Location: "/admin/users" } });
   }
 
@@ -146,6 +158,17 @@ if (url.searchParams.get("created")) {
       location.reload();
     }
     window.resetUserForm = resetUserForm;
+
+    // Conferma prima della cancellazione: a cascata elimina anche ordini e
+    // contenuti collegati all'utente, operazione irreversibile.
+    document.addEventListener("submit", (e) => {
+      const form = e.target;
+      if (form instanceof HTMLFormElement && form.querySelector('input[name="deleteId"]')) {
+        if (!confirm("Eliminare questo amministratore?\nVerranno eliminati definitivamente anche tutti i suoi ordini e contenuti collegati.")) {
+          e.preventDefault();
+        }
+      }
+    });
   </script>
 
   {generatedPassword && (
@@ -155,6 +178,12 @@ if (url.searchParams.get("created")) {
   {url.searchParams.get("carderr") && (
     <div class="mb-4 rounded-xl border border-red-300 bg-red-50 px-4 py-[1.15rem] text-xs font-medium text-red-700 dark:border-red-800/60 dark:bg-red-950 dark:text-red-300">
       FidelityCard già in uso da un altro account: scegli un codice diverso.
+    </div>
+  )}
+
+  {url.searchParams.get("deleteError") && (
+    <div class="mb-4 rounded-xl border bg-red-50 px-4 py-[1.15rem] text-xs font-medium text-red-700 dark:border-red-800/60 dark:bg-red-950 dark:text-red-300">
+      Errore durante l'eliminazione: la cancellazione non è riuscita.
     </div>
   )}
 
