@@ -92,5 +92,8 @@ if (!prismaClientReady()) {
   console.log("[start] Prisma client generato al primo avvio.");
 }
 
+// In standalone mode the entry auto-starts on import: disable it so that
+// startServer() below is the only listen (otherwise EADDRINUSE).
+process.env.ASTRO_NODE_AUTOSTART = "disabled";
 const { startServer } = await import("./dist/server/entry.mjs");
 startServer();
