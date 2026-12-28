@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "astro dev --host --port 4321",
     "build": "astro build",
+    "postinstall": "prisma generate",
     "preview": "astro preview --host --port 80",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
