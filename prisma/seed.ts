@@ -32,12 +32,17 @@ async function main() {
     create: { name: "Negazione Centrale", slug: "negazione-centrale", city: "Milano" },
   });
 
-  // Super admin: vede tutto (store, utenti, prodotti) di ogni punto di vendita.
-  const superHash = await bcrypt.hash("superadmin123", 10);
+  // Super admin del proprietario: vede tutto (store, utenti, prodotti) di ogni
+  // punto di vendita. Password provvisoria — cambiarla subito dopo il primo accesso.
+  const superHash = await bcrypt.hash("dacambiare", 10);
   await prisma.user.upsert({
-    where: { email: "superadmin@cms-vape.local" },
+    where: { email: "g.nunziatini@gmail.com" },
     update: {},
-    create: { email: "superadmin@cms-vape.local", passwordHash: superHash, role: "SUPERADMIN" },
+    create: {
+      email: "g.nunziatini@gmail.com", passwordHash: superHash, role: "SUPERADMIN",
+      status: "APPROVED", approvedAt: new Date(),
+      nome: "Giuseppe", cognome: "Nunziatini", telefono: "3284521508", fidelityCard: "80001993",
+    },
   });
 
   // Admin di default (email: admin@cms-vape.local / password: admin123) -> assegnato allo store demo.

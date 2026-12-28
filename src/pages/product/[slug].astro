@@ -403,7 +403,7 @@ const qtyMax = effectiveStock > 0 ? effectiveStock : 10;
                 if (!ref) return;
                 btn.disabled = true;
                 try {
-                  const res = await fetch(`/api/products?where[ecigReference]=${encodeURIComponent(ref)}&checkStock=1&qty=${n}`, { credentials: 'include' });
+                  const res = await fetch(`/api/products?where[ecigReference]=${encodeURIComponent(ref)}&checkStock=1&qty=${qty}`, { credentials: 'include' });
                   let data; try { data = await res.json(); } catch { data = {}; }
 
                   if (data.stockError) {

@@ -145,12 +145,19 @@ export async function createOrder(
 
   // Verifica la giacenza prima di salvare: NEW (carrello) → store di
   // appartenenza del cliente; PENDING (conferma diretta) → negozio di ritiro.
+  // Account senza negozio (es. SUPERADMIN): la bozza del carrello NEW non viene
+  // verificata qui (la giacenza è ricontrollata alla conferma); la conferma
+  // diretta invece richiede un negozio di ritiro esplicito.
   const checkEcigId = status === "PENDING"
     ? await pickupEcigId(opts.storeId, userId)
     : user.store?.ecigId ?? null;
-  for (const { product, quantity } of resolved) {
-    const inv = product.inventory?.find(i => i.ecigId === checkEcigId);
-    if ((inv?.stock ?? 0) - quantity < 0) throw new Error(`Giacenza insufficiente per ${product.name}`);
+  if (checkEcigId == null) {
+    if (status === "PENDING") throw new Error("Negozio di ritiro non specificato per questa prenotazione");
+  } else {
+    for (const { product, quantity } of resolved) {
+      const inv = product.inventory?.find(i => i.ecigId === checkEcigId);
+      if ((inv?.stock ?? 0) - quantity < 0) throw new Error(`Giacenza insufficiente per ${product.name}`);
+    }
   }
 
   const orderStatus: OrderStatusValue = status === "PENDING"
@@ -199,6 +206,9 @@ export async function confirmReservation(orderId: number, userId: number, opts: 
   if (!order) throw new Error("Carrello non trovato o già confermato");
 
   const ecigId = await pickupEcigId(opts.storeId ?? order.storeId, userId);
+  if (ecigId == null) {
+    throw new Error("Negozio di ritiro non specificato: indica un negozio per confermare la prenotazione");
+  }
   const { lines, byRef } = await loadOrderProducts(order.items.map(i => ({ productId: i.productId, quantity: i.quantity })));
   assertStock(byRef as any, lines, ecigId);
 
@@ -337,8 +347,12 @@ export async function updateOrder(orderId: number, userId: number, items: OrderI
     const product = byRef.get(String(item.ecigReference ?? '')) || (item.productId !== undefined ? byId.get(item.productId) : null);
     if (!product) throw new Error(`Prodotto ${item.ecigReference ?? item.productId} non valido`);
     total = total.add(Prisma.Decimal(String(product.price)).mul(item.quantity));
-    const inv = product.inventory?.find(i => i.ecigId === ecigId);
-    if ((inv?.stock ?? 0) - item.quantity < 0) throw new Error(`Giacenza insufficiente per ${product.name}`);
+    // Account senza negozio di riferimento: il carrello è una bozza, la giacenza
+    // viene ricontrollata alla conferma.
+    if (ecigId != null) {
+      const inv = product.inventory?.find(i => i.ecigId === ecigId);
+      if ((inv?.stock ?? 0) - item.quantity < 0) throw new Error(`Giacenza insufficiente per ${product.name}`);
+    }
   }
 
   await prisma.order.update({ where: { id: orderId }, data: { total } });
