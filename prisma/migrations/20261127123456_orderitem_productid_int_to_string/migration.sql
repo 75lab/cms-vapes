@@ -1,5 +1,7 @@
--- Phase 0: Drop the existing FK constraint that references Product.id (if any).
-ALTER TABLE `OrderItem` DROP FOREIGN KEY IF EXISTS `OrderItem_productId_fkey`;
+-- Phase 0: Drop the existing FK constraint that references Product.id.
+-- MySQL 8 non supporta DROP FOREIGN KEY IF EXISTS: su DB coerente la FK è
+-- sempre presente (creata dalle migration precedenti), quindi il drop secco basta.
+ALTER TABLE `OrderItem` DROP FOREIGN KEY `OrderItem_productId_fkey`;
 
 -- Phase 1: Translate existing integer product IDs → ecigReference strings.
 UPDATE `OrderItem` oi
