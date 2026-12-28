@@ -18,7 +18,7 @@
     "@prisma/adapter-mariadb": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "@tailwindcss/vite": "^4.3.3",
-    "astro": "^7.4.0",
+    "astro": "^7.4.12",
     "bcryptjs": "^3.0.3",
     "canvas": "^3.2.5",
     "jsbarcode": "^3.12.3",
