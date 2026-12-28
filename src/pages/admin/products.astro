@@ -3,7 +3,7 @@ import Layout from "../../layouts/Layout.astro";
 import { prisma } from "../../server/db.ts";
 import { formatPrice, setStock } from "../../server/api/products.ts";
 import { getTokenFromCookie, isAdmin } from "../../server/auth.ts";
-import { productWhere, customerWhere } from "../../server/api/stores.ts";
+import { customerWhere } from "../../server/api/stores.ts";
 import jwt from "jsonwebtoken";
 
 const { request } = Astro;
@@ -213,7 +213,11 @@ const isSuper = auth.role === "SUPERADMIN";
 // Prodotti/ordini di un admin single limitati al proprio store.
 const ordersProductWhere = isSuper ? {} : { product: { storeId: auth.storeId } };
 const [products, categories, brands, stores, suppliers, userCount, orders] = await Promise.all([
-  prisma.product.findMany({ where: productWhere(auth), include: { category: true, store: true, inventory: true } }),
+  // Prodotti visibili: super admin → tutto; admin single → il catalogo del proprio
+  // store (prodotti con giacenza sul suo ecigId). Product.storeId resta NULL per i
+  // prodotti sincronizzati da ECIG360 (catalogo globale + giacenze per store), quindi
+  // filtrarci sopra non funziona: si usa la giacenza come perimetro del negozio.
+  prisma.product.findMany({ where: isSuper ? {} : { inventory: { some: { ecigId: authStoreEcigId ?? -1 } } }, include: { category: true, store: true, inventory: true } }),
   prisma.category.findMany(),
   prisma.brand.findMany({ orderBy: { name: "asc" } }),
   prisma.store.findMany({ orderBy: { name: "asc" } }),
