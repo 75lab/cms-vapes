@@ -16,16 +16,15 @@ try { jwt.verify((cookieHeader.match(/(?:^|;\s*)token=([^;]+)/)![1]), process.en
 const url = new URL(request.url);
 const q = (url.searchParams.get("q") ?? "").trim();
 
-// Auth: solo admin può cercare prodotti (non l'admin single).
+// Auth: token valido; super admin e admin single cercano lo stesso catalogo.
 const payloadFull = jwt.verify((cookieHeader.match(/(?:^|;\s*)token=([^;]+)/)![1]), process.env.JWT_SECRET!) as unknown as { sub: number; role: string; storeId?: number | null };
 const isSuper = payloadFull.role === "SUPERADMIN";
 
-// Costruisci il where: filtro nome/ecigReference/ean LIKE + filtro per store (admin single).
-let searchWhere = q ? { OR: [{ name: { contains: `%${q}%` } }, { ecigReference: { contains: `%${q}%` } }, { ean: { contains: `%${q}%` } }] } : {};
-
-if (!isSuper && payloadFull.storeId != null) {
-  (searchWhere as any).storeId = payloadFull.storeId;
-}
+// Costruisci il where: filtro nome/ecigReference/ean LIKE. Stesso catalogo per tutti
+// i ruoli (l'admin single cerca come il super admin): il vecchio filtro per store
+// confrontava l'id interno dello store con Product.storeId (= ecigId, NULL per i
+// prodotti sincronizzati da ECIG360) e restituiva zero risultati.
+const searchWhere = q ? { OR: [{ name: { contains: `%${q}%` } }, { ecigReference: { contains: `%${q}%` } }, { ean: { contains: `%${q}%` } }] } : {};
 
 try {
   const page = Math.max(1, Number(url.searchParams.get("page") || "1"));
