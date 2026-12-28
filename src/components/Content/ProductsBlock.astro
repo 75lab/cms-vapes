@@ -47,14 +47,19 @@ const colMobile = Math.min(4, Math.max(1, Number(colsMobile) || 2));
          classi dinamiche → grid-template-columns via CSS custom properties. */
       .pb-products-grid { grid-template-columns: repeat(var(--pb-cols, 3), minmax(0, 1fr)); }
       @media (max-width: 639px) { .pb-products-grid { grid-template-columns: repeat(var(--pb-cols-mob, 2), minmax(0, 1fr)); } }
+      /* Carosello: "colonne" = quanti prodotti si vedono per schermata.
+         Le basis calc() sono precalcolate in JS (N% - (N-1)/N rem per il gap-4)
+         e passate via variabili: niente divisione per var() nei calc(). */
+      .pb-products-slide { flex: 0 0 var(--pb-car-basis, 33.3333%); }
+      @media (max-width: 639px) { .pb-products-slide { flex: 0 0 var(--pb-car-basis-mob, 50%); } }
     </style>
     {title ? <h2 class="mb-6 font-display text-3xl sm:text-4xl">{title}</h2> : null}
     {isCarousel ? (
-      <div class="pb-products-carousel relative" data-carousel>
+      <div class="pb-products-carousel relative" data-carousel style={`--pb-car-basis:calc(${(100 / colCount).toFixed(4)}% - ${((colCount - 1) / colCount).toFixed(4)}rem);--pb-car-basis-mob:calc(${(100 / colMobile).toFixed(4)}% - ${((colMobile - 1) / colMobile).toFixed(4)}rem)`}>
         <button type="button" class="pb-prod-nav pb-prod-prev absolute left-0 top-1/2 -translate-y-1/2 z-10 h-10 w-10 inline-flex items-center justify-center rounded-full bg-black/60 border border-white/20 hover:border-brand-yellow hover:text-brand-yellow transition-colors" aria-label="Precedente" data-dir="-1">‹</button>
         <div class="flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-track>
           {products.map((p) => (
-            <a href={"/product/" + productSlug(p)} class="snap-start shrink-0 w-56 sm:w-64 rounded-2xl bg-zinc-900/40 border border-white/10 overflow-hidden hover:border-brand-yellow/50 transition-all duration-300">
+            <a href={"/product/" + productSlug(p)} class="pb-products-slide snap-start shrink-0 rounded-2xl bg-zinc-900/40 border border-white/10 overflow-hidden hover:border-brand-yellow/50 transition-all duration-300">
               <div class="relative aspect-square overflow-hidden">
                 {p.ecigImageUrl ? (
                   <img src={p.ecigImageUrl} alt={p.name} loading="lazy" decoding="async" class="w-full h-full object-cover" />
