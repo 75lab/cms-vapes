@@ -195,6 +195,8 @@ export async function createUser(input: {
   role: "ADMIN" | "SUPERADMIN";
   storeId?: number | null;
   fidelityCard?: string | null;
+  nome?: string | null;
+  cognome?: string | null;
 }) {
   const existing = await prisma.user.findUnique({ where: { email: input.email.trim() } });
   if (existing) throw new Error("Email già registrata");
@@ -206,16 +208,19 @@ export async function createUser(input: {
       role: input.role,
       storeId: input.storeId,
       fidelityCard: input.fidelityCard || null,
+      nome: input.nome?.trim() || null,
+      cognome: input.cognome?.trim() || null,
     },
   });
 }
 
-// Modifica un amministratore (email / role / storeId / fidelityCard / passwordHash).
+// Modifica un amministratore (email / role / storeId / fidelityCard / passwordHash / nome / cognome).
 // FidelityCard assente o vuota = nessuna modifica (è il codice di login).
 // passwordHash assente = password invariata (chi la cambia è l'admin dalla pagina).
+// nome/cognome: assente = invariati (update API parziale), vuota = cancellati (form pagina).
 export async function updateAdmin(
   id: number,
-  input: { email?: string; passwordHash?: string; role?: "ADMIN" | "SUPERADMIN"; storeId?: number | null; fidelityCard?: string },
+  input: { email?: string; passwordHash?: string; role?: "ADMIN" | "SUPERADMIN"; storeId?: number | null; fidelityCard?: string; nome?: string | null; cognome?: string | null },
 ) {
   return prisma.user.update({
     where: { id },
@@ -225,6 +230,8 @@ export async function updateAdmin(
       role: input.role,
       storeId: input.storeId,
       fidelityCard: input.fidelityCard || undefined,
+      nome: typeof input.nome === "string" ? input.nome.trim() || null : undefined,
+      cognome: typeof input.cognome === "string" ? input.cognome.trim() || null : undefined,
     },
   });
 }

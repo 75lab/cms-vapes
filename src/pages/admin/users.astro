@@ -27,6 +27,8 @@ if (request.method === "POST") {
   const storeIdRaw = String(fd.get("storeId") ?? "").trim();
   const storeId = storeIdRaw ? Number(storeIdRaw) : null;
   const card = (fd.get("fidelityCard") ?? "").toString().trim();
+  const nome = (fd.get("nome") ?? "").toString().trim();
+  const cognome = (fd.get("cognome") ?? "").toString().trim();
 
   if (deleteId) {
     const uid = Number(deleteId);
@@ -64,15 +66,15 @@ if (request.method === "POST") {
     }
     const pwd = password || Array.from(crypto.getRandomValues(new Uint8Array(8)))
       .map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 12);
-    await createUser({ email, password: pwd, role: adminRole, storeId, fidelityCard: card });
+    await createUser({ email, password: pwd, role: adminRole, storeId, fidelityCard: card, nome, cognome });
     return new Response(null, {
       status: 303,
       headers: { Location: "/admin/users?created=1", "X-Generated-Password": pwd },
     });
   }
 
-  // Modifica: aggiorna email/role/store; se fornita, cambia password.
-  const data: { email: string; passwordHash?: string; role: "ADMIN" | "SUPERADMIN"; storeId?: number | null; fidelityCard?: string } = { email, role: adminRole, storeId };
+  // Modifica: aggiorna email/role/store/nome/cognome; se fornita, cambia password.
+  const data: { email: string; passwordHash?: string; role: "ADMIN" | "SUPERADMIN"; storeId?: number | null; fidelityCard?: string; nome: string; cognome: string } = { email, role: adminRole, storeId, nome, cognome };
   if (password) data.passwordHash = await bcrypt.hash(password, 10);
   // FidelityCard vuota = nessuna modifica; diversa dall'attuale → verifica unicità.
   if (card) {
@@ -119,8 +121,13 @@ if (url.searchParams.get("created")) {
     <form method="post" action="/admin/users">
       <input type="hidden" name="editId" value={editing ? String(editing.id) : ""} />
       <div class="grid grid-cols-2 gap-2">
+        <input type="text" name="nome" value={editing ? editing.nome ?? "" : ""} placeholder="Nome" class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
+        <input type="text" name="cognome" value={editing ? editing.cognome ?? "" : ""} placeholder="Cognome" class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 mt-3">
         <input type="email" name="email" required value={editing ? editing.email : ""} placeholder="Email *" class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
-        <input type="password" name="password" placeholder={editing ? "lascia vuoto per no cambiare" : "Lascia vuoto pe generarne n'âtra"} class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800" style="box-sizing:border-box;" />
+        <input type="password" name="password" placeholder={editing ? "Lascia vuoto per non cambiare la password" : "Lascia vuoto per generarne una casuale"} class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800" style="box-sizing:border-box;" />
       </div>
 
       <div class="grid grid-cols-2 gap-2 mt-3">
@@ -136,7 +143,7 @@ if (url.searchParams.get("created")) {
       </div>
 
       <div class="grid grid-cols-2 gap-2 mt-3">
-        <input type="text" name="fidelityCard" value={editing ? editing.fidelityCard ?? "" : ""} maxlength="60" placeholder={editing ? "Codice di login (vuoto = invariato)" : "Codice di login (opzionale)"} class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
+        <input type="text" name="fidelityCard" value={editing ? editing.fidelityCard ?? "" : ""} maxlength="60" placeholder={editing ? "Codice di login (lascia vuoto per non modificarlo)" : "Codice di login (opzionale)"} class="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-[6px] text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500" style="box-sizing:border-box;" />
       </div>
 
       {/* Pulsanti: Chiudi (in alto) + Salva/Aggiungi (sotto) */}
