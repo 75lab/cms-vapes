@@ -143,6 +143,7 @@ export async function updateCustomer(
   id: number,
   input: {
     email?: string;
+    passwordHash?: string;
     storeId?: number | null;
     nome?: string | null;
     cognome?: string | null;
@@ -155,6 +156,7 @@ export async function updateCustomer(
     where: { id },
     data: {
       email: input.email?.trim(),
+      passwordHash: input.passwordHash,
       storeId: input.storeId,
       nome: input.nome?.trim() || null,
       cognome: input.cognome?.trim() || null,
@@ -208,16 +210,18 @@ export async function createUser(input: {
   });
 }
 
-// Modifica un amministratore (email / role / storeId / fidelityCard).
+// Modifica un amministratore (email / role / storeId / fidelityCard / passwordHash).
 // FidelityCard assente o vuota = nessuna modifica (è il codice di login).
+// passwordHash assente = password invariata (chi la cambia è l'admin dalla pagina).
 export async function updateAdmin(
   id: number,
-  input: { email?: string; role?: "ADMIN" | "SUPERADMIN"; storeId?: number | null; fidelityCard?: string },
+  input: { email?: string; passwordHash?: string; role?: "ADMIN" | "SUPERADMIN"; storeId?: number | null; fidelityCard?: string },
 ) {
   return prisma.user.update({
     where: { id },
     data: {
       email: input.email?.trim(),
+      passwordHash: input.passwordHash,
       role: input.role,
       storeId: input.storeId,
       fidelityCard: input.fidelityCard || undefined,
