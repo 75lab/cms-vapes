@@ -1,7 +1,9 @@
 ---
 // ProductsBlock — prodotti del catalogo inseriti nel page builder.
 // Props: productIds (array di id prodotto), layout ("grid" | "carousel"),
-// cols (colonne per la griglia, 2-4), title (intestazione opzionale).
+// cols (colonne desktop per la griglia, 2-4), colsMobile (colonne su schermi
+// sotto i 640px, 1-4; default 2 per i blocchi già salvati senza questo campo),
+// title (intestazione opzionale).
 import { prisma } from "../../server/db.ts";
 import { formatPrice, productSlug } from "../../server/api/products.ts";
 import { getTokenFromCookie } from "../../server/auth.ts";
@@ -12,6 +14,7 @@ interface Props {
   productIds?: unknown;
   layout?: string;
   cols?: unknown;
+  colsMobile?: unknown;
   title?: string;
 }
 
@@ -31,10 +34,20 @@ if (ids.length) {
 
 const isCarousel = layout === "carousel";
 const colCount = Math.min(4, Math.max(2, Number(cols) || 3));
+// Colonne su mobile: clamp 1-4; vuoto/non impostato → 2 (comportamento di
+// default anche per i blocchi salvati prima del campo colsMobile).
+const colMobile = Math.min(4, Math.max(1, Number(colsMobile) || 2));
 ---
 
 {products.length > 0 && (
   <section class="max-w-7xl mx-auto px-4 py-10">
+    <style is:inline>
+      /* Griglia prodotti responsive: le variabili sono per-blocco (più blocchi
+         in pagina possono avere valori diversi). Tailwind non può generare
+         classi dinamiche → grid-template-columns via CSS custom properties. */
+      .pb-products-grid { grid-template-columns: repeat(var(--pb-cols, 3), minmax(0, 1fr)); }
+      @media (max-width: 639px) { .pb-products-grid { grid-template-columns: repeat(var(--pb-cols-mob, 2), minmax(0, 1fr)); } }
+    </style>
     {title ? <h2 class="mb-6 font-display text-3xl sm:text-4xl">{title}</h2> : null}
     {isCarousel ? (
       <div class="pb-products-carousel relative" data-carousel>
@@ -63,7 +76,7 @@ const colCount = Math.min(4, Math.max(2, Number(cols) || 3));
         <button type="button" class="pb-prod-nav pb-prod-next absolute right-0 top-1/2 -translate-y-1/2 z-10 h-10 w-10 inline-flex items-center justify-center rounded-full bg-black/60 border border-white/20 hover:border-brand-yellow hover:text-brand-yellow transition-colors" aria-label="Successivo" data-dir="1">›</button>
       </div>
     ) : (
-      <div class="grid gap-3 sm:gap-5" style={`grid-template-columns:repeat(${colCount},minmax(0,1fr))`}>
+      <div class="pb-products-grid grid gap-3 sm:gap-5" style={`--pb-cols:${colCount};--pb-cols-mob:${colMobile}`}>
         {products.map((p) => (
           <a href={"/product/" + productSlug(p)} class="group rounded-2xl bg-zinc-900/40 border border-white/10 overflow-hidden hover:border-brand-yellow/50 transition-all duration-300">
             <div class="relative aspect-square overflow-hidden">

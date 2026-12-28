@@ -33,7 +33,8 @@ const BLOCK_DEFS = [
       { key: "title", label: "Intestazione (opzionale)", kind: "text" },
       { key: "productIds", label: "Prodotti", kind: "productPicker" },
       { key: "layout", label: "Visualizzazione", kind: "select", options: [["grid","Righe e colonne"],["carousel","Carosello"]] },
-      { key: "cols", label: "Colonne (griglia: 2-4)", kind: "number" } ] },
+      { key: "cols", label: "Colonne (griglia: 2-4)", kind: "number" },
+      { key: "colsMobile", label: "Colonne su mobile (< 640px, 1-4)", kind: "number" } ] },
   { type: "slider",  label: "Slider",    icon: "\u{1F3A0}", fields: [
       { key: "slides", label: "Slide", kind: "repeater", itemLabel: "Slide", fields: [
           { key: "badge", label: "Badge (etichetta)", kind: "text" },
@@ -163,7 +164,7 @@ function previewHtml(block) {
     case "divider": return `<hr style="border:0;border-top:1px solid rgba(255,255,255,.15);margin:16px 0;" />`;
     case "products": {
       const ids = Array.isArray(p.productIds) ? p.productIds : [];
-      const label = p.layout === "carousel" ? "Carosello" : `Griglia ${Number(p.cols) || 3} col`;
+      const label = p.layout === "carousel" ? "Carosello" : `Griglia ${Number(p.cols) || 3} col · mobile ${Number(p.colsMobile) || 2}`;
       const chips = (window.__PB_PRODUCTS || []).filter(x => ids.includes(x.id)).map(x => `<span style="background:#18181b;border:1px solid rgba(255,255,255,.15);border-radius:999px;padding:2px 10px;font-size:.65rem;">${esc(x.name)}</span>`).join(" ");
       return `<div class="pb-products-preview"><strong>\u{1F6CD} ${ids.length} prodott${ids.length === 1 ? "o" : "i"}</strong> <span style="color:#71717a;font-size:.7rem;">${esc(label)}</span><div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;">${chips || '<span style="color:#71717a;font-size:.7rem;">Nessun prodotto selezionato</span>'}</div></div>`;
     }
