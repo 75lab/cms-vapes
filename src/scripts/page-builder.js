@@ -35,6 +35,12 @@ const BLOCK_DEFS = [
       { key: "layout", label: "Visualizzazione", kind: "select", options: [["grid","Righe e colonne"],["carousel","Carosello"]] },
       { key: "cols", label: "Colonne (2-4) — carosello: prodotti per schermata", kind: "number" },
       { key: "colsMobile", label: "Colonne su mobile (< 640px, 1-4) — carosello: prodotti per schermata", kind: "number" } ] },
+  { type: "categories", label: "Card categorie", icon: "\u{1F3F7}", fields: [
+      { key: "cards", label: "Card", kind: "repeater", itemLabel: "Card", fields: [
+          { key: "image", label: "Immagine di sfondo", kind: "text", upload: true },
+          { key: "link", label: "Link", kind: "text" },
+          { key: "title", label: "Titolo", kind: "text", required: true },
+          { key: "description", label: "Descrizione", kind: "text" } ] } ] },
   { type: "slider",  label: "Slider",    icon: "\u{1F3A0}", fields: [
       { key: "slides", label: "Slide", kind: "repeater", itemLabel: "Slide", fields: [
           { key: "badge", label: "Badge (etichetta)", kind: "text" },
@@ -170,6 +176,11 @@ function previewHtml(block) {
         : `Griglia ${nCols} col · mobile ${nMob}`;
       const chips = (window.__PB_PRODUCTS || []).filter(x => ids.includes(x.id)).map(x => `<span style="background:#18181b;border:1px solid rgba(255,255,255,.15);border-radius:999px;padding:2px 10px;font-size:.65rem;">${esc(x.name)}</span>`).join(" ");
       return `<div class="pb-products-preview"><strong>\u{1F6CD} ${ids.length} prodott${ids.length === 1 ? "o" : "i"}</strong> <span style="color:#71717a;font-size:.7rem;">${esc(label)}</span><div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;">${chips || '<span style="color:#71717a;font-size:.7rem;">Nessun prodotto selezionato</span>'}</div></div>`;
+    }
+    case "categories": {
+      const items = Array.isArray(p.cards) ? p.cards : [];
+      if (!items.length) return `<div class="pb-slider-preview">Nessuna card configurata</div>`;
+      return `<div class="pb-slider-preview"><strong>\u{1F3F7} ${items.length} card</strong><ul>${items.map(c => `<li>${esc(c.title ?? "(senza titolo)")}${c.image ? ` <span style="color:#71717a">\u2014 img</span>` : ""}</li>`).join("")}</ul></div>`;
     }
     case "slider": {
       const items = Array.isArray(p.slides) ? p.slides : [];

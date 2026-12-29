@@ -1,0 +1,35 @@
+---
+// CategoryCardsBlock — griglia di card categoria: immagine di sfondo, link,
+// titolo e descrizione (etichetta). Icone fissi a posizione, in rotazione
+// (cpu, droplet, smartphone, settings2) come nella struttura di riferimento.
+interface Card {
+  image?: string;
+  link?: string;
+  title?: string;
+  description?: string;
+}
+interface Props {
+  cards?: Card[];
+}
+const { cards = [] } = Astro.props;
+const ICONS = ["cpu", "droplet", "smartphone", "settings2"];
+---
+
+<section class="max-w-7xl mx-auto px-4 py-12 sm:py-16">
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+    {cards.map((c, i) => (
+      <a
+        href={c.link || "/prodotti"}
+        class="group relative overflow-hidden rounded-2xl aspect-[4/5] bg-cover bg-center bg-zinc-900/40"
+        style={`background-image:url('${String(c.image ?? "").replace(/'/g, "%27")}')`}
+      >
+        <div class="absolute inset-0 bg-brand-yellow/0 group-hover:bg-brand-yellow/10 transition-colors duration-500"></div>
+        <div class="absolute bottom-0 inset-x-0 bg-black/60 backdrop-blur-xs p-5">
+          {c.description ? <span class="text-brand-yellow text-xs font-semibold uppercase tracking-wider">{c.description}</span> : null}
+          <h2 class="mt-1 font-display text-2xl text-brand-yellow">{c.title}</h2>
+        </div>
+        <i data-lucide={ICONS[i % ICONS.length]} aria-hidden="true" class="absolute top-5 right-5 w-10 h-10 text-white/15 group-hover:text-brand-yellow group-hover:scale-110 transition-all duration-500"></i>
+      </a>
+    ))}
+  </div>
+</section>
