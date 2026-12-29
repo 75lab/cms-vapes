@@ -43,7 +43,9 @@ export const prisma = new PrismaClient({ adapter });
 // Il catch vuoto: un tick fallito NON deve mai crashare il processo.
 setInterval(() => {
   prisma.$queryRaw`SELECT 1`.catch(() => {});
-}, 30000);
+  // .unref(): il watchdog non deve tenere vivo il processo da solo (script, test,
+  // CLI) — finché il server è attivo il timer scatta comunque.
+}, 30000).unref();
 
 // Helper: serializza Prisma Decimal/Float/BigInt per JSON.stringify.
 export function prismaDto<T>(obj: T): T {
