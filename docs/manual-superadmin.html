@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manuale Superadmin — CMS 1.9.VAPES</title>
+<style>
+  :root {
+    --ink: #0f172a;
+    --ink-soft: #334155;
+    --ink-mute: #64748b;
+    --line: #cbd5e1;
+    --line-soft: #e2e8f0;
+    --bg-soft: #f1f5f9;
+    --accent: #4f46e5;
+    --accent-2: #7c3aed;
+    --note-bg: #eff6ff;
+    --note-line: #3b82f6;
+    --warn-bg: #fffbeb;
+    --warn-line: #d97706;
+    --tip-bg: #f0fdf4;
+    --tip-line: #16a34a;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    color: var(--ink);
+    background: #fff;
+    font-size: 10.5pt;
+    line-height: 1.55;
+  }
+  article { max-width: 200mm; margin: 0 auto; padding: 12mm 10mm; }
+
+  /* ---------- copertina ---------- */
+  .cover { text-align: center; padding-top: 42mm; break-after: page; }
+  .cover .brand { font-size: 12pt; letter-spacing: .22em; text-transform: uppercase; color: var(--ink-mute); }
+  .cover h1 { font-size: 27pt; margin: 6mm 0 2mm; color: var(--ink); line-height: 1.15; }
+  .cover .sub { font-size: 12.5pt; color: var(--ink-soft); margin: 0 0 14mm; }
+  .cover .badge {
+    display: inline-block; margin: 0 auto 12mm; padding: 2mm 6mm;
+    border: 1px solid var(--line); border-radius: 999px;
+    font-size: 9.5pt; font-weight: 600; color: var(--accent);
+    background: linear-gradient(120deg, #eef2ff, #f5f3ff);
+  }
+  .cover table { margin: 0 auto; font-size: 9.5pt; border-collapse: collapse; }
+  .cover td { border: 1px solid var(--line); padding: 4px 12px; text-align: left; }
+  .cover td:first-child { background: var(--bg-soft); font-weight: 600; width: 40mm; }
+  .cover .hint { margin-top: 16mm; font-size: 9pt; color: var(--ink-mute); }
+
+  /* ---------- indice ---------- */
+  .toc { break-after: page; }
+  .toc h2 { border-bottom: 2px solid var(--accent); padding-bottom: 2mm; }
+  .toc ol { padding-left: 5mm; margin: 0; }
+  .toc li { margin: 1.6mm 0; }
+  .toc a { color: var(--ink); text-decoration: none; }
+  .toc a::after { content: " · pag. " target-counter(attr(href url), page); color: var(--ink-mute); font-size: 9pt; }
+
+  /* ---------- tipografia ---------- */
+  h1.sec {
+    font-size: 17pt; margin: 0 0 4mm; color: var(--ink);
+    border-bottom: 2px solid var(--accent); padding-bottom: 2mm;
+    break-after: avoid;
+  }
+  h2 { font-size: 13pt; margin: 7mm 0 2mm; color: var(--accent-2); break-after: avoid; }
+  h3 { font-size: 11pt; margin: 5mm 0 1.5mm; color: var(--ink); break-after: avoid; }
+  p { margin: 0 0 3mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+  li { margin: 1mm 0; }
+  section { break-inside: auto; }
+  .sec-block { break-before: page; }
+
+  code, .kbd {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 9pt; background: var(--bg-soft); border: 1px solid var(--line-soft);
+    border-radius: 4px; padding: 0 4px;
+  }
+  strong { color: var(--ink); }
+
+  /* ---------- figure ---------- */
+  figure { margin: 4mm 0 5mm; break-inside: avoid; }
+  figure img {
+    width: 100%; height: auto; display: block;
+    border: 1px solid var(--line); border-radius: 8px;
+    box-shadow: 0 1px 4px rgba(15,23,42,.08);
+  }
+  figcaption { font-size: 8.5pt; color: var(--ink-mute); margin-top: 1.5mm; text-align: center; }
+
+  /* ---------- tabelle ---------- */
+  table.data { width: 100%; border-collapse: collapse; margin: 3mm 0 5mm; font-size: 9.5pt; }
+  table.data th, table.data td { border: 1px solid var(--line); padding: 5px 8px; text-align: left; vertical-align: top; }
+  table.data th { background: var(--bg-soft); font-weight: 600; }
+  table.data tr:nth-child(even) td { background: #fafafa; }
+
+  /* ---------- callout ---------- */
+  .box { border-radius: 8px; padding: 3.5mm 4.5mm; margin: 3.5mm 0; font-size: 9.5pt; break-inside: avoid; }
+  .box .t { font-weight: 700; display: block; margin-bottom: 1mm; }
+  .note { background: var(--note-bg); border-left: 4px solid var(--note-line); }
+  .warn { background: var(--warn-bg); border-left: 4px solid var(--warn-line); }
+  .tip  { background: var(--tip-bg);  border-left: 4px solid var(--tip-line); }
+
+  /* ---------- blocco detail ---------- */
+  .block-card { border: 1px solid var(--line); border-radius: 8px; padding: 3.5mm 4.5mm; margin: 3mm 0; break-inside: avoid; }
+  .block-card h4 { margin: 0 0 1.5mm; font-size: 10.5pt; color: var(--accent-2); }
+  .block-card .fields { font-size: 9.5pt; color: var(--ink-soft); }
+
+  @media print {
+    body { background: #fff; }
+    article { padding: 0; max-width: none; }
+    a { color: inherit; }
+  }
+</style>
+</head>
+<body>
+<article>
+
+<!-- ============ COPERTINA ============ -->
+<div class="cover">
+  <p class="brand">1.9.VAPES — CMS</p>
+  <h1>Manuale operativo<br>Superadmin</h1>
+  <p class="sub">Guida completa al pannello di amministrazione:<br>pagine, page builder, catalogo, clienti, ordini e sincronizzazioni</p>
+  <span class="badge">Ruolo: SUPERADMIN · Versione 1.0</span>
+  <table>
+    <tr><td>Prodotto</td><td>CMS 1.9.VAPES (Astro + Prisma/MySQL)</td></tr>
+    <tr><td>Audience</td><td>Superadmin / proprietario</td></tr>
+    <tr><td>Aggiornamento</td><td>29 dicembre 2026</td></tr>
+    <tr><td>Ambito</td><td>Pannello di amministrazione <code>/admin</code></td></tr>
+  </table>
+  <p class="hint">Questo manuale descrive ogni modulo del backend, con particolare attenzione alla gestione delle pagine e al page builder. Le schermate di riferimento sono catturate dal pannello reale.</p>
+</div>
+
+<!-- ============ INDICE ============ -->
+<nav class="toc">
+  <h2>Indice</h2>
+  <ol>
+    <li><a href="#introduzione">Introduzione</a></li>
+    <li><a href="#accesso">Accesso, login e sicurezza</a></li>
+    <li><a href="#interfaccia">L'interfaccia del pannello</a></li>
+    <li><a href="#dashboard">Dashboard</a></li>
+    <li><a href="#anagrafiche">Anagrafiche: amministratori, clienti, store</a></li>
+    <li><a href="#prodotti">Prodotti e catalogo</a></li>
+    <li><a href="#prenotazioni">Prenotazioni</a></li>
+    <li><a href="#vendite">Vendite</a></li>
+    <li><a href="#pagine">Pagine e Page Builder</a></li>
+    <li><a href="#articoli">Articoli</a></li>
+    <li><a href="#menu">Menù</a></li>
+    <li><a href="#sync">Sincronizzazione ECIG360</a></li>
+    <li><a href="#settings">Settings</a></li>
+    <li><a href="#profilo">Profilo personale</a></li>
+    <li><a href="#flussi">Flussi di lavoro operativi</a></li>
+    <li><a href="#faq">Risoluzione problemi e FAQ</a></li>
+    <li><a href="#permessi">Permessi per ruolo</a></li>
+  </ol>
+</nav>
+
+<!-- ============ 1. INTRODUZIONE ============ -->
+<section id="introduzione" class="sec-block">
+  <h1 class="sec">1. Introduzione</h1>
+
+  <h2>1.1 Che cos'è il CMS 1.9.VAPES</h2>
+  <p>Il CMS 1.9.VAPES è la piattaforma di e-commerce e vetrina del negozio: catalogo prodotti, prenotazione online con ritiro in punto vendita, gestionale clienti e ordini, e un <strong>page builder</strong> per comporre liberamente pagine e articoli del sito. Il backend (pannello di amministrazione) vive sotto <code>/admin</code> ed è raggiungibile solo dagli utenti con ruolo <code>ADMIN</code> o <code>SUPERADMIN</code>.</p>
+  <p>Sotto il cofano il progetto usa <strong>Astro</strong> (rendering server + componenti), <strong>Prisma</strong> come ORM su <strong>MySQL/MariaDB</strong> e <strong>Tailwind CSS</strong> per lo stile. Il pannello è server-side: ogni pagina admin legge il database e renderizza le tabelle e i form; le azioni (crea, modifica, elimina) passano da POST sulla stessa URL.</p>
+
+  <h2>1.2 I tre ruoli</h2>
+  <p>Ogni account ha un ruolo che ne determina i permessi:</p>
+  <table class="data">
+    <tr><th>Ruolo</th><th>Chi è</th><th>Cosa vede / può fare</th></tr>
+    <tr><td><code>USER</code></td><td>Cliente del sito</td><td>Solo frontend: naviga, prenota, gestisce il proprio profilo. Niente pannello admin.</td></tr>
+    <tr><td><code>ADMIN</code></td><td>Admin &quot;single&quot; di un punto vendita</td><td>Pannello limitato al suo store: catalogo in sola lettura, prenotazioni e ordini dei clienti del suo negozio, dashboard negozio. Non gestisce prodotti, store, amministratori né contenuti CMS.</td></tr>
+    <tr><td><code>SUPERADMIN</code></td><td>Proprietario / amministratore di sistema</td><td>Vede e gestisce <strong>tutto</strong>: prodotti, store, clienti, amministratori, pagine, articoli, menù, sincronizzazioni, vendite. È l'audience di questo manuale.</td></tr>
+  </table>
+  <div class="box note"><span class="t">Nota sui permessi</span>Le regole di accesso sono applicate sia nell'interfaccia (i pulsanti spariscono) sia sul server (le POST non autorizzate vengono rifiutate). La tabella finale del manuale (sezione 17) riepiloga chi fa cosa.</div>
+
+  <h2>1.3 Il modello dati in breve</h2>
+  <p>Le entità principali su cui ruota il backend:</p>
+  <ul>
+    <li><strong>User</strong> — clienti e amministratori; campi chiave: <code>email</code>, <code>passwordHash</code>, <code>role</code>, <code>status</code> (PENDING/APPROVED/REJECTED), <code>fidelityCard</code> (codice di login), <code>storeId</code>.</li>
+    <li><strong>Product</strong> — prodotto di catalogo; identificato univocamente da <code>ecigReference</code> (codice ECIG360), con categoria, marca, fornitore, prezzo, immagini, giacenze.</li>
+    <li><strong>Store</strong> — punto vendita; collegato a ECIG360 tramite <code>ecigId</code>, con indirizzo, contatti, orari (<code>StoreHours</code>), chiusure (<code>StoreClosingDate</code>) e una pagina home opzionale.</li>
+    <li><strong>StoreInventory</strong> — giacenza di un prodotto per negozio (chiave prodotto + <code>ecigId</code>).</li>
+    <li><strong>Order / OrderItem</strong> — prenotazione/ordine con <code>publicCode</code> (barcode 12 cifre per il ritiro), stato, totale, negozio e data di ritiro.</li>
+    <li><strong>Content</strong> — pagine e articoli del CMS (<code>type</code> = PAGE o ARTICLE); il campo <code>content</code> JSON contiene i blocchi del page builder.</li>
+    <li><strong>MenuGroup / MenuItem</strong> — voci del menù principale (header) e dei gruppi di footer.</li>
+    <li><strong>SyncLog</strong> — storico delle sincronizzazioni ECIG360.</li>
+  </ul>
+
+  <h2>1.4 Come leggere questo manuale</h2>
+  <p>Ogni modulo del pannello è descritto in una sezione con: a cosa serve, i campi e le azioni disponibili, e una o più <strong>schermate reali</strong> del pannello (le figure sono numerate e relative alla sezione). Le pagine e il page builder — il cuore editoriale del sito — hanno la sezione più dettagliata (sezione 9). In coda trovi i flussi di lavoro operativi (sezione 15), le FAQ (sezione 16) e la matrice dei permessi (sezione 17).</p>
+</section>
+
+<!-- ============ 2. ACCESSO ============ -->
+<section id="accesso" class="sec-block">
+  <h1 class="sec">2. Accesso, login e sicurezza</h1>
+
+  <h2>2.1 La pagina di accesso</h2>
+  <p>Il pannello si apre su <code>/login</code>. A differenza di altri CMS, <strong>il login non usa l'email ma il &quot;Codice fedeltà&quot; (FidelityCard) + la password</strong>: il campo <code>fidelityCard</code> dell'account è l'identificativo di accesso e deve essere univoco. La password è verificata con bcrypt.</p>
+  <figure>
+    <img src="img/login.png" alt="Pagina di login del CMS">
+    <figcaption>Fig. 1 — Pagina di accesso <code>/login</code>: codice fedeltà + password.</figcaption>
+  </figure>
+
+  <h2>2.2 Come funziona la sessione</h2>
+  <ul>
+    <li>Al login valido il server firma un <strong>token JWT</strong> (scadenza 7 giorni) e lo imposta come cookie <code>token</code> (HttpOnly, SameSite=Lax).</li>
+    <li>Ogni pagina admin legge il cookie e verifica la firma con <code>JWT_SECRET</code>; se il token manca o non è valido l'utente viene reindirizzato a <code>/accesso-negato</code>.</li>
+    <li>Il <strong>SUPERADMIN</strong> viene indirizzato alla dashboard <code>/admin</code>; gli <strong>ADMIN</strong> restano sulla pagina di origine; un <strong>CLIENTE (USER)</strong> con store assegnato viene portato alla home page del suo negozio.</li>
+  </ul>
+
+  <h2>2.3 Approvazione dei clienti</h2>
+  <p>Un utente di ruolo <code>USER</code> può accedere solo se il suo <code>status</code> è <code>APPROVED</code>. Le nuove registrazioni nascono in <code>PENDING</code> (in attesa) e devono essere approvate (o respinte) da un super admin nella sezione <em>Clienti</em>. Un account <code>REJECTED</code> o <code>PENDING</code> vede accesso negato con un messaggio che spiega il motivo.</p>
+
+  <h2>2.4 Registrazione e logout</h2>
+  <ul>
+    <li><strong>Registrazione cliente</strong>: <code>/register</code> crea un account <code>USER</code> in stato <code>PENDING</code>; l'approvazione resta a mano del super admin.</li>
+    <li><strong>Logout</strong>: <code>/logout</code> rimuove il cookie di sessione e riporta al login.</li>
+    <li><strong>Accesso negato</strong>: le route protette che non superano il controllo ruolo mostrano <code>/accesso-negato</code> con il codice errore (401 non autenticato, 403 non autorizzato).</li>
+  </ul>
+  <div class="box warn"><span class="t">Attenzione</span>Il codice fedeltà è al tempo stesso identificativo di login e &quot;codice&quot; fedeltà del cliente: modificarlo nella pagina <em>Profilo</em> cambia subito le credenziali di accesso. Non assegnarne uno già in uso: il sistema lo richiede univoco.</div>
+</section>
+
+<!-- ============ 3. INTERFACCIA ============ -->
+<section id="interfaccia" class="sec-block">
+  <h1 class="sec">3. L'interfaccia del pannello</h1>
+  <p>Dopo l'accesso si arriva al pannello. La struttura è comune a tutte le pagine admin:</p>
+  <ul>
+    <li><strong>Header scuro</strong> in cima: logo 1.9.VAPES a sinistra; al centro la navigazione; a destra il saluto <em>&quot;Ciao, &lt;Nome&gt;&quot;</em> e il pulsante <strong>Esci</strong>.</li>
+    <li><strong>Navigazione</strong> (<code>AdminNav</code>): <em>Dashboard</em>, <em>Anagrafiche</em> (menu a discesa: Amministratori, Clienti, Store), <em>Prodotti</em>, <em>Prenotazioni</em>, <em>CMS</em> (menu a discesa: Pagine, Articoli, Menù), <em>Settings</em> (menu a discesa: Sincronizzazione, Settings). La voce della pagina attiva si evidenzia con un gradiente blu→viola.</li>
+    <li>I menu a discesa si aprono al clic e si chiudono cliccando fuori; se apri un menu gli altri si richudono.</li>
+    <li>Il tema segue le preferenze del sistema (dark mode supportata); le schermate di questo manuale sono in tema chiaro.</li>
+  </ul>
+  <p>Il corpo di ogni pagina è una colonna centrata (~max-w-5xl) con titolo, testo introduttivo e il contenuto del modulo (tabelle, form a fisarmonica, card). Le azioni di creazione/modifica usano quasi sempre un pannello <em>a fisarmonica</em> (<code>&lt;details&gt;</code>) che si apre sul titolo del form e si chiude con &quot;Chiudi&quot;.</p>
+  <div class="box tip"><span class="t">Suggerimento</span>Le figure dei moduli (da Fig. 2 in poi) mostrano sempre questa struttura: impara a orientarti con il menu in alto e il saluto a destra per non perderti tra i moduli.</div>
+</section>
+
+<!-- ============ 4. DASHBOARD ============ -->
+<section id="dashboard" class="sec-block">
+  <h1 class="sec">4. Dashboard</h1>
+  <p>La dashboard (<code>/admin</code>) è la home del pannello ed è <strong>riservata al SUPERADMIN</strong>: gli ADMIN vengono reindirizzati alla loro dashboard negozio (dentro <em>Prodotti</em>). Offre una panoramica a &quot;bento&quot; con sei indicatori cliccabili:</p>
+  <table class="data">
+    <tr><th>Card</th><th>Contenuto</th><th>Link</th></tr>
+    <tr><td><strong>Store</strong></td><td>Numero di punti vendita</td><td>/admin/stores</td></tr>
+    <tr><td><strong>Prodotti</strong></td><td>Totale prodotti a catalogo</td><td>/admin/products</td></tr>
+    <tr><td><strong>Utenti</strong></td><td>Clienti registrati (perimetro del ruolo)</td><td>/admin/users</td></tr>
+    <tr><td><strong>Vendite</strong></td><td>Incasso ultimi 30 giorni + totale complessivo</td><td>/admin/sales</td></tr>
+    <tr><td><strong>Prenotazioni</strong></td><td>Ordini in corso da processare</td><td>/admin/prenotazioni</td></tr>
+    <tr><td><strong>Ultime prenotazioni</strong></td><td>Gli ultimi 5 ordini (id, email, totale)</td><td>—</td></tr>
+  </table>
+  <figure>
+    <img src="img/dashboard.png" alt="Dashboard superadmin con le card KPI">
+    <figcaption>Fig. 2 — Dashboard: le card KPI cliccabili e il banner &quot;clienti in attesa&quot;.</figcaption>
+  </figure>
+  <p>Sopra le card, se ci sono <strong>clienti in attesa di approvazione</strong>, appare un banner color ambra con il conteggio e un pulsante <em>Gestisci</em> che porta alla sezione Clienti: è il promemoria per non lasciare iscrizioni appese.</p>
+</section>
+
+<!-- ============ 5. ANAGRAFICHE ============ -->
+<section id="anagrafiche" class="sec-block">
+  <h1 class="sec">5. Anagrafiche: amministratori, clienti, store</h1>
+  <p>Il menu <em>Anagrafiche</em> raduna le tre gestioni &quot;anagrafe&quot; del sistema. Amministratori e Store sono riservati al SUPERADMIN; Clienti è visibile anche all'ADMIN (limitato al suo negozio) ma in sola lettura.</p>
+
+  <h2>5.1 Amministratori <span class="kbd">/admin/users</span></h2>
+  <p>Gestisce gli account con ruolo <code>ADMIN</code> e <code>SUPERADMIN</code>. La tabella elenco mostra nome, cognome, email, ruolo (badge), store assegnato e data di registrazione; da ogni riga si può <strong>modificare</strong> (link con la matita, apre il form in alto) o <strong>eliminare</strong>.</p>
+  <ul>
+    <li><strong>Nuovo amministratore</strong> (pannello a fisarmonica): nome, cognome, email (obbligatoria), password, ruolo (Admin / Super admin), store (dropdown), codice di login (FidelityCard).</li>
+    <li>Se la password si lascia vuota, il sistema ne <strong>genera una casuale</strong> e la mostra una sola volta in un banner verde: è il momento per consegnarla al nuovo admin.</li>
+    <li>La <strong>FidelityCard</strong> è il codice di accesso: deve essere univoco; se già in uso il form segnala l'errore in rosso e non salva.</li>
+    <li>In <strong>modifica</strong> (<code>?edit=id</code>) la password vuota significa &quot;non cambiarla&quot;; si compila solo per reimpostarla.</li>
+    <li><strong>Eliminazione</strong>: prima di cancellare compare una conferma; la cancellazione è <strong>a cascata</strong> e rimuove anche gli ordini e i contenuti collegati all'utente (le chiavi estrange sono restrittive, senza cascata la delete fallirebbe).</li>
+  </ul>
+  <figure>
+    <img src="img/users.png" alt="Gestione amministratori">
+    <figcaption>Fig. 3 — Modulo Amministratori: tabella, form di creazione e banner della password generata.</figcaption>
+  </figure>
+
+  <h2>5.2 Clienti <span class="kbd">/admin/customers</span></h2>
+  <p>Elenco dei clienti (<code>USER</code>). Il SUPERADMIN vede tutti i clienti di ogni punto vendita e può crearli, modificarli, approvarli, respingerli ed eliminarli; l'ADMIN vede solo quelli del suo store, in sola lettura.</p>
+  <ul>
+    <li><strong>Ricerca live</strong> per nome, cognome, email, telefono o id; se non trova nulla mostra &quot;Nessun cliente corrispondente&quot;.</li>
+    <li>La tabella riporta stato con badge colorato: <em>In attesa</em> (color ambra), <em>Approvato</em> (verde), <em>Respinto</em> (rosso).</li>
+    <li><strong>Nuovo cliente</strong>: nome, cognome, email*, telefono, codice card fedeltà, stato iniziale, password (generata se vuota) e store di assegnazione.</li>
+    <li>Azione <strong>Approva</strong> (solo per clienti in attesa) e <strong>Respinta</strong>: aggiornano lo stato d'iscrizione; l'accesso del cliente dipende da questo stato.</li>
+    <li><strong>Modifica</strong>: il pulsante matita apre il form precompilato (lavorazione client-side dai dati embedded).</li>
+    <li><strong>Eliminazione</strong> a cascata (ordini + contenuti collegati), sempre con conferma.</li>
+  </ul>
+  <figure>
+    <img src="img/customers.png" alt="Gestione clienti">
+    <figcaption>Fig. 4 — Modulo Clienti: tabella con stato, ricerca e azioni di approvazione/respingimento.</figcaption>
+  </figure>
+
+  <h2>5.3 Store — Punti di vendita <span class="kbd">/admin/stores</span></h2>
+  <p>Gestisce i punti vendita. Gli store sono mostrati come <strong>card</strong> (griglia 1-2-3 colonne) con nome, città e il conteggio <em>&quot;X prodotti · Y utenti&quot;</em>; da ogni card si modifica o elimina.</p>
+  <ul>
+    <li><strong>Nuovo store</strong>: nome*, città, telefono, email, indirizzo, CAP, più i campi ECIG360 (provincia, partita IVA, codice fiscale) e il selettore della <strong>pagina home dello store</strong> (fra le pagine PAGE già pubblicate): dopo il login il cliente con store assegnato viene portato lì.</li>
+    <li><strong>Sincronizza negozi (ECIG360)</strong>: pulsante in testata all'elenco che avvia la sincronizzazione dei negozi dal gestionale ECIG360 (<code>POST /api/sync-negozi</code>); al termine un toast riporta il numero sincronizzato e la lista si ricarica.</li>
+    <li><strong>Eliminazione</strong>: a cascata su giacenze, prodotti assegnati, utenti, orari, chiusure e log di sincronizzazione dello store.</li>
+  </ul>
+  <figure>
+    <img src="img/stores.png" alt="Gestione store">
+    <figcaption>Fig. 5 — Modulo Store: card dei punti vendita, form di creazione e sincronizzazione ECIG360.</figcaption>
+  </figure>
+</section>
+
+<!-- ============ 6. PRODOTTI ============ -->
+<section id="prodotti" class="sec-block">
+  <h1 class="sec">6. Prodotti e catalogo</h1>
+  <p>Il modulo Prodotti (<code>/admin/products</code>) cambia aspetto secondo il ruolo:</p>
+  <ul>
+    <li><strong>SUPERADMIN</strong> → &quot;Gestione prodotti&quot;: catalogo completo con creazione/modifica/eliminazione e la gestione di categorie, marche e fornitori.</li>
+    <li><strong>ADMIN</strong> (single) → &quot;Dashboard negozio&quot;: lo stesso catalogo ma in <strong>sola lettura</strong>, più tre blocchi di sintesi del proprio negozio: <em>📉 Stock basso</em> (prodotti con giacenza ≤ 5), <em>🧾 Ultimi ordini</em> e <em>💹 Vendite per categoria</em>.</li>
+  </ul>
+  <div class="box note"><span class="t">Catalogo globale</span>I prodotti sincronizzati da ECIG360 hanno <code>storeId</code> NULL (catalogo condiviso) e le giacenze sono per negozio tramite <em>StoreInventory</em>: per questo l'admin single vede comunque tutto il catalogo, ma agisce solo sulle quantità del suo store.</div>
+
+  <h2>6.1 Tabella e ricerca</h2>
+  <p>Il catalogo è una tabella con <strong>ricerca</strong> e <strong>paginazione</strong> (20 prodotti per pagina). Ogni riga mostra i dati principali del prodotto e le azioni di modifica/eliminazione (solo per il SUPERADMIN).</p>
+
+  <h2>6.2 Form prodotto</h2>
+  <p>Il pannello &quot;Nuovo prodotto&quot; / &quot;Modifica prodotto #id&quot; raccoglie:</p>
+  <ul>
+    <li>nome*, descrizione, prezzo, URL immagine;</li>
+    <li>categoria, marca, fornitore (selettori fra le anagrafiche);</li>
+    <li>scorta minima (<code>minStock</code>), codice EAN, URL immagine ECIG360;</li>
+    <li><strong>Giacenza per negozio</strong>: un campo di quantità per ogni store (il valore va a <em>StoreInventory</em> via <code>setStock</code>);</li>
+    <li>store di assegnazione (scelto solo dal SUPERADMIN; l'admin single è sempre il proprio).</li>
+  </ul>
+
+  <h2>6.3 Categorie, marche, fornitori</h2>
+  <p>A fianco del catalogo ci sono tre anagrafiche rapide — <strong>Categorie</strong>, <strong>Marchi</strong>, <strong>Fornitori</strong> — ognuna con il pulsante &quot;Nuova …&quot; che apre una modale di creazione/modifica. Una categoria già legata a prodotti non è eliminabile (vincolo di chiave esterna): il try/catch la ignora senza rompere la pagina.</p>
+
+  <h2>6.4 Eliminazione prodotto</h2>
+  <p>Prima di cancellare un prodotto il sistema rimuove i record figli con chiave restrittiva (articoli d'ordine, galleria immagini, giacenze, prodotti correlati); se il prodotto è ancora legato a ordini l'eliminazione viene semplicemente saltata.</p>
+  <figure>
+    <img src="img/products.png" alt="Gestione prodotti">
+    <figcaption>Fig. 6 — Modulo Prodotti (vista SUPERADMIN): catalogo, form e anagrafiche laterali.</figcaption>
+  </figure>
+</section>
+
+<!-- ============ 7. PRENOTAZIONI ============ -->
+<section id="prenotazioni" class="sec-block">
+  <h1 class="sec">7. Prenotazioni</h1>
+  <p>Le Prenotazioni (<code>/admin/prenotazioni</code>) sono gli <strong>ordini in stato PENDING</strong> — cioè le prenotazioni confermate dal cliente ma non ancora contabilizzate. Il SUPERADMIN vede tutti gli ordini; l'ADMIN solo quelli dei clienti del suo negozio.</p>
+  <ul>
+    <li><strong>Ricerca per barcode</strong>: il campo <code>?q=</code> filtra per <code>publicCode</code> (il codice a 12 cifre stampato come barcode per il ritiro); i caratteri non alfanumerici vengono sanificati.</li>
+    <li><strong>Dettaglio ordine</strong> (<code>?view=id</code>): dati del cliente, negozio di ritiro, data di ritiro, articoli prenotati e il <strong>barcode PNG</strong> dell'ordine.</li>
+    <li><strong>Barcode</strong>: l'endpoint <code>?barcode=png&amp;code=XXX</code> genera un'immagine Code 128 del codice, scansionabile dal lettore del negozio al momento del ritiro.</li>
+    <li><strong>Cambio stato</strong>: da ogni ordine si può passare PENDING → <em>PAID</em> (contabilizzata), <em>SHIPPED</em> o <em>CANCELLED</em>; la transizione è verificata anche sul server rispetto al perimetro dello store.</li>
+  </ul>
+  <figure>
+    <img src="img/prenotazioni.png" alt="Prenotazioni">
+    <figcaption>Fig. 7 — Modulo Prenotazioni: ordini in attesa, dettaglio e barcode di ritiro.</figcaption>
+  </figure>
+</section>
+
+<!-- ============ 8. VENDITE ============ -->
+<section id="vendite" class="sec-block">
+  <h1 class="sec">8. Vendite</h1>
+  <p>Il modulo Vendite (<code>/admin/sales</code>) contabilizza e storicizza gli ordini <strong>PAID</strong>:</p>
+  <ul>
+    <li>Elenco degli ordini pagati (20 per pagina) con cliente, prodotto, quantità e totale, più il <strong>totale vendite</strong> complessivo.</li>
+    <li>Separato, l'elenco delle <strong>prenotazioni in attesa di contabilizzazione</strong> (PENDING) con negozio e data di ritiro: da qui un admin esegue <em>markPaid</em>, che porta l'ordine a PAID e <strong>decrementa la giacenza</strong> dei prodotti prenotati.</li>
+    <li>Se la giacenza non è sufficiente, o l'ordine non è più PENDING, l'operazione viene rifiutata con un messaggio: la contabilizzazione non avviene a metà.</li>
+    <li>Come per le Prenotazioni, il perimetro rispetta lo store dell'admin single.</li>
+  </ul>
+  <figure>
+    <img src="img/sales.png" alt="Vendite">
+    <figcaption>Fig. 8 — Modulo Vendite: ordini contabilizzati, totale e gli ordini in attesa di markPaid.</figcaption>
+  </figure>
+</section>
+
+<!-- ============ 9. PAGINE + PAGE BUILDER ============ -->
+<section id="pagine" class="sec-block">
+  <h1 class="sec">9. Pagine e Page Builder</h1>
+  <p>È il cuore editoriale del sito: da qui composi <strong>tutte le pagine statiche</strong> (chi siamo, contatti, landing, pagine home dei negozi) con un editor a blocchi chiamato <strong>page builder</strong>. Gli articoli (sezione 10) usano lo stesso builder.</p>
+
+  <h2>9.1 L'elenco delle pagine <span class="kbd">/admin/pages</span></h2>
+  <p>La pagina <em>Pagine</em> elenca i contenuti di tipo <code>PAGE</code> con titolo, slug, data di creazione e due badge:</p>
+  <ul>
+    <li><strong>HOME</strong> — la pagina è impostata come <em>pagina iniziale del sito</em> (unica: impostandone una, le altre perdono il flag);</li>
+    <li><strong>MENÙ</strong> — la pagina ha una voce nel menù principale.</li>
+  </ul>
+  <p>Sopra la tabella c'è una <strong>ricerca live</strong> per titolo, slug o data. Solo il SUPERADMIN vede il pulsante &quot;Nuova pagina&quot; e le azioni di modifica/eliminazione; l'ADMIN vede l'elenco in sola lettura.</p>
+  <figure>
+    <img src="img/pages.png" alt="Elenco pagine">
+    <figcaption>Fig. 9 — Modulo Pagine: elenco con badge HOME/MENÙ, ricerca e azioni.</figcaption>
+  </figure>
+
+  <h2>9.2 Creare e modificare una pagina</h2>
+  <p>Il form &quot;Nuova pagina&quot; (o &quot;Modifica&quot; via la matita) si apre sul titolo e raccoglie:</p>
+  <ul>
+    <li><strong>Titolo</strong> (obbligatorio) e <strong>Slug</strong> (opzionale: se vuoto viene generato dal titolo); lo slug deve essere univoco;</li>
+    <li>il <strong>page builder</strong> (palette + canvas, vedi 9.3);</li>
+    <li>tre flag: <strong>Pagina iniziale del sito</strong> (<code>isHomepage</code>), <strong>Aggiungi al menù</strong> (<code>inMenu</code> — sincronizza la voce nell'header), <strong>Mostra titolo della pagina</strong> (<code>showTitle</code>).</li>
+  </ul>
+  <p>A differenza degli articoli, le pagine <strong>non hanno stato bozza</strong>: sono sempre visibili una volta salvate. L'eliminazione di una pagina rimuove anche l'eventuale voce di menù corrispondente.</p>
+
+  <h2>9.3 Com'è fatto il page builder</h2>
+  <p>L'editor occupa la parte alta del form ed è diviso in due:</p>
+  <ul>
+    <li><strong>Palette</strong> (colonna di sinistra): gli 11 tipi di blocco disponibili + il pulsante <em>Anteprima pagina</em>. Clicchi su un blocco e questo viene <strong>aggiunto in coda</strong> alla canvas.</li>
+    <li><strong>Canvas</strong> (colonna di destra): la pila di blocchi della pagina, in ordine di renderizzazione.</li>
+  </ul>
+  <figure>
+    <img src="img/pages-builder.png" alt="Page builder con palette e canvas vuota">
+    <figcaption>Fig. 10 — Il page builder: palette a sinistra, canvas a destra, flag in basso.</figcaption>
+  </figure>
+
+  <h2>9.4 La canvas e la toolbar dei blocchi</h2>
+  <p>Ogni blocco sulla canvas è una <strong>card</strong> con una toolbar in-testa:</p>
+  <ul>
+    <li><strong>≡ (maniglia)</strong> — trascina la card per riordinarla (drag &amp; drop con indicatore sopra/sotto);</li>
+    <li><strong>↑ ↓</strong> — in alternativa al trascinamento: spostano il blocco di una posizione;</li>
+    <li><strong>⚙</strong> — apre l'editor dei campi del blocco (vedi 9.5);</li>
+    <li><strong>✕</strong> — elimina il blocco.</li>
+  </ul>
+  <p>Sotto la toolbar, la canvas mostra un'<strong>anteprima semplificata</strong> del blocco (non il render reale: questo lo fa l'Anteprima pagina, 9.8). I blocchi sono salvati come JSON nel campo <code>content</code> della pagina e, sul frontend, vengono renderizzati dai <strong>componenti Astro reali</strong> — quindi l'anteprima del builder è solo indicativa.</p>
+  <figure>
+    <img src="img/pages-builder-blocks.png" alt="Canvas del builder con sei blocchi">
+    <figcaption>Fig. 11 — Canvas con sei blocchi (Hero, Testo, Prodotti, Card categorie, Punti di Vendita, Slider), ognuno con la sua toolbar.</figcaption>
+  </figure>
+
+  <h2>9.5 L'editor dei campi</h2>
+  <p>Il pulsante ⚙ apre una modale con i campi del blocco; <em>Salva</em> aggiorna la card, <em>Annulla</em> lascia tutto com'era. I campi disponibili dipendono dal tipo di blocco e dal tipo di campo:</p>
+  <table class="data">
+    <tr><th>Tipo di campo</th><th>Comportamento</th></tr>
+    <tr><td><code>text</code></td><td>Campo di testo semplice.</td></tr>
+    <tr><td><code>textarea</code></td><td>Editor <strong>WYSIWYG</strong>: grassetto, corsivo, sottolineato, barrato, link, elenchi, rimozione formattazione. L'incollaggio accetta solo testo semplice; in uscita i tag non autorizzati diventano testo.</td></tr>
+    <tr><td><code>select</code></td><td>Menu a scelta singola (es. dimensione immagine, stile CTA).</td></tr>
+    <tr><td><code>number</code></td><td>Campo numerico (colonne, autoplay…).</td></tr>
+    <tr><td><code>repeater</code></td><td>Lista di voci ripetibili (card, slide, colonne…): ogni voce ha i propri campi + frecce ↑↓ ed elimina.</td></tr>
+    <tr><td><code>productPicker</code></td><td>Selettore multiplo dal catalogo (vedi 9.6).</td></tr>
+    <tr><td><code>storeSelect</code></td><td>Dropdown dei negozi reali (caricati da <code>/api/stores</code>).</td></tr>
+    <tr><td><em>upload</em></td><td>Accanto ai campi URL-immagine compare il pulsante <strong>Carica</strong>: apre la selezione file (png/jpg/webp/gif, max 5MB), carica su <code>/api/upload</code> e riempie il campo con l'URL risultante.</td></tr>
+  </table>
+  <figure>
+    <img src="img/pages-builder-props.png" alt="Editor dei campi di un blocco">
+    <figcaption>Fig. 12 — L'editor dei campi (⚙): i campi del blocco scelti in modale.</figcaption>
+  </figure>
+
+  <h2>9.6 Il selettore prodotti (productPicker)</h2>
+  <p>Nei blocchi <em>Prodotti</em> il campo &quot;Prodotti&quot; apre una modale di ricerca: digiti per filtrare il catalogo (ricerca con debounce) e scegli i prodotti da includere. In cima alla modale c'è la sezione <strong>&quot;Ordinati&quot;</strong>: l'ordine della selezione <strong>definisce l'ordine finale</strong> di visualizzazione e si regola con le frecce ↑↓ o trascinando le righe.</p>
+  <figure>
+    <img src="img/pages-builder-picker.png" alt="Selettore prodotti">
+    <figcaption>Fig. 13 — Il selettore prodotti: ricerca a catalogo e sezione &quot;Ordinati&quot; per l'ordine di visualizzazione.</figcaption>
+  </figure>
+
+  <h2>9.7 Gli undici blocchi disponibili</h2>
+  <p>Ogni voce della palette è un tipo di blocco con i suoi campi (l'asterisco * marca i campi obbligatori):</p>
+
+  <div class="block-card"><h4>🖼 Hero</h4><p class="fields">Titolo* · Sottotitolo · Testo CTA · URL CTA. La &quot;copertina&quot; in apertura pagina.</p></div>
+  <div class="block-card"><h4>📄 Testo</h4><p class="fields">Intestazione · Corpo* (WYSIWYG). Paragrafo libero con formattazione.</p></div>
+  <div class="block-card"><h4>🏞 Immagine</h4><p class="fields">URL immagine* (con Carica) · Testo alternativo · Dimensione (Intera larghezza / Metà).</p></div>
+  <div class="block-card"><h4>▦ Griglia card</h4><p class="fields">Voci* (repeater annidabile: Titolo, Descrizione) · Tipo (Card / Lista).</p></div>
+  <div class="block-card"><h4>▥ Colonne</h4><p class="fields">Numero colonne (2 o 3) · Voci (repeater annidabile: Titolo, Corpo).</p></div>
+  <div class="block-card"><h4>🔘 Pulsante CTA</h4><p class="fields">Testo* · URL* · Stile (Primario / Secondario).</p></div>
+  <div class="block-card"><h4>— Separatore</h4><p class="fields">Nessun campo: una linea di divisione visiva.</p></div>
+  <div class="block-card"><h4>🛍 Prodotti</h4><p class="fields">Intestazione · Prodotti (productPicker) · Visualizzazione (Righe e colonne / Carosello) · Colonne (2-4; carosello: prodotti per schermata) · Colonne su mobile (1-4).</p></div>
+  <div class="block-card"><h4>🏷 Card categorie</h4><p class="fields">Card (repeater: Immagine di sfondo con Carica · Link · Titolo* · Descrizione). Griglia di card con immagine di sfondo e link.</p></div>
+  <div class="block-card"><h4>📍 Punti di Vendita</h4><p class="fields">Etichetta intestazione · Titolo · Descrizione · Card (repeater: Negozio* — select dei negozi reali · Immagine con Carica) · URL mappa — CTA finale. Recupera indirizzo/telefono/orari dagli store del database.</p></div>
+  <div class="block-card"><h4>🎠 Slider</h4><p class="fields">Slide (repeater: Badge · Titolo* · Sottotitolo · Immagine di sfondo con Carica · CTA testo/URL · CTA secondaria testo/URL) · Autoplay (ms).</p></div>
+
+  <h2>9.8 Annidamento dei blocchi</h2>
+  <p>I repeater &quot;annidabili&quot; (Griglia card e Colonne) accettano, dentro ogni voce, <strong>blocchi annidati</strong> (sezione &quot;Blocchi annidati&quot; con chip modificabili). L'annidamento è possibile fino a <strong>3 livelli</strong>; lo Slider non può essere annidato.</p>
+
+  <h2>9.9 Anteprima pagina completa</h2>
+  <p>Il pulsante <em>👁 Anteprima pagina</em> della palette apre una modale con un <strong>iframe</strong> che carica <code>/preview?c=…</code>: i blocchi viaggiano codificati nell'URL e la pagina viene renderizzata dai <strong>componenti reali del frontend</strong> (top bar, navbar, blocchi). È il modo per vedere il risultato esatto prima di salvare.</p>
+  <figure>
+    <img src="img/pages-builder-preview.png" alt="Anteprima pagina completa">
+    <figcaption>Fig. 14 — L'anteprima pagina: iframe col render reale (top bar, navbar e blocco Hero).</figcaption>
+  </figure>
+
+  <h2>9.10 Salvataggio e pubblicazione</h2>
+  <p>Il builder tiene i blocchi in un <code>input hidden</code> (<code>content</code>) che il form invia col resto: al submit la pagina viene creata o aggiornata nel database. Ricorda i flag di 9.1: <em>Pagina iniziale</em> e <em>Aggiungi al menù</em> cambiano visibilità e posizione nel sito; <em>Mostra titolo</em> decide se il titolo della pagina compare in testa.</p>
+
+  <h2>9.11 Flusso tipico</h2>
+  <ol>
+    <li>Apri <em>Nuova pagina</em>, inserisci titolo (e slug se serve).</li>
+    <li>Aggiungi i blocchi dalla palette; ordina con drag &amp; drop o frecce.</li>
+    <li>Configura ogni blocco con ⚙ (i campi repeater, il selettore prodotti, gli upload delle immagini).</li>
+    <li>Controlla con <em>Anteprima pagina</em>.</li>
+    <li>Spunta i flag opportuni (menù / home / titolo) e salva.</li>
+  </ol>
+</section>
+
+<!-- ============ 10. ARTICOLI ============ -->
+<section id="articoli" class="sec-block">
+  <h1 class="sec">10. Articoli</h1>
+  <p>Gli Articoli (<code>/admin/articles</code>) hanno la stessa struttura delle Pagine ma sono di tipo <code>ARTICLE</code> e — a differenza delle pagine — hanno uno <strong>stato di pubblicazione</strong>: il flag &quot;Pubblicato&quot; produce il badge <em>Pubblicato</em> (verde) o <em>Bozza</em> (color ambra) nell'elenco. Solo gli articoli pubblicati sono visibili sul frontend.</p>
+  <p>Anche gli articoli usano <strong>lo stesso page builder</strong> delle pagine (stessa palette/canvas/campi): si composiscono quindi news, guide e contenuti editoriali a blocchi, con l'anteprima prima del salvataggio.</p>
+  <figure>
+    <img src="img/articles.png" alt="Gestione articoli">
+    <figcaption>Fig. 15 — Modulo Articoli: elenco con stato Pubblicato/Bozza e form con il builder.</figcaption>
+  </figure>
+</section>
+
+<!-- ============ 11. MENÙ ============ -->
+<section id="menu" class="sec-block">
+  <h1 class="sec">11. Menù</h1>
+  <p>Il modulo Menù (<code>/admin/menus</code>) gestisce la navigazione del sito:</p>
+  <ul>
+    <li><strong>Menù principale (header)</strong>: le voci in testata;</li>
+    <li><strong>Tre gruppi di footer</strong>: ognuno con titolo proprio e posizione ordinabile.</li>
+  </ul>
+  <p>Per ogni voce si possono <strong>aggiungere</strong> (etichetta + URL), <strong>modificare</strong>, <strong>eliminare</strong> e <strong>riordinare</strong> (trascinamento o frecce ↑↓); anche i gruppi di footer si rinominano e si spostano. Quando una voce punta a una pagina del CMS (<code>/pagina/&lt;slug&gt;</code>), il modulo tiene sincronizzato il flag <em>inMenu</em> della pagina stessa (e viceversa: aggiungere la pagina al menù dalla sezione Pagine crea la voce).</p>
+  <figure>
+    <img src="img/menus.png" alt="Gestione menù">
+    <figcaption>Fig. 16 — Modulo Menù: header e gruppi footer con voci ordinate.</figcaption>
+  </figure>
+</section>
+
+<!-- ============ 12. SYNC ============ -->
+<section id="sync" class="sec-block">
+  <h1 class="sec">12. Sincronizzazione ECIG360</h1>
+  <p>Il modulo Sincronizzazione (<code>/admin/sync</code>) è lo sportello del gestionale <strong>ECIG360</strong>:</p>
+  <ul>
+    <li><strong>Sincronizza cataloghi (tutti)</strong>: pulsante che avvia la sincronizzazione dei prodotti di tutti i negozi (<code>POST /api/sync-products</code>); al termine mostra, per negozio, quanti prodotti creati e aggiornati.</li>
+    <li><strong>Log delle ultime sincronizzazioni</strong>: tabella con data, negozio, azione, numero di items, stato (<em>success</em>/<em>error</em>) ed eventuale messaggio di errore — utile per diagnosticare una sync fallita.</li>
+  </ul>
+  <p>La sincronizzazione dei <em>negozi</em> (anagrafiche dei punti vendita) invece si avvia dalla sezione Store (&quot;Sincronizza negozi&quot;, 5.3).</p>
+  <figure>
+    <img src="img/sync.png" alt="Sincronizzazione ECIG360">
+    <figcaption>Fig. 17 — Modulo Sincronizzazione: avvio sync cataloghi e log delle ultime esecuzioni.</figcaption>
+  </figure>
+</section>
+
+<!-- ============ 13. SETTINGS ============ -->
+<section id="settings" class="sec-block">
+  <h1 class="sec">13. Settings</h1>
+  <p>La pagina Settings (<code>/admin/settings</code>) è oggi un <strong>segnaposto</strong>: mostra solo il titolo e il testo &quot;Pagina in fase di sviluppo&quot;. Nel modello dati esiste già una tabella <em>Settings</em> (durata massima di un ordine in ore, email per le notifiche) ma la relativa interfaccia di gestione non è ancora esposta nel pannello.</p>
+  <figure>
+    <img src="img/settings.png" alt="Settings">
+    <figcaption>Fig. 18 — Modulo Settings: pagina ancora in fase di sviluppo.</figcaption>
+  </figure>
+</section>
+
+<!-- ============ 14. PROFILO ============ -->
+<section id="profilo" class="sec-block">
+  <h1 class="sec">14. Profilo personale</h1>
+  <p>Il Profilo (<code>/admin/profilo</code>) è la pagina account di ogni admin. In testa un banner con avatar (iniziali), nome completo, email, data di iscrizione e il chip del ruolo. Due sezioni:</p>
+  <ul>
+    <li><strong>Dati personali</strong>: nome, cognome, telefono, email e <strong>FidelityCard</strong>. Attenzione: la FidelityCard è il codice di login — se la modifichi, da subito servirà il nuovo codice per accedere.</li>
+    <li><strong>Sicurezza</strong>: cambio password richiedendo quella attuale + la nuova (minimo 6 caratteri) + conferma.</li>
+  </ul>
+  <p>Un cliente (<code>USER</code>) che apre <code>/admin/profilo</code> viene reindirizzato al suo <code>/profilo</code> nel frontend.</p>
+  <figure>
+    <img src="img/profilo.png" alt="Profilo admin">
+    <figcaption>Fig. 19 — Modulo Profilo: banner account, dati personali e cambio password.</figcaption>
+  </figure>
+</section>
+
+<!-- ============ 15. FLUSSI ============ -->
+<section id="flussi" class="sec-block">
+  <h1 class="sec">15. Flussi di lavoro operativi</h1>
+
+  <h2>15.1 Nuovo prodotto a catalogo</h2>
+  <p><em>Prodotti → Nuovo prodotto</em>: compila nome, prezzo, categoria/marca/fornitore e le immagini; imposta la <strong>giacenza per negozio</strong> nei campi dedicati; salva. In alternativa il prodotto arriva da ECIG360 con la sincronizzazione (sezione 12).</p>
+
+  <h2>15.2 Apertura di un nuovo punto vendita</h2>
+  <p><em>Store → Nuovo store</em>: nome, città, contatti, indirizzo e campi ECIG360; scegli la <strong>pagina home</strong> del negozio (deve essere una pagina già pubblicata); salva. Poi usa <em>Sincronizza negozi</em> per allineare l'anagrafica da ECIG360.</p>
+
+  <h2>15.3 Onboarding di un cliente</h2>
+  <p>Le registrazioni spontanee arrivano in <em>Clienti</em> come <em>In attesa</em>: clicca <em>Approva</em> per sbloccare l'accesso. Un cliente può anche essere creato a mano (&quot;Novo cliente&quot;) con password generata e store assegnato.</p>
+
+  <h2>15.4 Dalla prenotazione al ritiro</h2>
+  <ol>
+    <li>Il cliente prenota online → l'ordine nasce <em>PENDING</em> con negozio e data di ritiro.</li>
+    <li>Al negozio la prenotazione compare in <em>Prenotazioni</em>; si cerca per barcode e si stampa il <strong>barcode PNG</strong> dell'ordine.</li>
+    <li>Al ritiro il personale conta il barcode; l'admin contabilizza la prenotazione (<em>Vendite → markPaid</em> o cambio stato): PENDING → PAID e la <strong>giacenza si decrementa</strong>.</li>
+  </ol>
+
+  <h2>15.5 Creare un nuovo amministratore</h2>
+  <p><em>Amministratori → Novo amministratore</em>: email, ruolo, store e (opzionale) codice di login. Lascia vuota la password per farne <strong>generare una casuale</strong>: il banner verde la mostra una sola volta — è il momento per comunicarla.</p>
+
+  <h2>15.6 Pubblicare un contenuto</h2>
+  <p><em>CMS → Pagine / Articoli</em>: compongo la pagina con il page builder (9), controllo con l'Anteprima, e salvo. Le pagine sono subito visibili; gli articoli necessitano del flag <em>Pubblicato</em>. Se serve in home o nel menù, usa i flag dedicati (9.10).</p>
+</section>
+
+<!-- ============ 16. FAQ ============ -->
+<section id="faq" class="sec-block">
+  <h1 class="sec">16. Risoluzione problemi e FAQ</h1>
+
+  <h2>&quot;Accesso negato&quot; al pannello</h2>
+  <p>Il token di sessione dura 7 giorni: scaduto, ti viene chiesto di rifare login. Se l'errore è 403 il ruolo non è autorizzato a quella sezione (es. un ADMIN che prova a gestire gli store).</p>
+
+  <h2>Una modifica non si vede sul sito</h2>
+  <p>Il proxy di SiteGround cachea le risposte: le pagine dynamiche mandano <code>Cache-Control: no-store</code>, ma gli <strong>asset statici</strong> (immagini, CSS) possono restare in cache. Se un'immagine o uno stile non si aggiornano, svuota la cache dal pannello SiteGround.</p>
+
+  <h2>Il sito risponde 500 su &quot;/&quot; e &quot;/prodotti&quot; ma &quot;/login&quot; funziona</h2>
+  <p>È la firma di una connessione al database &quot;incantata&quot; (il proxy dell'hosting può troncare le connessioni senza avviso). Il sistema ha un <strong>watchdog</strong> che ogni 30s tiene calda una connessione e scarta quelle morte; l'episodio si auto-ripara in pochi minuti. Per monitorarlo da fuori è disponibile <code>/api/health</code> (200 = app+DB ok, 503 = DB giù).</p>
+
+  <h2>Prodotto senza immagine</h2>
+  <p>Le card prodotto e le schede usano automaticamente il placeholder <code>product-placeholder.jpg</code> quando <code>imageUrl</code>/<code>ecigImageUrl</code> è vuoto: non è un errore.</p>
+
+  <h2>Password dimenticata</h2>
+  <p>Un SUPERADMIN la reimposta dalla riga del relativo account (<em>Amministratori</em> o <em>Clienti → modifica</em>: basta compilare il campo password).</p>
+
+  <h2>&quot;FidelityCard già in uso&quot;</h2>
+  <p>Il codice di login deve essere univoco: scegline uno diverso da quelli già assegnati.</p>
+</section>
+
+<!-- ============ 17. PERMESSI ============ -->
+<section id="permessi" class="sec-block">
+  <h1 class="sec">17. Permessi per ruolo</h1>
+  <p>Riepilogo di cosa può ogni ruolo. &quot;L&quot; = sola lettura, &quot;G&quot; = gestione completa (crea/modifica/elimina):</p>
+  <table class="data">
+    <tr><th>Modulo</th><th>USER</th><th>ADMIN</th><th>SUPERADMIN</th></tr>
+    <tr><td>Frontend (sito, carrello, profilo)</td><td>✓</td><td>✓</td><td>✓</td></tr>
+    <tr><td>Dashboard superadmin (<code>/admin</code>)</td><td>—</td><td>—</td><td>✓</td></tr>
+    <tr><td>Prodotti — catalogo</td><td>—</td><td>L</td><td>G</td></tr>
+    <tr><td>Dashboard negozio (stock basso, ordini, vendite)</td><td>—</td><td>✓ (suo store)</td><td>—</td></tr>
+    <tr><td>Categorie / marche / fornitori</td><td>—</td><td>—</td><td>G</td></tr>
+    <tr><td>Prenotazioni / Vendite</td><td>—</td><td>G (suo store)</td><td>G (tutti)</td></tr>
+    <tr><td>Clienti</td><td>—</td><td>L (suo store)</td><td>G</td></tr>
+    <tr><td>Amministratori</td><td>—</td><td>—</td><td>G</td></tr>
+    <tr><td>Store</td><td>—</td><td>—</td><td>G</td></tr>
+    <tr><td>Pagine / Articoli / Menù</td><td>—</td><td>L</td><td>G</td></tr>
+    <tr><td>Sincronizzazione</td><td>—</td><td>✓</td><td>✓</td></tr>
+    <tr><td>Profilo</td><td>✓ (frontend)</td><td>✓</td><td>✓</td></tr>
+  </table>
+  <div class="box note"><span class="t">Promemoria</span>Le regole sono applicate sia nell'interfaccia (i pulsanti spariscono per chi non può) sia sul server: una POST inviata direttamente da un ruolo non autorizzato viene comunque rifiutata.</div>
+</section>
+
+</article>
+</body>
+</html>
