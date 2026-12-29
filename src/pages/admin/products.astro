@@ -237,11 +237,15 @@ const [products, categories, brands, stores, suppliers, userCount, orders] = awa
   }),
 ]);
 
-const lowStock = products.filter((p) => {
-  const storeIdsForUser = isSuper ? stores.map(s => s.ecigId) : [authStoreEcigId];
-  const inv = p.inventory.find((i) => storeIdsForUser.includes(i.ecigId));
-  return (inv?.stock ?? 0) <= 5;
-});
+// Stock basso: prodotto con giacenza ≤ 5. Per l'admin single conta solo la
+// giacenza del suo negozio (è la quantità mostrata nel blocco).
+const lowStock = products
+  .map((p) => {
+    const storeIdsForUser = isSuper ? stores.map(s => s.ecigId) : [authStoreEcigId];
+    const inv = p.inventory.find((i) => storeIdsForUser.includes(i.ecigId));
+    return { ...p, stock: inv?.stock ?? 0 };
+  })
+  .filter((p) => p.stock <= 5);
 const recentOrders = orders.slice(0, 6);
 
 // Paginazione prodotti: 20 per pagina.
@@ -507,9 +511,6 @@ if (editSupRaw != null) {
             <th class="px-3 py-2">Prodotto</th>
             <th class="px-3 py-2">Categoria</th>
             <th class="px-3 py-2 text-right">Prezzo</th>
-            {isSuper ? null : (
-              <th class="px-3 py-2 text-right">Giacenza</th>
-            )}
             {stores.map((s) => (
               <th class="px-3 py-2 text-right" title={s.name}>{s.name.slice(0, 6)}…</th>
             ))}
@@ -528,15 +529,6 @@ if (editSupRaw != null) {
                 <td class="px-3 py-1.5 font-medium text-slate-800 max-w-[240px] truncate dark:text-slate-300">{p.name}</td>
                 <td class="px-3 py-1.5 text-slate-500 dark:text-slate-400">{p.category?.name ?? "—"}</td>
                 <td class="px-3 py-1.5 text-right font-medium text-slate-900 dark:text-white">{formatPrice(p.price)} €</td>
-                {currentStock >= 0 && (
-                  <td class="px-3 py-1.5 text-right">
-                    {currentStock <= (p.minStock ?? 0) ? (
-                      <span class="rounded-full bg-red-100 px-2 py-0.5 text-[.6rem] font-semibold text-red-700 dark:bg-red-900/40 dark:text-red-300">{currentStock}</span>
-                    ) : (
-                      <span class="text-slate-500 dark:text-slate-400">{currentStock}</span>
-                    )}
-                  </td>
-                )}
                 {stores.map((s) => (
                   <td class="px-3 py-1.5 text-right">
                     {(() => {
@@ -579,9 +571,6 @@ if (editSupRaw != null) {
             <th class="px-3 py-2">Prodotto</th>
             <th class="px-3 py-2">Categoria</th>
             <th class="px-3 py-2 text-right">Prezzo</th>
-            {isSuper ? null : (
-              <th class="px-3 py-2 text-right">Giacenza</th>
-            )}
             {stores.map((s) => (
               <th class="px-3 py-2 text-right" title={s.name}>{s.name.slice(0, 6)}…</th>
             ))}
@@ -930,9 +919,8 @@ if (editSupRaw != null) {
 
     let html = '';
     if (products.length === 0) {
-      // 4 base (id/nome/categoria/prezzo) + N store + 2: per il super admin sono
-      // Totale+Azioni, per l'admin single Giacenza+Totale (niente colonna Azioni).
-      const colspan = 4 + storedValues.length + 2;
+      // 4 base (id/nome/categoria/prezzo) + N store + Totale (+ Azioni solo super).
+      const colspan = 4 + storedValues.length + (isSuper ? 2 : 1);
       html = `<tr><td colspan="${colspan}" class="py-6 text-center text-slate-500 dark:text-slate-400">Nessun prodotto trovato.</td></tr>`;
     } else {
       for (const p of products) {
@@ -952,10 +940,6 @@ if (editSupRaw != null) {
           <td class="px-3 py-1.5 font-medium text-slate-800 max-w-[240px] truncate dark:text-slate-300">${p.name}</td>
           <td class="px-3 py-1.5 text-slate-500 dark:text-slate-400">${p.category?.name ?? '—'}</td>
           <td class="px-3 py-1.5 text-right font-medium text-slate-900 dark:text-white">${fmt(p.price)} €</td>
-          ${!isSuper ? (curStock >= 0 && curStock <= (p.minStock ?? 0)
-            ? `<td class="px-3 py-1.5 text-right"><span class="rounded-full bg-red-100 px-2 py-0.5 text-[.6rem] font-semibold text-red-700 dark:bg-red-900/40 dark:text-red-300">${curStock}</span></td>`
-            : (curStock >= 0 ? `<td class="px-3 py-1.5 text-right"><span class="text-slate-500 dark:text-slate-400">${curStock}</span></td>` : '')
-          ) : ''}
           ${storedValues.map(s => { const stock = invMap[String(s.ecigId)] ?? 0; return (stock <= (p.minStock ?? 0))
             ? `<td class="px-3 py-1.5 text-right"><span class="rounded-full bg-red-100 px-2 py-0.5 text-[.6rem] font-semibold text-red-700 dark:bg-red-900/40 dark:text-red-300">${stock}</span></td>`
             : `<td class="px-3 py-1.5 text-right"><span class="text-slate-500 dark:text-slate-400">${stock}</span></td>`;
