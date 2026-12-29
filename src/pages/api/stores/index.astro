@@ -1,0 +1,30 @@
+---
+// Lista negozi (id, nome, città) per i selettori storeSelect del page builder.
+// Auth: cookie token JWT, come /api/search-products.
+import jwt from "jsonwebtoken";
+import { prisma } from "../../../server/db.ts";
+
+const { request } = Astro;
+if (request.method !== "GET") {
+  return new Response(JSON.stringify({ error: "Metodo non consentito" }), { status: 405, headers: { "Content-Type": "application/json" } });
+}
+
+const cookieHeader = request.headers.get("cookie") ?? "";
+const token = cookieHeader.match(/(?:^|;\s*)token=([^;]+)/)?.[1];
+if (!token) {
+  return new Response(JSON.stringify({ error: "Non autenticato" }), { status: 401, headers: { "Content-Type": "application/json" } });
+}
+
+try {
+  jwt.verify(token, process.env.JWT_SECRET!);
+} catch {
+  return new Response(JSON.stringify({ error: "Sessione non valida" }), { status: 401, headers: { "Content-Type": "application/json" } });
+}
+
+const stores = await prisma.store.findMany({
+  orderBy: { id: "asc" },
+  select: { id: true, name: true, city: true },
+});
+
+return new Response(JSON.stringify({ stores }), { status: 200, headers: { "Content-Type": "application/json" } });
+---

@@ -11,6 +11,7 @@ import DividerBlock from "./DividerBlock.astro";
 import SliderBlock from "./SliderBlock.astro";
 import ProductsBlock from "./ProductsBlock.astro";
 import CategoryCardsBlock from "./CategoryCardsBlock.astro";
+import StoresBlock from "./StoresBlock.astro";
 
 interface Block { type: string; props?: Record<string, any> }
 const { blocks } = Astro.props as { blocks: Block[] };
@@ -18,7 +19,7 @@ const { blocks } = Astro.props as { blocks: Block[] };
 const COMPONENTS: Record<string, any> = {
   hero: Hero, text: TextBlock, image: ImageBlock, grid: GridBlock,
   columns: ColumnsBlock, cta: CtaBlock, divider: DividerBlock, slider: SliderBlock,
-  products: ProductsBlock, categories: CategoryCardsBlock,
+  products: ProductsBlock, categories: CategoryCardsBlock, stores: StoresBlock,
 };
 ---
 

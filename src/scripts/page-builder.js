@@ -41,6 +41,14 @@ const BLOCK_DEFS = [
           { key: "link", label: "Link", kind: "text" },
           { key: "title", label: "Titolo", kind: "text", required: true },
           { key: "description", label: "Descrizione", kind: "text" } ] } ] },
+  { type: "stores",  label: "Punti di Vendita", icon: "\u{1F4CD}", fields: [
+      { key: "eyebrow", label: "Etichetta intestazione (opzionale)", kind: "text" },
+      { key: "title", label: "Titolo intestazione", kind: "text" },
+      { key: "description", label: "Descrizione intestazione", kind: "textarea" },
+      { key: "cards", label: "Card", kind: "repeater", itemLabel: "Card", fields: [
+          { key: "storeId", label: "Negozio", kind: "storeSelect", required: true },
+          { key: "image", label: "Immagine", kind: "text", upload: true } ] },
+      { key: "mapUrl", label: "URL mappa — CTA finale (opzionale)", kind: "text" } ] },
   { type: "slider",  label: "Slider",    icon: "\u{1F3A0}", fields: [
       { key: "slides", label: "Slide", kind: "repeater", itemLabel: "Slide", fields: [
           { key: "badge", label: "Badge (etichetta)", kind: "text" },
@@ -182,6 +190,12 @@ function previewHtml(block) {
       if (!items.length) return `<div class="pb-slider-preview">Nessuna card configurata</div>`;
       return `<div class="pb-slider-preview"><strong>\u{1F3F7} ${items.length} card</strong><ul>${items.map(c => `<li>${esc(c.title ?? "(senza titolo)")}${c.image ? ` <span style="color:#71717a">\u2014 img</span>` : ""}</li>`).join("")}</ul></div>`;
     }
+    case "stores": {
+      const items = Array.isArray(p.cards) ? p.cards : [];
+      if (!items.length) return `<div class="pb-slider-preview">Nessuna card configurata</div>`;
+      const storeName = (id) => { const s = (window.__PB_STORES || []).find(x => String(x.id) === String(id)); return s ? s.name : "Negozio #" + (id ?? "?"); };
+      return `<div class="pb-slider-preview"><strong>\u{1F4CD} ${items.length} card</strong><ul>${items.map(c => `<li>${esc(storeName(c.storeId))}${c.image ? ` <span style="color:#71717a">\u2014 img</span>` : ""}</li>`).join("")}</ul></div>`;
+    }
     case "slider": {
       const items = Array.isArray(p.slides) ? p.slides : [];
       if (!items.length) return `<div class="pb-slider-preview">Nessuna slide configurata</div>`;
@@ -305,11 +319,32 @@ export function initPageBuilder(opts) {
       return `<label>${f.label}<span class="pb-picker-btn" data-picker-key="${escAttr(name)}" role="button" tabindex="0">\u{1F6CD} Seleziona prodotti… <em>(${ids.length} scelti)</em></span>
         <input type="hidden" name="${escAttr(name)}" value="${escAttr(JSON.stringify(ids))}" data-picker-ids="1" /></label>`;
     }
+    if (f.kind === "storeSelect") {
+      const stores = window.__PB_STORES || [];
+      const opts = stores.map(s => `<option value="${escAttr(s.id)}" ${String(val)===String(s.id)?"selected":""}>${escAttr(s.city ? `${s.name} — ${s.city}` : s.name)}</option>`).join("");
+      return `<label>${f.label}<select name="${escAttr(name)}"><option value="">— seleziona —</option>${opts}</select></label>`;
+    }
     if (f.kind === "select") return `<label>${f.label}<select name="${escAttr(name)}">${f.options.map(([ov, ol]) => `<option value="${escAttr(ov)}" ${String(val)===ov?"selected":""}>${ol}</option>`).join("")}</select></label>`;
     if (f.kind === "textarea") return `<label>${f.label}<span class="pb-wys" data-wys><span class="pb-wys-bar">${WYS_BAR_HTML}</span><span class="pb-wys-edit" contenteditable="true" data-wys-edit data-placeholder="Scrivi qui…"></span><input type="hidden" name="${escAttr(name)}" value="${escAttr(val)}" data-wys-value /></span></label>`;
     const extra = f.upload ? ` <button type="button" class="pb-upload" data-target="${escAttr(name)}">Carica</button>` : "";
     return `<label>${f.label}${extra}<input type="${f.kind === "number" ? "number" : "text"}" name="${escAttr(name)}" value="${escAttr(val)}" /></label>`;
   }
+
+  // Carica la lista dei negozi (id + nome + città) per i selettori storeSelect.
+  // Cache one-shot: al primo caricamento ri-renderizza la canvas così le
+  // option dei select esistono già alla prima interazione.
+  async function loadStores() {
+    if (window.__PB_STORES) return window.__PB_STORES;
+    try {
+      const res = await fetch("/api/stores");
+      const data = await res.json();
+      window.__PB_STORES = data.stores ?? [];
+    } catch {
+      window.__PB_STORES = [];
+    }
+    return window.__PB_STORES;
+  }
+  loadStores().then(() => render());
 
   // Carica i prodotti del sito (id + nome) per il picker — usa la ricerca admin esistente.
   async function loadCatalogProducts(q) {

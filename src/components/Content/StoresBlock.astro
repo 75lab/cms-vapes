@@ -1,0 +1,128 @@
+---
+// StoresBlock — sezione "Punti di Vendita": una card per negozio scelto nel
+// page builder. Nome, città, indirizzo, telefono e orari vengono recuperati
+// dallo Store nel DB; l'immagine della card è configurata per card nell'editor.
+// La barra mappa finale compare solo se mapUrl è impostato.
+import { prisma } from "../../server/db.ts";
+
+interface CardProp { storeId?: unknown; image?: string }
+interface Props {
+  eyebrow?: string;
+  title?: string;
+  description?: string;
+  cards?: CardProp[];
+  mapUrl?: string;
+}
+const { eyebrow, title, description, cards = [], mapUrl } = Astro.props as Props;
+
+const list: CardProp[] = Array.isArray(cards) ? cards : [];
+
+let resolved: { store: any; image: string }[] = [];
+if (list.length) {
+  const ids = list.map((c) => Number(c.storeId)).filter((n) => Number.isFinite(n) && n > 0);
+  if (ids.length) {
+    const rows = await prisma.store.findMany({ where: { id: { in: ids } }, include: { hours: true } });
+    const byId = new Map(rows.map((s) => [s.id, s]));
+    // Mantiene l'ordine scelto dall'admin nel repeater; le card senza negozio
+    // valido (o store cancellato) vengono ignorate.
+    resolved = list
+      .map((c) => ({ store: byId.get(Number(c.storeId)), image: c.image ?? "" }))
+      .filter((r) => r.store);
+  }
+}
+
+const DAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+function hoursSummary(hours: { dayOfWeek: number; openTime: string | null; closeTime: string | null }[]): string | null {
+  if (!hours.length) return null;
+  const sorted = [...hours].sort((a, b) => a.dayOfWeek - b.dayOfWeek);
+  const groups: { open: string; close: string; days: number[] }[] = [];
+  for (const h of sorted) {
+    const open = h.openTime ?? "";
+    const close = h.closeTime ?? "";
+    const g = groups.find((x) => x.open === open && x.close === close);
+    if (g) g.days.push(h.dayOfWeek);
+    else groups.push({ open, close, days: [h.dayOfWeek] });
+  }
+  return groups
+    .map((g) => {
+      const first = g.days[0];
+      const last = g.days[g.days.length - 1];
+      const range =
+        g.days.length > 1 && last === first + g.days.length - 1
+          ? `${DAY[first]}-${DAY[last]}`
+          : g.days.map((d) => DAY[d]).join(", ");
+      return `${range} ${g.open}–${g.close}`;
+    })
+    .join(" · ");
+}
+---
+
+{resolved.length > 0 && (
+  <section id="punti-vendita" class="relative overflow-hidden bg-[#0A0A0A] border-y border-white/10">
+    <div
+      class="absolute inset-x-0 h-[180%] -top-[32%]"
+      style="background-image:url('/assets/frontend/imgs/store_img.png');background-size:cover;background-position:center center;background-repeat:no-repeat;"
+    ></div>
+    <div class="absolute inset-0 bg-gradient-to-b from-black/60 to-brand-yellow/30"></div>
+    <div class="relative max-w-7xl mx-auto px-4 py-14 sm:py-20">
+      {(eyebrow || title || description) && (
+        <div class="text-center max-w-2xl mx-auto mb-10">
+          {eyebrow && <span class="text-brand-yellow text-xs font-semibold uppercase tracking-wider">{eyebrow}</span>}
+          {title && <h2 class="mt-2 font-display text-4xl sm:text-6xl text-gradient">{title}</h2>}
+          {description && <p class="mt-4 text-white/60">{description}</p>}
+        </div>
+      )}
+      <div class="grid md:grid-cols-3 gap-5">
+        {resolved.map(({ store: s, image }) => {
+          const cityLine = [s.cap, s.city].filter(Boolean).join(" ");
+          const addrLine = [s.address, cityLine].filter(Boolean).join(" — ");
+          const hours = hoursSummary(s.hours ?? []);
+          return (
+            <article class="group rounded-2xl bg-gradient-to-br from-zinc-900 to-[#0A0A0A] border border-white/10 overflow-hidden hover:border-brand-yellow/50 transition-all duration-300">
+              <div class="relative aspect-[16/10] overflow-hidden">
+                {image && (
+                  <img src={image} alt={s.name} loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+                )}
+                <span class="absolute top-3 left-3 bg-brand-yellow text-black text-xs font-semibold px-2.5 py-1.5 rounded-full flex items-center gap-1"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i> Negozio</span>
+              </div>
+              <div class="p-5 flex flex-col min-h-[260px]">
+                <h3 class="font-display text-2xl text-brand-yellow" style="-webkit-text-stroke: 0.5px #000;">{s.city ? `${s.name} — ${s.city}` : s.name}</h3>
+                <ul class="mt-4 space-y-2.5 text-sm text-white/70">
+                  {addrLine && (
+                    <li class="flex items-start gap-2.5"><i data-lucide="map-pinned" class="w-4 h-4 text-brand-yellow mt-0.5"></i>{addrLine}</li>
+                  )}
+                  {s.phone && (
+                    <li class="flex items-center gap-2.5"><i data-lucide="phone" class="w-4 h-4 text-brand-yellow"></i>{s.phone}</li>
+                  )}
+                  {hours && (
+                    <li class="flex items-center gap-2.5"><i data-lucide="clock" class="w-4 h-4 text-brand-yellow"></i>{hours}</li>
+                  )}
+                </ul>
+                {addrLine && (
+                  <a
+                    href={`https://www.google.com/maps/search/${encodeURIComponent(addrLine)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="mt-auto flex items-center justify-center gap-2 w-full border border-white/20 rounded-full py-2.5 text-sm font-semibold hover:bg-brand-yellow hover:text-black hover:border-yellow transition-colors"
+                  >Come Arrivare</a>
+                )}
+              </div>
+            </article>
+          );
+        })}
+      </div>
+      {mapUrl && (
+        <div class="mt-8 rounded-2xl bg-gradient-to-br from-zinc-900 to-[#0A0A0A] border border-white/10 p-6 sm:p-8 flex flex-col sm:flex-row items-center gap-5 justify-between">
+          <div class="flex items-center gap-4">
+            <span class="h-12 w-12 flex items-center justify-center rounded-xl bg-brand-yellow text-black"><i data-lucide="map" class="w-6 h-6"></i></span>
+            <div>
+              <p class="font-semibold text-lg">Tutti in una mappa</p>
+              <p class="text-white/60 text-sm">Ottieni indicazioni stradali per tutti i negozi.</p>
+            </div>
+          </div>
+          <a href={mapUrl} target="_blank" rel="noopener noreferrer" class="shrink-0 inline-flex items-center justify-center gap-2 bg-brand-yellow text-black font-semibold px-6 py-3 rounded-full hover:bg-brand-yellow/90 transition-colors">Apri Mappa</a>
+        </div>
+      )}
+    </div>
+  </section>
+)}
