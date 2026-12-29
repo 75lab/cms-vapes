@@ -34,6 +34,17 @@ const adapter = new PrismaMariaDb({
 
 export const prisma = new PrismaClient({ adapter });
 
+// Watchdog di health: una SELECT 1 ogni 30s fa due cose.
+// (1) Tiene calda una connessione così il wait_timeout del server non la chiude.
+// (2) Le connessioni "black-holed" (il proxy dell'hosting può troncarle senza
+//     RST — capitato 28/12 e 29/12, outage di 8-15 min) vengono scoperte e
+//     scartate in background quando socketTimeout le uccide, invece di aspetta-
+//     re la prima richiesta utente — che allora resta appesa per acquireTimeout.
+// Il catch vuoto: un tick fallito NON deve mai crashare il processo.
+setInterval(() => {
+  prisma.$queryRaw`SELECT 1`.catch(() => {});
+}, 30000);
+
 // Helper: serializza Prisma Decimal/Float/BigInt per JSON.stringify.
 export function prismaDto<T>(obj: T): T {
   try {
