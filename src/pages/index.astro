@@ -202,7 +202,7 @@ const featured = await listProducts({ page: 1, limit: 8 });
           {p.ecigImageUrl ? (
             <img src={p.ecigImageUrl} alt={p.name} loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
           ) : (
-            <div class="w-full h-full flex items-center justify-center bg-[#1a1a1a] text-white/20"><i data-lucide="package" class="w-12 h-12"></i></div>
+            <img src="/assets/frontend/imgs/product-placeholder.jpg" alt={p.name} loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
           )}
         </div>
         <div class="p-4">
