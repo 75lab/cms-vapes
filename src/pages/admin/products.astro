@@ -217,8 +217,10 @@ if (request.method === "POST") {
 
 // --- Dati dashboard (filtrati per store) ---
 const isSuper = auth.role === "SUPERADMIN";
-// Prodotti/ordini di un admin single limitati al proprio store.
-const ordersProductWhere = isSuper ? {} : { product: { storeId: auth.storeId } };
+// Admin single: gli ordini sono limitati a quelli dei clienti del proprio store
+// (stesso scoping della pagina Prenotazioni). Il filtro su Product.storeId non
+// funziona: per i prodotti sincronizzati da ECIG360 vale NULL (catalogo globale).
+const ordersWhere = isSuper || auth.storeId == null ? {} : { user: { storeId: auth.storeId } };
 const [products, categories, brands, stores, suppliers, userCount, orders] = await Promise.all([
   // Catalogo completo per tutti i ruoli: l'admin single vede i prodotti esattamente
   // come il super admin, in sola lettura. Product.storeId resta NULL per i prodotti
@@ -231,7 +233,7 @@ const [products, categories, brands, stores, suppliers, userCount, orders] = awa
   prisma.supplier.findMany({ orderBy: { name: "asc" } }),
   prisma.user.count({ where: customerWhere(auth) }),
   prisma.order.findMany({
-    where: { items: { some: ordersProductWhere } },
+    where: ordersWhere,
     include: { user: true, items: { include: { product: { include: { category: true } } } } },
     orderBy: { createdAt: "desc" },
   }),
