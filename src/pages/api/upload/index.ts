@@ -42,10 +42,14 @@ export const POST: APIRoute = async ({ request }) => {
   // Nome file generato: mai fidarsi del nome originale (path traversal, collisioni).
   const name = `${Date.now()}-${crypto.randomBytes(6).toString("hex")}${ext}`;
 
-  // In produzione il server Astro serve gli statici da dist/client, non da public/:
-  // le upload vanno scritte dove vengono effettivamente servite. In dev Astro
-  // serve public/ direttamente, quindi lì si continua a scrivere in public/uploads.
-  const dir = path.resolve(import.meta.env.PROD ? "dist/client/uploads" : "public/uploads");
+  // In produzione si scrive su DATA_DIR/uploads: dist/client viene ricreato a ogni
+  // deploy e le upload verrebbero perse (DATA_DIR sopravvive). Il serving di questi
+  // file è la rotta src/pages/uploads/[file].ts, che legge dalla stessa directory.
+  // Senza DATA_DIR (dev locale) si continua a scrivere in public/uploads, servito
+  // direttamente da Astro.
+  const dir = process.env.DATA_DIR
+    ? path.resolve(process.env.DATA_DIR, "uploads")
+    : path.resolve(import.meta.env.PROD ? "dist/client/uploads" : "public/uploads");
   await mkdir(dir, { recursive: true });
   await writeFile(path.join(dir, name), Buffer.from(await file.arrayBuffer()));
 
