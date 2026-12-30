@@ -14,6 +14,16 @@ const adapter = new PrismaMariaDb({
   password: url.password,
   database: url.pathname.replace(/^\//, ""),
   connectionLimit: 5,
+  // MySQL 8.4 usa caching_sha2_password: quando la cache password lato server
+  // è vuota (manutenzione dell'hosting, FLUSH PRIVILEGES, cambio password)
+  // l'autenticazione completa ha bisogno della chiave RSA pubblica del server.
+  // Senza questa opzione il driver lanza ER_CANNOT_RETRIEVE_RSA_KEY e NUOVE
+  // connessioni non vengono più create: dopo un periodo di inattività il pool
+  // ricicla le connessioni e il sito va giù fino al riavvio (osservato
+  // 30/12/2026: outage dalle ~02:00, il pool si riprendeva solo col cache
+  // calda). Con l'opzione la chiave viene richiesta al server durante
+  // l'handshake e la connessione funziona a qualunque stato della cache.
+  allowPublicKeyRetrieval: true,
   // MySQL di SiteGround ha wait_timeout=60s: una connessione idle viene chiusa
   // lato server e il pool la usa ancora → query appesa → 500/502 sulle write.
   // idleTimeout < wait_timeout: il pool rilascia da solo le connessioni idle.
