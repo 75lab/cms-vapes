@@ -194,11 +194,11 @@
 <section id="accesso" class="sec-block">
   <h1 class="sec">2. Accesso, login e sicurezza</h1>
 
-  <h2>2.1 La pagina di accesso</h2>
-  <p>Il pannello si apre su <code>/login</code>. A differenza di altri CMS, <strong>il login non usa l'email ma il &quot;Codice fedeltà&quot; (FidelityCard) + la password</strong>: il campo <code>fidelityCard</code> dell'account è l'identificativo di accesso e deve essere univoco. La password è verificata con bcrypt.</p>
+  <h2>2.1 L'accesso dal sito</h2>
+  <p>Il login avviene <strong>dal sito</strong>: in alto a destra clic su <strong>Accedi</strong> e si apre la modale di accesso. A differenza di altri CMS, <strong>il login non usa l'email ma il &quot;Codice fedeltà&quot; (FidelityCard) + la password</strong>: il campo <code>fidelityCard</code> dell'account è l'identificativo di accesso e deve essere univoco. La password è verificata con bcrypt. Una volta effettuato l'accesso, il super admin raggiunge il pannello all'indirizzo <code>/admin</code>.</p>
   <figure>
-    <img src="img/login.png" alt="Pagina di login del CMS">
-    <figcaption>Fig. 1 — Pagina di accesso <code>/login</code>: codice fedeltà + password.</figcaption>
+    <img src="img/login_ok.png" alt="Modale di accesso dal sito: codice fedeltà + password">
+    <figcaption>Fig. 1 — Il login dal sito: modale di accesso con codice fedeltà + password.</figcaption>
   </figure>
 
   <h2>2.2 Come funziona la sessione</h2>
