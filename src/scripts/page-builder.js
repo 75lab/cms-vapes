@@ -515,11 +515,13 @@ export function initPageBuilder(opts) {
         if (!groups.length) { alert("Nessun contenuto disponibile"); return; }
         const pick = document.createElement("div");
         pick.className = "pb-overlay";
+        // Testata sticky in alto: l'elenco può essere lunghissimo (tutto il
+        // catalogo) e il pulsante di chiusura deve restare raggiungibile
+        // senza scrollare fino in fondo.
         pick.innerHTML = `<div class="pb-panel pb-panel-wide">
-          <h3>Scegli un contenuto</h3>
+          <div class="pb-modal-head"><h3>Scegli un contenuto</h3><button type="button" class="pb-modal-close" title="Chiudi">✕</button></div>
           <input type="search" placeholder="Filtra per nome o URL…" class="pb-picker-search" />
           <div class="pb-link-list"></div>
-          <div class="pb-actions"><button type="button" class="pb-cancel">Annulla</button></div>
         </div>`;
         document.body.appendChild(pick);
         const listEl = pick.querySelector(".pb-link-list");
@@ -550,7 +552,7 @@ export function initPageBuilder(opts) {
         }
         renderList("");
         searchEl.oninput = () => renderList(searchEl.value);
-        pick.querySelector(".pb-cancel").onclick = () => pick.remove();
+        pick.querySelector(".pb-modal-close").onclick = () => pick.remove();
         searchEl.focus();
       };
     });

@@ -115,6 +115,10 @@
 .pb-products-preview { display: block; }
 
 /* Selettore contenuti per i campi URL dei blocchi (linkPicker) */
+.pb-modal-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #18181b; padding-bottom: 10px; }
+.pb-modal-head h3 { margin: 0; }
+.pb-modal-close { flex-shrink: 0; border: none; background: transparent; color: #a1a1aa; font-size: .85rem; line-height: 1; padding: 4px 8px; border-radius: 6px; cursor: pointer; }
+.pb-modal-close:hover { color: #FACC15; background: rgba(250,204,21,.12); }
 .pb-link-pick { margin-left: 6px; border-radius: 6px; border: none; background: rgba(250,204,21,.15); color: #FACC15; font-size: .65rem; padding: 3px 8px; cursor: pointer; }
 .pb-link-pick:hover { background: rgba(250,204,21,.25); }
 .pb-link-group-title { display: block; font-size: .62rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #71717a; margin: 10px 0 2px; }
