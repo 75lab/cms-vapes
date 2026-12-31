@@ -122,6 +122,15 @@
 .pb-link-item { display: block; width: 100%; text-align: left; border-radius: 8px; border: 1px solid rgba(255,255,255,.1); background: #101012; color: #e4e4e7; font-size: .78rem; padding: 7px 10px; cursor: pointer; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pb-link-item:hover { border-color: rgba(250,204,21,.5); color: #FACC15; }
 
+/* Libreria media per i campi immagine (bottone "Scegli…" sui campi upload) */
+.pb-media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; max-height: 52vh; overflow-y: auto; }
+.pb-media-cell { position: relative; border-radius: 10px; border: 1px solid rgba(255,255,255,.12); background: #101012; overflow: hidden; cursor: pointer; }
+.pb-media-cell:hover { border-color: rgba(250,204,21,.5); }
+.pb-media-cell img { width: 100%; height: 80px; object-fit: cover; display: block; background: #000; }
+.pb-media-name { display: block; font-size: .58rem; color: #a1a1aa; padding: 4px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pb-media-del { position: absolute; top: 4px; right: 4px; border: none; border-radius: 6px; background: rgba(0,0,0,.65); color: #fca5a5; font-size: .68rem; padding: 2px 6px; cursor: pointer; }
+.pb-media-del:hover { background: #b91c1c; color: #fff; }
+
 /* Drag & drop gestione menù (/admin/menus) */
 .menu-row.menu-dragging { opacity: .45; }
 .menu-row.menu-drop-before { box-shadow: 0 -3px 0 0 #eab308; }

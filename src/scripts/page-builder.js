@@ -331,7 +331,9 @@ export function initPageBuilder(opts) {
       // il bottone apre il modale con i contenuti del sito per tipologia.
       return `<label>${f.label} <button type="button" class="pb-link-pick" data-link-picker="${escAttr(name)}" title="Scegli un contenuto del sito">Scegli…</button><input type="text" name="${escAttr(name)}" value="${escAttr(val)}" /></label>`;
     }
-    const extra = f.upload ? ` <button type="button" class="pb-upload" data-target="${escAttr(name)}">Carica</button>` : "";
+    const extra = f.upload
+      ? ` <button type="button" class="pb-upload" data-target="${escAttr(name)}">Carica</button> <button type="button" class="pb-link-pick" data-media-picker="${escAttr(name)}" title="Scegli fra le immagini già caricate">Scegli…</button>`
+      : "";
     return `<label>${f.label}${extra}<input type="${f.kind === "number" ? "number" : "text"}" name="${escAttr(name)}" value="${escAttr(val)}" /></label>`;
   }
 
@@ -554,6 +556,76 @@ export function initPageBuilder(opts) {
     });
   }
 
+  // --- Libreria media per i campi immagine (upload: true) -------------------
+  // "Scegli…" apre un modale con i file già caricati (DATA_DIR/uploads): il
+  // click sulla cella compila l'input, la ✕ elimina il file se non referenziato
+  // (il server rifiuta con 409 se è in uso). Nessuna cache: la libreria cambia
+  // a ogni upload.
+  function bindMediaPickers(overlay) {
+    overlay.querySelectorAll("[data-media-picker]").forEach((btn) => {
+      btn.onclick = async () => {
+        const input = overlay.querySelector(`[name="${CSS.escape(btn.dataset.mediaPicker)}"]`);
+        if (!input) return;
+        let media = [];
+        try {
+          const res = await fetch("/api/media");
+          const data = await res.json();
+          media = Array.isArray(data.media) ? data.media : [];
+        } catch {
+          // Lista vuota: il modale mostra lo stato "nessuna immagine".
+        }
+        const pick = document.createElement("div");
+        pick.className = "pb-overlay";
+        pick.innerHTML = `<div class="pb-panel pb-panel-wide">
+          <h3>Immagini a sistema</h3>
+          <input type="search" placeholder="Filtra per nome file…" class="pb-picker-search" />
+          <div class="pb-media-grid"></div>
+          <div class="pb-actions"><button type="button" class="pb-cancel">Chiudi</button></div>
+        </div>`;
+        document.body.appendChild(pick);
+        const gridEl = pick.querySelector(".pb-media-grid");
+        const searchEl = pick.querySelector(".pb-picker-search");
+        function renderGrid() {
+          const q = (searchEl.value || "").trim().toLowerCase();
+          const items = media.filter((m) => !q || m.name.toLowerCase().includes(q));
+          gridEl.innerHTML = "";
+          if (!items.length) {
+            gridEl.innerHTML = `<p class="pb-rep-empty">${media.length ? "Nessuna corrispondenza." : "Nessuna immagine caricata: usa “Carica” per aggiungerne una."}</p>`;
+            return;
+          }
+          items.forEach((m) => {
+            const cell = document.createElement("div");
+            cell.className = "pb-media-cell";
+            cell.innerHTML = `<img src="${escAttr(m.url)}" alt="" loading="lazy" /><span class="pb-media-name" title="${escAttr(m.name)}">${escAttr(m.name)}</span>`;
+            const del = document.createElement("button");
+            del.type = "button";
+            del.className = "pb-media-del";
+            del.title = "Elimina immagine";
+            del.textContent = "\u2715";
+            del.onclick = async (e) => {
+              e.stopPropagation();
+              if (!confirm(`Eliminare ${m.name}?`)) return;
+              try {
+                const res = await fetch(`/api/media?name=${encodeURIComponent(m.name)}`, { method: "DELETE" });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) { alert(data.error || "Eliminazione fallita"); return; }
+                media = media.filter((x) => x.name !== m.name);
+                renderGrid();
+              } catch { alert("Errore di eliminazione"); }
+            };
+            cell.appendChild(del);
+            cell.onclick = () => { input.value = m.url; pick.remove(); };
+            gridEl.appendChild(cell);
+          });
+        }
+        renderGrid();
+        searchEl.oninput = renderGrid;
+        pick.querySelector(".pb-cancel").onclick = () => pick.remove();
+        searchEl.focus();
+      };
+    });
+  }
+
   function repeaterHtml(f, list, canNest) {
     const items = Array.isArray(list) ? list : [];
     const rows = items.map((item, i) => `
@@ -675,6 +747,7 @@ export function initPageBuilder(opts) {
   function bindRepeater(overlay, f) {
     bindWysiwygs(overlay); // idempotente: copre il ri-render outerHTML delle righe
     bindLinkPickers(overlay); // idem per i campi URL dei repeater (es. slide, card)
+    bindMediaPickers(overlay); // idem per i campi immagine dei repeater
     const wrap = overlay.querySelector(`[data-rep-key="${CSS.escape(f.key)}"]`);
     if (!wrap) return;
     // Il livello di annidamento è sull'overlay: canNest vale finché non superiamo MAX_NEST.
@@ -803,6 +876,7 @@ export function initPageBuilder(opts) {
     (def.fields ?? []).forEach(f => { if (f.kind === "repeater") bindRepeater(overlay, f); });
     bindProductPickers(overlay);
     bindLinkPickers(overlay);
+    bindMediaPickers(overlay);
 
     overlay.querySelector(".pb-cancel").onclick = () => overlay.remove();
     overlay.querySelector("#pbPropsForm").onsubmit = (e) => {

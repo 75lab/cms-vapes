@@ -1,5 +1,5 @@
 import { type APIRoute } from "astro";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
 import { getTokenFromCookie, isAdmin } from "../../../server/auth.ts";
@@ -39,9 +39,6 @@ export const POST: APIRoute = async ({ request }) => {
     return new Response(JSON.stringify({ error: `Tipo non ammesso: ${file.type}` }), { status: 415 });
   }
 
-  // Nome file generato: mai fidarsi del nome originale (path traversal, collisioni).
-  const name = `${Date.now()}-${crypto.randomBytes(6).toString("hex")}${ext}`;
-
   // In produzione si scrive su DATA_DIR/uploads: dist/client viene ricreato a ogni
   // deploy e le upload verrebbero perse (DATA_DIR sopravvive). Il serving di questi
   // file è la rotta src/pages/uploads/[file].ts, che legge dalla stessa directory.
@@ -51,7 +48,28 @@ export const POST: APIRoute = async ({ request }) => {
     ? path.resolve(process.env.DATA_DIR, "uploads")
     : path.resolve(import.meta.env.PROD ? "dist/client/uploads" : "public/uploads");
   await mkdir(dir, { recursive: true });
-  await writeFile(path.join(dir, name), Buffer.from(await file.arrayBuffer()));
+
+  const buf = Buffer.from(await file.arrayBuffer());
+
+  // Dedup per contenuto: ricaricare la stessa immagine restituisce l'URL del
+  // file già presente senza crearne un duplicato (la libreria si gestisce,
+  // non si accumula). Confronto sha256 tra i file della stessa estensione.
+  const hash = crypto.createHash("sha256").update(buf).digest("hex");
+  try {
+    for (const f of await readdir(dir)) {
+      if (!f.endsWith(ext)) continue;
+      const existing = await readFile(path.join(dir, f));
+      if (crypto.createHash("sha256").update(existing).digest("hex") === hash) {
+        return new Response(JSON.stringify({ ok: true, url: `/uploads/${f}`, reused: true }), { status: 201 });
+      }
+    }
+  } catch {
+    // Se lo scan fallisce si procede comunque con l'upload normale.
+  }
+
+  // Nome file generato: mai fidarsi del nome originale (path traversal, collisioni).
+  const name = `${Date.now()}-${crypto.randomBytes(6).toString("hex")}${ext}`;
+  await writeFile(path.join(dir, name), buf);
 
   return new Response(JSON.stringify({ ok: true, url: `/uploads/${name}` }), { status: 201 });
 };
