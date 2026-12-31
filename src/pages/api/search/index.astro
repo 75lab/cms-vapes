@@ -1,0 +1,32 @@
+---
+// Ricerca pubblica per l'overlay dell'header: solo contenuti visibili a frontend
+// (pagine published, articoli pubblicati, prodotti). Nessun risultato sotto i 3 caratteri.
+import { prisma } from "../../../server/db.ts";
+import { productSlug } from "../../../server/api/products.ts";
+
+const { request, url } = Astro;
+if (request.method !== "GET") {
+  return new Response(JSON.stringify({ error: "Metodo non consentito" }), { status: 405, headers: { "Content-Type": "application/json" } });
+}
+
+const q = (url.searchParams.get("q") ?? "").trim();
+if (q.length < 3) {
+  return new Response(JSON.stringify({ groups: [] }), { status: 200, headers: { "Content-Type": "application/json" } });
+}
+
+const LIMIT = 10;
+// Selezionati LIMIT+1 righe per sapere se ci sono altri risultati (flag "more").
+const [pages, articles, products] = await Promise.all([
+  prisma.content.findMany({ where: { type: "PAGE", published: true, title: { contains: q } }, orderBy: { title: "asc" }, take: LIMIT + 1, select: { title: true, slug: true } }),
+  prisma.content.findMany({ where: { type: "ARTICLE", published: true, title: { contains: q } }, orderBy: { title: "asc" }, take: LIMIT + 1, select: { title: true, slug: true } }),
+  prisma.product.findMany({ where: { name: { contains: q } }, orderBy: { name: "asc" }, take: LIMIT + 1, select: { name: true, ecigReference: true } }),
+]);
+
+const groups = [
+  { type: "pages", label: "Pagine", more: pages.length > LIMIT, items: pages.slice(0, LIMIT).map((p) => ({ label: p.title, url: `/pagina/${p.slug}` })) },
+  { type: "articles", label: "Articoli", more: articles.length > LIMIT, items: articles.slice(0, LIMIT).map((a) => ({ label: a.title, url: `/articolo/${a.slug}` })) },
+  { type: "products", label: "Prodotti", more: products.length > LIMIT, items: products.slice(0, LIMIT).map((p) => ({ label: p.name, url: `/product/${productSlug(p)}` })) },
+].filter((g) => g.items.length > 0);
+
+return new Response(JSON.stringify({ groups }), { status: 200, headers: { "Content-Type": "application/json" } });
+---

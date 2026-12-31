@@ -99,7 +99,7 @@ try {
       </nav>
 
       <div class="flex items-center gap-2 sm:gap-3">
-        <button aria-label="Cerca" class="h-10 w-10 inline-flex items-center justify-center hover:bg-white/10 rounded-full transition-colors">
+        <button type="button" id="searchToggleBtn" aria-label="Cerca" class="h-10 w-10 inline-flex items-center justify-center hover:bg-white/10 rounded-full transition-colors">
           <i data-lucide="search" class="w-5 h-5"></i>
         </button>
         {auth ? (
@@ -238,6 +238,16 @@ try {
         <button type="submit" class="btn-block" id="registerSubmit">Registrati</button>
       </form>
       <p class="modal-foot"><a href="#" onclick="window.closeRegisterModal(); window.openLoginModal(); return false;">Hai già un account? Accedi</a></p>
+    </div>
+  </div>
+
+  <!-- Search Modal (ricerca pagine/articoli/prodotti) -->
+  <div class="modal-backdrop hidden" id="searchModalBackdrop">
+    <div class="modal search-modal" id="searchModal" role="dialog" aria-modal="true" aria-labelledby="searchModalTitle">
+      <button class="modal-close" type="button" aria-label="Chiudi" onclick="window.closeSearchModal()">&times;</button>
+      <h2 id="searchModalTitle">Cerca</h2>
+      <input type="search" id="searchInput" placeholder="Cerca pagine, articoli, prodotti…" autocomplete="off" />
+      <div class="search-results" id="searchResults" aria-live="polite"></div>
     </div>
   </div>
 
@@ -407,6 +417,65 @@ try {
           }).catch(function () { if (err) err.textContent = 'Errore di connessione.'; if (btn) btn.disabled = false; });
         });
 
+      })();
+
+      /* === Search Modal (ricerca pagine/articoli/prodotti) === */
+      window.openSearchModal = function () {
+        var bd = document.getElementById('searchModalBackdrop'); if (!bd) return;
+        bd.classList.remove('hidden');
+        bd.classList.add('open');
+        var inp = document.getElementById('searchInput'); if (inp) inp.value = '';
+        var res = document.getElementById('searchResults'); if (res) res.innerHTML = '';
+        setTimeout(function () { if (inp) inp.focus(); }, 60);
+      };
+
+      window.closeSearchModal = function () {
+        var bd = document.getElementById('searchModalBackdrop'); if (bd) { bd.classList.add('hidden'); bd.classList.remove('open'); }
+      };
+
+      (function () {
+        var btn = document.getElementById('searchToggleBtn');
+        var bd = document.getElementById('searchModalBackdrop');
+        var inp = document.getElementById('searchInput');
+        var res = document.getElementById('searchResults');
+        if (!btn || !bd || !inp || !res) return;
+        btn.addEventListener('click', window.openSearchModal);
+        bd.addEventListener('click', function (e) { if (e.target === bd) window.closeSearchModal(); });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && bd.classList.contains('open')) window.closeSearchModal(); });
+
+        var timer = null, seq = 0;
+        inp.addEventListener('input', function () {
+          var q = inp.value.trim();
+          seq++; // invalida eventuali richieste in volo
+          clearTimeout(timer);
+          if (q.length < 3) { res.innerHTML = ''; return; }
+          timer = setTimeout(function () {
+            var mine = seq;
+            fetch('/api/search?q=' + encodeURIComponent(q))
+              .then(function (r) { return r.json(); })
+              .then(function (data) { if (mine === seq) render(data.groups || [], q); })
+              .catch(function () { if (mine === seq) { res.innerHTML = ''; res.appendChild(msg('Errore di ricerca.')); } });
+          }, 300);
+        });
+
+        function msg(text) { var p = document.createElement('p'); p.className = 'search-empty'; p.textContent = text; return p; }
+
+        function render(groups, q) {
+          res.innerHTML = '';
+          if (!groups.length) { res.appendChild(msg('Nessun risultato per "' + q + '".')); return; }
+          groups.forEach(function (g) {
+            var h = document.createElement('div'); h.className = 'search-group-title'; h.textContent = g.label; res.appendChild(h);
+            g.items.forEach(function (it) {
+              var a = document.createElement('a'); a.href = it.url; a.textContent = it.label; res.appendChild(a);
+            });
+            if (g.more && g.type === 'products') {
+              var more = document.createElement('a'); more.className = 'search-more';
+              more.href = '/prodotti?q=' + encodeURIComponent(q);
+              more.textContent = 'Vedi tutti i risultati in Prodotti';
+              res.appendChild(more);
+            }
+          });
+        }
       })();
     })();
   </script>
