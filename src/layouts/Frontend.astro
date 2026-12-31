@@ -476,6 +476,21 @@ try {
             }
           });
         }
+
+        // Navigazione da tastiera: Giù/Su spostano il focus tra i risultati
+        // (ciclo: dall'input al primo, dall'ultimo ritorno all'input).
+        // Invio segue il link con il comportamento nativo degli <a>.
+        bd.addEventListener('keydown', function (e) {
+          if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+          var links = Array.prototype.slice.call(res.querySelectorAll('a'));
+          if (!links.length) return;
+          e.preventDefault();
+          var cur = links.indexOf(document.activeElement);
+          var next;
+          if (e.key === 'ArrowDown') next = cur < 0 || cur === links.length - 1 ? (cur < 0 ? links[0] : inp) : links[cur + 1];
+          else next = cur <= 0 ? (cur < 0 ? links[links.length - 1] : inp) : links[cur - 1];
+          next.focus();
+        });
       })();
     })();
   </script>

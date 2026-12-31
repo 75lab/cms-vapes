@@ -74,6 +74,7 @@ html { font-family: 'Inter', sans-serif; }
 .search-group-title:first-child { margin-top: 0; }
 .search-results a { display: block; padding: .5rem .625rem; border-radius: .5rem; color: #fff; text-decoration: none; font-size: .875rem; }
 .search-results a:hover { background: rgba(255,255,255,.08); color: #FACC15; }
+.search-results a:focus-visible { background: rgba(255,255,255,.08); color: #FACC15; }
 .search-results .search-more { color: #FACC15; }
 .search-empty { padding: .75rem 0; color: rgba(255,255,255,.5); font-size: .875rem; }
 
