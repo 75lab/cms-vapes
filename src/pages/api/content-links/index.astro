@@ -1,0 +1,54 @@
+---
+// Elenco dei contenuti del sito raggruppati per tipologia, per il selettore
+// degli URL nei blocchi del page builder. Auth: cookie token JWT, come /api/stores.
+import jwt from "jsonwebtoken";
+import { prisma } from "../../../server/db.ts";
+import { productSlug } from "../../../server/api/products.ts";
+
+const { request } = Astro;
+if (request.method !== "GET") {
+  return new Response(JSON.stringify({ error: "Metodo non consentito" }), { status: 405, headers: { "Content-Type": "application/json" } });
+}
+
+const cookieHeader = request.headers.get("cookie") ?? "";
+const token = cookieHeader.match(/(?:^|;\s*)token=([^;]+)/)?.[1];
+if (!token) {
+  return new Response(JSON.stringify({ error: "Non autenticato" }), { status: 401, headers: { "Content-Type": "application/json" } });
+}
+
+try {
+  jwt.verify(token, process.env.JWT_SECRET!);
+} catch {
+  return new Response(JSON.stringify({ error: "Sessione non valida" }), { status: 401, headers: { "Content-Type": "application/json" } });
+}
+
+const [pages, articles, categories, products, stores] = await Promise.all([
+  prisma.content.findMany({ where: { type: "PAGE", published: true }, orderBy: { title: "asc" }, select: { title: true, slug: true } }),
+  prisma.content.findMany({ where: { type: "ARTICLE", published: true }, orderBy: { title: "asc" }, select: { title: true, slug: true } }),
+  prisma.category.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
+  prisma.product.findMany({ orderBy: { name: "asc" }, select: { name: true, ecigReference: true } }),
+  prisma.store.findMany({ orderBy: { name: "asc" }, select: { name: true, city: true, address: true, cap: true } }),
+]);
+
+const groups = [
+  { type: "home", label: "Home", items: [{ label: "Home", url: "/" }] },
+  { type: "pages", label: "Pagine", items: pages.map((p) => ({ label: p.title, url: `/pagina/${p.slug}` })) },
+  { type: "articles", label: "Articoli", items: articles.map((a) => ({ label: a.title, url: `/articolo/${a.slug}` })) },
+  { type: "categories", label: "Categorie", items: categories.map((c) => ({ label: c.name || `Categoria #${c.id}`, url: `/prodotti?category=${c.id}` })) },
+  { type: "products", label: "Prodotti", items: products.map((p) => ({ label: p.name, url: `/product/${productSlug(p)}` })) },
+  // I negozi non hanno una pagina del sito: si linka la mappa Google,
+  // con la stessa riga di indirizzo usata dal blocco Punti di Vendita.
+  {
+    type: "stores", label: "Negozi",
+    items: stores.flatMap((s) => {
+      const cityLine = [s.cap, s.city].filter(Boolean).join(" ");
+      const addrLine = [s.address, cityLine].filter(Boolean).join(" — ");
+      if (!addrLine) return [];
+      const label = s.city && s.city !== s.name ? `${s.name} — ${s.city}` : s.name;
+      return [{ label, url: `https://www.google.com/maps/search/${encodeURIComponent(addrLine)}` }];
+    }),
+  },
+];
+
+return new Response(JSON.stringify({ groups: groups.filter((g) => g.items.length > 0) }), { status: 200, headers: { "Content-Type": "application/json" } });
+---

@@ -6,7 +6,7 @@ const BLOCK_DEFS = [
       { key: "title", label: "Titolo", kind: "text", required: true },
       { key: "subtitle", label: "Sottotitolo", kind: "text" },
       { key: "ctaText", label: "Testo CTA", kind: "text" },
-      { key: "ctaUrl", label: "URL CTA", kind: "text" } ] },
+      { key: "ctaUrl", label: "URL CTA", kind: "text", linkPicker: true } ] },
   { type: "text",    label: "Testo",   icon: "\u{1F4C4}", fields: [
       { key: "heading", label: "Intestazione", kind: "text" },
       { key: "body", label: "Corpo", kind: "textarea", required: true } ] },
@@ -26,7 +26,7 @@ const BLOCK_DEFS = [
           { key: "body", label: "Corpo", kind: "textarea" } ] } ] },
   { type: "cta",     label: "Pulsante CTA", icon: "\u{1F518}", fields: [
       { key: "text", label: "Testo", kind: "text", required: true },
-      { key: "url", label: "URL", kind: "text", required: true },
+      { key: "url", label: "URL", kind: "text", required: true, linkPicker: true },
       { key: "variant", label: "Stile", kind: "select", options: [["primary","Primario"],["secondary","Secondario"]] } ] },
   { type: "divider", label: "Separatore", icon: "\u2014", fields: [] },
   { type: "products", label: "Prodotti", icon: "\u{1F6CD}", fields: [
@@ -38,7 +38,7 @@ const BLOCK_DEFS = [
   { type: "categories", label: "Card categorie", icon: "\u{1F3F7}", fields: [
       { key: "cards", label: "Card", kind: "repeater", itemLabel: "Card", fields: [
           { key: "image", label: "Immagine di sfondo", kind: "text", upload: true },
-          { key: "link", label: "Link", kind: "text" },
+          { key: "link", label: "Link", kind: "text", linkPicker: true },
           { key: "title", label: "Titolo", kind: "text", required: true },
           { key: "description", label: "Descrizione", kind: "text" } ] } ] },
   { type: "stores",  label: "Punti di Vendita", icon: "\u{1F4CD}", fields: [
@@ -48,7 +48,7 @@ const BLOCK_DEFS = [
       { key: "cards", label: "Card", kind: "repeater", itemLabel: "Card", fields: [
           { key: "storeId", label: "Negozio", kind: "storeSelect", required: true },
           { key: "image", label: "Immagine", kind: "text", upload: true } ] },
-      { key: "mapUrl", label: "URL mappa — CTA finale (opzionale)", kind: "text" } ] },
+      { key: "mapUrl", label: "URL mappa — CTA finale (opzionale)", kind: "text", linkPicker: true } ] },
   { type: "slider",  label: "Slider",    icon: "\u{1F3A0}", fields: [
       { key: "slides", label: "Slide", kind: "repeater", itemLabel: "Slide", fields: [
           { key: "badge", label: "Badge (etichetta)", kind: "text" },
@@ -56,9 +56,9 @@ const BLOCK_DEFS = [
           { key: "subtitle", label: "Sottotitolo", kind: "textarea" },
           { key: "image", label: "Immagine di sfondo", kind: "text", upload: true },
           { key: "ctaText", label: "CTA — testo", kind: "text" },
-          { key: "ctaUrl", label: "CTA — URL", kind: "text" },
+          { key: "ctaUrl", label: "CTA — URL", kind: "text", linkPicker: true },
           { key: "cta2Text", label: "CTA secondaria — testo", kind: "text" },
-          { key: "cta2Url", label: "CTA secondaria — URL", kind: "text" } ] },
+          { key: "cta2Url", label: "CTA secondaria — URL", kind: "text", linkPicker: true } ] },
       { key: "interval", label: "Autoplay (ms)", kind: "number" } ] },
 ];
 
@@ -326,6 +326,11 @@ export function initPageBuilder(opts) {
     }
     if (f.kind === "select") return `<label>${f.label}<select name="${escAttr(name)}">${f.options.map(([ov, ol]) => `<option value="${escAttr(ov)}" ${String(val)===ov?"selected":""}>${ol}</option>`).join("")}</select></label>`;
     if (f.kind === "textarea") return `<label>${f.label}<span class="pb-wys" data-wys><span class="pb-wys-bar">${WYS_BAR_HTML}</span><span class="pb-wys-edit" contenteditable="true" data-wys-edit data-placeholder="Scrivi qui…"></span><input type="hidden" name="${escAttr(name)}" value="${escAttr(val)}" data-wys-value /></span></label>`;
+    if (f.linkPicker) {
+      // Campo URL con selettore contenuti: l'input resta libero (link esterni),
+      // il bottone apre il modale con i contenuti del sito per tipologia.
+      return `<label>${f.label} <button type="button" class="pb-link-pick" data-link-picker="${escAttr(name)}" title="Scegli un contenuto del sito">Scegli…</button><input type="text" name="${escAttr(name)}" value="${escAttr(val)}" /></label>`;
+    }
     const extra = f.upload ? ` <button type="button" class="pb-upload" data-target="${escAttr(name)}">Carica</button>` : "";
     return `<label>${f.label}${extra}<input type="${f.kind === "number" ? "number" : "text"}" name="${escAttr(name)}" value="${escAttr(val)}" /></label>`;
   }
@@ -482,6 +487,73 @@ export function initPageBuilder(opts) {
     });
   }
 
+  // --- Selettore contenuti per i campi URL (linkPicker) --------------------
+  // Carica una sola volta (cache per pagina) i contenuti del sito raggruppati
+  // per tipologia da /api/content-links.
+  async function loadLinkGroups() {
+    if (window.__PB_LINKS) return window.__PB_LINKS;
+    try {
+      const res = await fetch("/api/content-links");
+      const data = await res.json();
+      window.__PB_LINKS = Array.isArray(data.groups) ? data.groups : [];
+    } catch {
+      window.__PB_LINKS = [];
+    }
+    return window.__PB_LINKS;
+  }
+
+  // Il modale elenca i contenuti per tipologia con filtro; la scelta compila
+  // l'input target, che resta editabile per digitare un link esterno.
+  function bindLinkPickers(overlay) {
+    overlay.querySelectorAll("[data-link-picker]").forEach((btn) => {
+      btn.onclick = async () => {
+        const input = overlay.querySelector(`[name="${CSS.escape(btn.dataset.linkPicker)}"]`);
+        if (!input) return;
+        const groups = await loadLinkGroups();
+        if (!groups.length) { alert("Nessun contenuto disponibile"); return; }
+        const pick = document.createElement("div");
+        pick.className = "pb-overlay";
+        pick.innerHTML = `<div class="pb-panel pb-panel-wide">
+          <h3>Scegli un contenuto</h3>
+          <input type="search" placeholder="Filtra per nome o URL…" class="pb-picker-search" />
+          <div class="pb-link-list"></div>
+          <div class="pb-actions"><button type="button" class="pb-cancel">Annulla</button></div>
+        </div>`;
+        document.body.appendChild(pick);
+        const listEl = pick.querySelector(".pb-link-list");
+        const searchEl = pick.querySelector(".pb-picker-search");
+        function renderList(term) {
+          const q = term.trim().toLowerCase();
+          listEl.innerHTML = "";
+          let shown = 0;
+          groups.forEach((g) => {
+            const items = g.items.filter((it) => !q || it.label.toLowerCase().includes(q) || it.url.toLowerCase().includes(q));
+            if (!items.length) return;
+            shown += items.length;
+            const groupEl = document.createElement("div");
+            groupEl.className = "pb-link-group";
+            groupEl.innerHTML = `<span class="pb-link-group-title">${escAttr(g.label)}</span>`;
+            items.forEach((it) => {
+              const row = document.createElement("button");
+              row.type = "button";
+              row.className = "pb-link-item";
+              row.textContent = it.label;
+              row.title = it.url;
+              row.onclick = () => { input.value = it.url; pick.remove(); };
+              groupEl.appendChild(row);
+            });
+            listEl.appendChild(groupEl);
+          });
+          if (!shown) listEl.innerHTML = '<p class="pb-rep-empty">Nessun risultato.</p>';
+        }
+        renderList("");
+        searchEl.oninput = () => renderList(searchEl.value);
+        pick.querySelector(".pb-cancel").onclick = () => pick.remove();
+        searchEl.focus();
+      };
+    });
+  }
+
   function repeaterHtml(f, list, canNest) {
     const items = Array.isArray(list) ? list : [];
     const rows = items.map((item, i) => `
@@ -602,6 +674,7 @@ export function initPageBuilder(opts) {
 
   function bindRepeater(overlay, f) {
     bindWysiwygs(overlay); // idempotente: copre il ri-render outerHTML delle righe
+    bindLinkPickers(overlay); // idem per i campi URL dei repeater (es. slide, card)
     const wrap = overlay.querySelector(`[data-rep-key="${CSS.escape(f.key)}"]`);
     if (!wrap) return;
     // Il livello di annidamento è sull'overlay: canNest vale finché non superiamo MAX_NEST.
@@ -729,6 +802,7 @@ export function initPageBuilder(opts) {
     bindWysiwygs(overlay);
     (def.fields ?? []).forEach(f => { if (f.kind === "repeater") bindRepeater(overlay, f); });
     bindProductPickers(overlay);
+    bindLinkPickers(overlay);
 
     overlay.querySelector(".pb-cancel").onclick = () => overlay.remove();
     overlay.querySelector("#pbPropsForm").onsubmit = (e) => {

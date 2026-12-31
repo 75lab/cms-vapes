@@ -114,6 +114,14 @@
 /* Anteprima canvas del blocco prodotti */
 .pb-products-preview { display: block; }
 
+/* Selettore contenuti per i campi URL dei blocchi (linkPicker) */
+.pb-link-pick { margin-left: 6px; border-radius: 6px; border: none; background: rgba(250,204,21,.15); color: #FACC15; font-size: .65rem; padding: 3px 8px; cursor: pointer; }
+.pb-link-pick:hover { background: rgba(250,204,21,.25); }
+.pb-link-group-title { display: block; font-size: .62rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #71717a; margin: 10px 0 2px; }
+.pb-link-group:first-child .pb-link-group-title { margin-top: 0; }
+.pb-link-item { display: block; width: 100%; text-align: left; border-radius: 8px; border: 1px solid rgba(255,255,255,.1); background: #101012; color: #e4e4e7; font-size: .78rem; padding: 7px 10px; cursor: pointer; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pb-link-item:hover { border-color: rgba(250,204,21,.5); color: #FACC15; }
+
 /* Drag & drop gestione menù (/admin/menus) */
 .menu-row.menu-dragging { opacity: .45; }
 .menu-row.menu-drop-before { box-shadow: 0 -3px 0 0 #eab308; }
